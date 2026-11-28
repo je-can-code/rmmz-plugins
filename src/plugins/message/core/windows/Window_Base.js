@@ -198,7 +198,7 @@ Window_Base.prototype.translateSkillTypeTextCode = function(text)
     // TODO: make a static "menu item" class out of this?
     // get the replacement data.
     const iconIndex = IconManager.skillType(skillTypeId);
-    const colorId = ColorManager.skillType(skillTypeId);
+    const colorId = ColorManager.skillTypeColorIndex(skillTypeId);
     const name = TextManager.skillType(skillTypeId);
 
     // return the constructed replacement string.
@@ -221,7 +221,7 @@ Window_Base.prototype.translateWeaponTypeTextCode = function(text)
     // TODO: make a static "menu item" class out of this?
     // get the replacement data.
     const iconIndex = IconManager.weaponType(weaponTypeId);
-    const colorId = ColorManager.weaponType(weaponTypeId);
+    const colorId = ColorManager.weaponTypeColorIndex(weaponTypeId);
     const name = TextManager.weaponType(weaponTypeId);
 
     // return the constructed replacement string.
@@ -244,7 +244,7 @@ Window_Base.prototype.translateArmorTypeTextCode = function(text)
     // TODO: make a static "menu item" class out of this?
     // get the replacement data.
     const iconIndex = IconManager.armorType(armorTypeId);
-    const colorId = ColorManager.armorType(armorTypeId);
+    const colorId = ColorManager.armorTypeColorIndex(armorTypeId);
     const name = TextManager.armorType(armorTypeId);
 
     // return the constructed replacement string.
@@ -267,7 +267,7 @@ Window_Base.prototype.translateEquipTypeTextCode = function(text)
     // TODO: make a static "menu item" class out of this?
     // get the replacement data.
     const iconIndex = IconManager.equipType(equipTypeId);
-    const colorId = ColorManager.equipType(equipTypeId);
+    const colorId = ColorManager.equipTypeColorIndex(equipTypeId);
     const name = TextManager.equipType(equipTypeId);
 
     // return the constructed replacement string.
