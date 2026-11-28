@@ -267,6 +267,35 @@ describe('ApManager (direct src import)', () =>
     });
   });
 
+  describe('scaledAp', () =>
+  {
+    it('passes an award through exactly as authored at an identity rate, a fraction included', () =>
+    {
+      // Arrange- half a point, which rounding would turn into a whole one.
+      const actor = { apr: 1 };
+
+      // Act
+      const scaled = ApManager.scaledAp(actor, 2.5);
+
+      // Assert
+      expect(scaled)
+        .toBe(2.5);
+    });
+
+    it('scales an award by any other rate, to the nearest whole point', () =>
+    {
+      // Arrange
+      const actor = { apr: 1.5 };
+
+      // Act
+      const scaled = ApManager.scaledAp(actor, 7);
+
+      // Assert- 10.5, rounded up.
+      expect(scaled)
+        .toBe(11);
+    });
+  });
+
   describe('deriveKey', () =>
   {
     it('joins implementationType() and id with a colon', () =>
