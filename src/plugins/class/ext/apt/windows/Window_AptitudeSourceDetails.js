@@ -72,8 +72,8 @@ Window_AptitudeSourceDetails.prototype.drawTeachableProgress = function(teachabl
 
 /**
  * Extends {@link #drawSkillsTitle}.<br/>
- * Titles the ladder of a class bought from as a shop: what is for sale on the left, what it costs on the right,
- * and a rule beneath them across the ladder's whole width.
+ * Titles the ladder of a class bought from as a shop: what is for sale on the left, what it costs on the right
+ * beside AP's own icon, and a rule beneath them across the ladder's whole width.
  *
  * The rule is drawn three pixels tall, as the parameters beside the class scene's ladder rule off their own
  * title, which is what leaves room for its line inside the frame drawn around it.
@@ -100,6 +100,10 @@ Window_AptitudeSourceDetails.prototype.drawSkillsTitle = function(sourceKey, y)
   this.changeTextColor(ColorManager.systemColor());
   this.drawText('Skill', left, y, right - left, Window_Base.TextAlignments.Left);
   this.drawText('Cost', 0, y, right, Window_Base.TextAlignments.Right);
+
+  // the cost wears the icon AP is known by everywhere else, just before the word, sat the way icons sit in text.
+  const iconX = right - this.textWidth('Cost') - ImageManager.iconWidth - 4;
+  this.drawIcon(IconManager.apPoints(), iconX, y + 2);
 
   // ruled off from the rows beneath, the line taking the same color.
   const ruleY = y + this.lineHeight() - 3;

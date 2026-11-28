@@ -109,9 +109,10 @@ class ClassAptitudeManager
    * What a class's row in the class list shows at its right edge.
    *
    * Once classes sell their skills, that is the AP the class has banked, padded the way every amount of AP is.
-   * The list then reads like a job list, every class's bank in view at once. Until then it is how far along the
-   * actor is with learning the class. Either way a class still to unlock, or one that teaches nothing, shows
-   * nothing at all.
+   * The list then reads like a job list, every class's bank in view at once. A mastered class reads MASTERED
+   * instead, since it banks nothing more and has nothing left to spend on. Until classes sell their skills it is
+   * how far along the actor is with learning the class. Either way a class still to unlock, or one that teaches
+   * nothing, shows nothing at all.
    * @param {Game_Actor} actor The actor whose classes are listed.
    * @param {number} classId The id of the class the row names.
    * @returns {string}
@@ -121,14 +122,15 @@ class ClassAptitudeManager
     // classes teaching as AP is earned summarize how far along the actor is.
     if (this.isBuyingClassSkills() === false) return this.progressText(actor, classId);
 
-    // a class still to unlock gives nothing about itself away.
+    // a class still banking toward its skills shows what it has banked.
+    if (this.isBankedApShown(actor, classId) === true) return this.formatAp(actor.classAp(classId));
+
+    // a class still to unlock gives nothing about itself away, however much of it was learned elsewhere.
     if (ClassManager.isClassRevealed(actor, classId) === false) return String.empty;
 
-    // a class that teaches nothing has nothing to bank toward.
-    if ($dataClasses[classId].aptitudeTeachings.length === 0) return String.empty;
-
-    // everything else shows what it has banked.
-    return this.formatAp(actor.classAp(classId));
+    // what is left has nothing left to sell: MASTERED once all of it is learned, and nothing for a class that
+    // teaches nothing at all.
+    return this.masteryText(actor, classId);
   }
 
   /**
@@ -142,9 +144,31 @@ class ClassAptitudeManager
   }
 
   /**
-   * What the class's title in the class scene says beside its name: MASTERED once everything it teaches is
-   * learned, and nothing before then. Mastering a class is never something the game asks of a player, so it is
-   * only ever marked, never counted toward.
+   * Determines whether a class's row in the class list shows the AP it has banked: once classes sell their skills,
+   * for a class that is showing and still has something left to sell. That is the same rule that decides whether
+   * the class banks at all, so a bank is in view exactly while it can still grow and still be spent. A class with
+   * nothing left to sell reads MASTERED in its place, or nothing, if it teaches nothing.
+   * @param {Game_Actor} actor The actor whose classes are listed.
+   * @param {number} classId The id of the class the row names.
+   * @returns {boolean}
+   */
+  static isBankedApShown(actor, classId)
+  {
+    // until classes sell their skills, there are no banks to show.
+    if (this.isBuyingClassSkills() === false) return false;
+
+    // a class still to unlock gives nothing about itself away.
+    if (ClassManager.isClassRevealed(actor, classId) === false) return false;
+
+    // a bank shows for as long as there is anything left to spend it on.
+    return this.hasSkillsToBuy(actor, classId);
+  }
+
+  /**
+   * What the class's title in the class scene says beside its name, and what its row in the class list says once
+   * classes sell their skills and it has nothing left to sell: MASTERED once the class is mastered, and nothing
+   * before then. Mastering a class is never something the game asks of a player, so it is only ever marked, never
+   * counted toward.
    * @param {Game_Actor} actor The actor being shown.
    * @param {number} classId The id of the class being shown.
    * @returns {string}
@@ -344,6 +368,11 @@ class ClassAptitudeManager
   /**
    * An actor's standing with one skill a class sells: learned from it already, known some other way, or still
    * for sale- and if so, whether the class has banked enough to pay for it.
+   *
+   * A skill the class lends while worn, through `<unslottedSkills>`, is for sale like any other. The lend lasts
+   * only as long as the class is worn, so buying the skill is what keeps it once the class is set aside- the very
+   * reason a class teaches a skill it already lends. A lend never counts as knowing a skill for good, so it never
+   * reads as KNOWN either.
    * @param {Game_Actor} actor The actor whose standing is read.
    * @param {number} classId The id of the class selling the skill.
    * @param {AptitudeTeachable} teachable The skill on the class's ladder.

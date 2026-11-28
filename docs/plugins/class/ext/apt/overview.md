@@ -31,7 +31,8 @@ With `J-SkillSlots` installed, the skills a class lists in `<unslottedSkills>` a
 the skills the class keeps active for as long as it is worn, like the weapon types it can equip.
 
 Each class in the list also shows how many of its skills have been learned, as learned/total, and MASTERED in green once
-every one of them has. A "???" class shows neither.
+every one of them has. A "???" class shows neither. Once classes [buy their skills](parameters/buy-class-skills.md),
+the list shows each class's banked AP in place of the count.
 
 ## Mastery
 
@@ -44,4 +45,4 @@ Events can ask with a script call in a conditional branch:
 $gameActors.actor(1).isClassMastered(2)
 ```
 
-This is true once actor 1 has learned everything class 2 teaches.
+This is true once actor 1 has mastered class 2.

@@ -1,5 +1,6 @@
 //region Scene_Classes
 import ClassManager from '../managers/ClassManager.js';
+import Window_ClassActorRibbon from '../windows/Window_ClassActorRibbon.js';
 import Window_ClassDescription from '../windows/Window_ClassDescription.js';
 import Window_ClassList from '../windows/Window_ClassList.js';
 import Window_ClassParameters from '../windows/Window_ClassParameters.js';
@@ -484,6 +485,19 @@ class Scene_Classes
   }
 
   //endregion beside the list
+
+  /**
+   * Overrides {@link Scene_ActorFacetBase.buildActorRibbonWindow}.<br/>
+   * Supplies the class scene's ribbon, which names the actor beside their face.
+   *
+   * Only the contents differ from the default ribbon; the base decides where it sits and how wide it is.
+   * @param {Rectangle} rectangle The rectangle to build the window within.
+   * @returns {Window_ClassActorRibbon}
+   */
+  buildActorRibbonWindow(rectangle)
+  {
+    return new Window_ClassActorRibbon(rectangle);
+  }
 
   /**
    * Overrides {@link Scene_MenuFacetBase.hasHelpWindow}.<br/>

@@ -2,7 +2,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { clearDrawnText, drawnText } from '../../../../../setup/rmmz-view-harness.js';
-import { installClassAptRealm } from '../_component/fixtures/install-class-apt-realm.js';
+import { installClassAptRealm, loadSkillSlotsNamespace } from '../_component/fixtures/install-class-apt-realm.js';
 
 /**
  * How J-Classes-Aptitude extends J-Aptitude's own ladder window: a class bought from reads as a shop, its columns
@@ -14,6 +14,7 @@ import { installClassAptRealm } from '../_component/fixtures/install-class-apt-r
 describe('Window_AptitudeSourceDetails (J-Classes-Aptitude)', () =>
 {
   let Window_ClassLearnings;
+  let skillSlotsNamespace;
 
   /**
    * Builds the class scene's ladder at the size the scene gives it, without showing anything yet.
@@ -36,6 +37,7 @@ describe('Window_AptitudeSourceDetails (J-Classes-Aptitude)', () =>
   beforeAll(async () =>
   {
     await installClassAptRealm();
+    skillSlotsNamespace = await loadSkillSlotsNamespace();
 
     await import('../../../../../../src/plugins/class/ext/apt/managers/ApManager.js');
     await import('../../../../../../src/plugins/class/ext/apt/objects/Game_Actor.js');
@@ -59,6 +61,9 @@ describe('Window_AptitudeSourceDetails (J-Classes-Aptitude)', () =>
   {
     // the realm boots with classes teaching as AP is earned, and is left that way.
     globalThis.J.CLASS.EXT.APT.Metadata.buyClassSkills = false;
+
+    // every test that installed J-SkillSlots takes it away again.
+    delete globalThis.J.SKS;
   });
 
   describe('drawTeachable()', () =>
@@ -99,6 +104,24 @@ describe('Window_AptitudeSourceDetails (J-Classes-Aptitude)', () =>
       expect(drawGauge)
         .not
         .toHaveBeenCalled();
+    });
+
+    it('prices a skill the class lends while worn like any other, since buying it is what keeps it', () =>
+    {
+      // Arrange- Brawler lends Wide Swing while worn, which takes J-SkillSlots to mean anything.
+      globalThis.J.SKS = skillSlotsNamespace;
+      const page = buildPage();
+      const drawPrice = vi.spyOn(page, 'drawStyledPaddedValue');
+
+      // Act
+      page.showClass(globalThis.$gameActors.actor(1), 2);
+
+      // Assert- Wide Swing is priced on the ladder, beneath its own line in what Brawler keeps known.
+      expect(drawPrice.mock.calls.map(([ , , text ]) => text))
+        .toEqual([ '000050', '000750' ]);
+      const wideSwingLines = drawnText.filter(text => text === 'Wide Swing');
+      expect(wideSwingLines)
+        .toHaveLength(2);
     });
 
     it('marks a skill learned from the class DONE, in place of its price', () =>
@@ -157,21 +180,26 @@ describe('Window_AptitudeSourceDetails (J-Classes-Aptitude)', () =>
 
   describe('drawSkillsTitle()', () =>
   {
-    it('titles a class bought from as a shop, ruled off from its rows across the ladder\'s width', () =>
+    it('titles a class bought from as a shop, AP\'s icon beside Cost, ruled off from its rows across the ladder', () =>
     {
       // Arrange
       const page = buildPage();
       const drawRule = vi.spyOn(page, 'drawHorizontalLine');
+      const drawIcon = vi.spyOn(page, 'drawIcon');
 
       // Act
       page.showClass(globalThis.$gameActors.actor(1), 2);
 
-      // Assert- Skill and Cost in place of J-Aptitude's own title, over a rule three pixels tall.
+      // Assert- Skill and Cost in place of J-Aptitude's own title, AP's icon just before Cost, over a rule three
+      // pixels tall.
       expect(drawnText)
         .toEqual(expect.arrayContaining([ 'Skill', 'Cost' ]));
       expect(drawnText)
         .not
         .toContain('Skills');
+      const apIconCalls = drawIcon.mock.calls.filter(([ iconIndex ]) => iconIndex === 86);
+      expect(apIconCalls)
+        .toEqual([ [ 86, 577, 42 ] ]);
       expect(drawRule.mock.calls)
         .toEqual([ [ 72, 69, 581, 3 ] ]);
     });
@@ -182,16 +210,20 @@ describe('Window_AptitudeSourceDetails (J-Classes-Aptitude)', () =>
       globalThis.J.CLASS.EXT.APT.Metadata.buyClassSkills = false;
       const page = buildPage();
       const drawRule = vi.spyOn(page, 'drawHorizontalLine');
+      const drawIcon = vi.spyOn(page, 'drawIcon');
 
       // Act
       page.showClass(globalThis.$gameActors.actor(1), 2);
 
-      // Assert
+      // Assert- no Cost column, so no AP icon to head it either.
       expect(drawnText)
         .toContain('Skills');
       expect(drawnText)
         .not
         .toContain('Cost');
+      const apIconCalls = drawIcon.mock.calls.filter(([ iconIndex ]) => iconIndex === 86);
+      expect(apIconCalls)
+        .toEqual([]);
       expect(drawRule)
         .not
         .toHaveBeenCalled();

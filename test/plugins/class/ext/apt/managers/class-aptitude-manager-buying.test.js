@@ -1,7 +1,7 @@
 //region plugins/class/ext/apt/managers/class-aptitude-manager-buying.test.js
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { installClassAptRealm } from '../_component/fixtures/install-class-apt-realm.js';
+import { installClassAptRealm, loadSkillSlotsNamespace } from '../_component/fixtures/install-class-apt-realm.js';
 
 /**
  * Buying from a class: what each skill costs, whether it can be bought, and what buying it does, against real
@@ -10,10 +10,14 @@ import { installClassAptRealm } from '../_component/fixtures/install-class-apt-r
  * Brawler sells Wide Swing for 50 and Stomp for 750, and Scholar sells Ponder for 100. The sword teaches Wide
  * Swing too, as gear always does: by earning. Every test starts with classes selling their skills, and turns
  * that off itself when the switch is what it is about.
+ *
+ * With J-SkillSlots installed, Brawler also lends Wide Swing while worn, alongside Ponder, which it never sells,
+ * and Scholar lends Stomp. A test about lending installs J-SkillSlots itself.
  */
 describe('ClassAptitudeManager (buying)', () =>
 {
   let ClassAptitudeManager;
+  let skillSlotsNamespace;
 
   /**
    * Reads one of a class's teachables off its ladder, the way the class scene hands them over.
@@ -33,6 +37,7 @@ describe('ClassAptitudeManager (buying)', () =>
   beforeAll(async () =>
   {
     await installClassAptRealm();
+    skillSlotsNamespace = await loadSkillSlotsNamespace();
 
     ({ default: ClassAptitudeManager } = await import(
       '../../../../../../src/plugins/class/ext/apt/managers/ClassAptitudeManager.js'));
@@ -57,6 +62,9 @@ describe('ClassAptitudeManager (buying)', () =>
   {
     // the realm boots with classes teaching as AP is earned, and is left that way.
     globalThis.J.CLASS.EXT.APT.Metadata.buyClassSkills = false;
+
+    // every test that installed J-SkillSlots takes it away again.
+    delete globalThis.J.SKS;
   });
 
   describe('isBuyingClassSkills()', () =>
@@ -326,6 +334,21 @@ describe('ClassAptitudeManager (buying)', () =>
       expect(hasSkills)
         .toBe(false);
     });
+
+    it('still has something to sell while a skill it lends while worn is still to be bought for good', () =>
+    {
+      // Arrange- Stomp bought, while Wide Swing, which Brawler lends, has only ever been on loan.
+      globalThis.J.SKS = skillSlotsNamespace;
+      const actor = globalThis.$gameActors.actor(1);
+      actor.learnAptitudeSkill(2, ClassAptitudeManager.classSourceKey(2));
+
+      // Act
+      const hasSkills = ClassAptitudeManager.hasSkillsToBuy(actor, 2);
+
+      // Assert
+      expect(hasSkills)
+        .toBe(true);
+    });
   });
 
   describe('isLearnedFromClass()', () =>
@@ -400,6 +423,21 @@ describe('ClassAptitudeManager (buying)', () =>
       // Assert
       expect(status)
         .toBe('known');
+    });
+
+    it('sells a skill the class lends while worn like any other, since buying it is what keeps it', () =>
+    {
+      // Arrange- Brawler lends Wide Swing while worn, and has banked its price.
+      globalThis.J.SKS = skillSlotsNamespace;
+      const actor = globalThis.$gameActors.actor(1);
+      actor.setClassAp(2, 50);
+
+      // Act
+      const status = ClassAptitudeManager.purchaseStatus(actor, 2, teachableOf(2, 1));
+
+      // Assert
+      expect(status)
+        .toBe('affordable');
     });
 
     it('reads a skill as affordable once the class has banked exactly its price', () =>
@@ -632,6 +670,37 @@ describe('ClassAptitudeManager (buying)', () =>
         .toBe('');
     });
 
+    it('gives nothing away about a class still to unlock, even one with everything it sells learned', () =>
+    {
+      // Arrange- Brawler is still "???", though both of its skills are learned.
+      const actor = globalThis.$gameActors.actor(1);
+      actor.learnAptitudeSkill(1, ClassAptitudeManager.classSourceKey(2));
+      actor.learnAptitudeSkill(2, ClassAptitudeManager.classSourceKey(2));
+
+      // Act
+      const text = ClassAptitudeManager.listRightText(actor, 2);
+
+      // Assert
+      expect(text)
+        .toBe('');
+    });
+
+    it('lists a class with nothing left to sell as MASTERED, in place of a bank it has no use for', () =>
+    {
+      // Arrange- Scholar unlocked, its one skill learned, with AP still banked from before.
+      const actor = globalThis.$gameActors.actor(1);
+      actor.unlockClass(3);
+      actor.learnAptitudeSkill(3, ClassAptitudeManager.classSourceKey(3));
+      actor.setClassAp(3, 40);
+
+      // Act
+      const text = ClassAptitudeManager.listRightText(actor, 3);
+
+      // Assert
+      expect(text)
+        .toBe('MASTERED');
+    });
+
     it('lists nothing beside a class that teaches nothing, since it has nothing to bank toward', () =>
     {
       // Arrange- Hermit is unlocked and showing.
@@ -660,6 +729,66 @@ describe('ClassAptitudeManager (buying)', () =>
       // Assert
       expect(text)
         .toBe('0/2');
+    });
+  });
+
+  describe('isBankedApShown()', () =>
+  {
+    it('shows the bank of a class with something still to sell', () =>
+    {
+      // Arrange- Scholar unlocked, with Ponder still to learn.
+      const actor = globalThis.$gameActors.actor(1);
+      actor.unlockClass(3);
+
+      // Act
+      const isShown = ClassAptitudeManager.isBankedApShown(actor, 3);
+
+      // Assert
+      expect(isShown)
+        .toBe(true);
+    });
+
+    it('shows no bank for a class with nothing left to sell, which reads MASTERED in its place', () =>
+    {
+      // Arrange- Scholar unlocked, and Ponder learned.
+      const actor = globalThis.$gameActors.actor(1);
+      actor.unlockClass(3);
+      actor.learnAptitudeSkill(3, ClassAptitudeManager.classSourceKey(3));
+
+      // Act
+      const isShown = ClassAptitudeManager.isBankedApShown(actor, 3);
+
+      // Assert
+      expect(isShown)
+        .toBe(false);
+    });
+
+    it('gives away no bank for a class still to unlock', () =>
+    {
+      // Arrange- Scholar still has Ponder to sell, but is still "???".
+      const actor = globalThis.$gameActors.actor(1);
+
+      // Act
+      const isShown = ClassAptitudeManager.isBankedApShown(actor, 3);
+
+      // Assert
+      expect(isShown)
+        .toBe(false);
+    });
+
+    it('shows no banks while classes teach as AP is earned', () =>
+    {
+      // Arrange- Scholar unlocked, with Ponder still to learn, so only the switch hides its bank.
+      globalThis.J.CLASS.EXT.APT.Metadata.buyClassSkills = false;
+      const actor = globalThis.$gameActors.actor(1);
+      actor.unlockClass(3);
+
+      // Act
+      const isShown = ClassAptitudeManager.isBankedApShown(actor, 3);
+
+      // Assert
+      expect(isShown)
+        .toBe(false);
     });
   });
 

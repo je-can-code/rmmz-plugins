@@ -14,8 +14,10 @@ import './Window_AptitudeSourceDetails.js';
  * kept per source whether or not that source is worn, which is what lets a class the actor has set aside
  * still show how far along they got.
  *
- * Once classes sell their skills, the ladder is a shop. The class's bank heads it, every row carries its price,
- * and the scene can move the player across into it to pick a skill to buy.
+ * Once classes sell their skills, the ladder is a shop. Every skill the class teaches carries its price, even one
+ * it already keeps known while worn, since buying is what keeps a skill once the class is set aside. The scene can
+ * move the player across into it to pick a skill to buy, and what the class has banked to spend shows beside its
+ * name in the class list.
  */
 class Window_ClassLearnings
   extends Window_AptitudeSourceDetails
@@ -54,6 +56,26 @@ class Window_ClassLearnings
   }
 
   /**
+   * Extends {@link Window_AptitudeSourceDetails#itemRect}.<br/>
+   * Trims the cursor to the ladder's own columns, so it spans what the rule above the rows spans, with a little air
+   * either side.
+   * @param {number} index The index of the row.
+   * @returns {Rectangle}
+   */
+  itemRect(index)
+  {
+    // the row's place on the page, beneath everything drawn above the ladder.
+    const rect = super.itemRect(index);
+
+    // and as wide as the columns, from the first icon to the end of the right column.
+    const air = Math.floor(this.itemPadding() / 2);
+    rect.x = this.contentLeft() - air;
+    rect.width = this.purchaseStatusRight() + air - rect.x;
+
+    return rect;
+  }
+
+  /**
    * Overrides {@link Window_Selectable#isCurrentItemEnabled}.<br/>
    * Lets a skill be confirmed only when the class can sell it right now, so anything else buzzes.
    * @returns {boolean}
@@ -76,7 +98,7 @@ class Window_ClassLearnings
    */
   drawHeader()
   {
-    // the class being shown, and whether everything it teaches is learned.
+    // the class being shown, and whether it is mastered.
     this.drawClassTitle();
 
     // then what it keeps known while it is worn.

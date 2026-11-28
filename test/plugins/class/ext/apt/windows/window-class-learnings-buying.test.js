@@ -1,18 +1,19 @@
 //region plugins/class/ext/apt/windows/window-class-learnings-buying.test.js
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { installClassAptRealm } from '../_component/fixtures/install-class-apt-realm.js';
+import { installClassAptRealm, loadSkillSlotsNamespace } from '../_component/fixtures/install-class-apt-realm.js';
 
 /**
  * The class scene's ladder once classes sell their skills: a list the player moves a cursor down, confirming only
  * what the class can sell right now.
  *
  * Brawler sells Wide Swing for 50 and Stomp for 750, in that order, since a class bought from keeps its ladder
- * in the order its tags are written.
+ * in the order its tags are written. With J-SkillSlots installed, it lends Wide Swing while worn as well.
  */
 describe('Window_ClassLearnings (buying)', () =>
 {
   let Window_ClassLearnings;
+  let skillSlotsNamespace;
 
   /**
    * Builds the class scene's ladder at the size the scene gives it, showing Brawler for actor 1.
@@ -29,6 +30,7 @@ describe('Window_ClassLearnings (buying)', () =>
   beforeAll(async () =>
   {
     await installClassAptRealm();
+    skillSlotsNamespace = await loadSkillSlotsNamespace();
 
     await import('../../../../../../src/plugins/class/ext/apt/managers/ApManager.js');
     await import('../../../../../../src/plugins/class/ext/apt/objects/Game_Actor.js');
@@ -50,6 +52,9 @@ describe('Window_ClassLearnings (buying)', () =>
   {
     // the realm boots with classes teaching as AP is earned, and is left that way.
     globalThis.J.CLASS.EXT.APT.Metadata.buyClassSkills = false;
+
+    // every test that installed J-SkillSlots takes it away again.
+    delete globalThis.J.SKS;
   });
 
   describe('isCurrentItemEnabled()', () =>
@@ -114,9 +119,10 @@ describe('Window_ClassLearnings (buying)', () =>
         .toEqual([ 74, 106 ]);
     });
 
-    it('offers one row to rest on per skill the class sells', () =>
+    it('offers one row to rest on per skill on the ladder, a skill the class lends while worn included', () =>
     {
-      // Arrange
+      // Arrange- Brawler lends Wide Swing, and sells it too.
+      globalThis.J.SKS = skillSlotsNamespace;
       const page = buildBrawlerPage();
 
       // Act
@@ -125,6 +131,19 @@ describe('Window_ClassLearnings (buying)', () =>
       // Assert
       expect(rows)
         .toBe(2);
+    });
+
+    it('spans the ladder\'s columns rather than the whole window, with a little air either side', () =>
+    {
+      // Arrange
+      const page = buildBrawlerPage();
+
+      // Act
+      const { x, width } = page.itemRect(0);
+
+      // Assert- from 4 short of the first icon, at 72, to 4 past the end of the Cost column, at 653.
+      expect([ x, width ])
+        .toEqual([ 68, 589 ]);
     });
   });
 });

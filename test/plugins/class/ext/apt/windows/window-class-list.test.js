@@ -158,6 +158,32 @@ describe('Window_ClassList (J-Classes-Aptitude)', () =>
         .not
         .toHaveBeenCalled();
     });
+
+    it('leaves every row with no bank in view to the rows beneath, a mastered class reading MASTERED', () =>
+    {
+      // Arrange- classes sell their skills, and both of Brawler's are learned, with AP still banked from before.
+      // Hermit sells nothing, and every other class is still to unlock, so no row has a bank in view.
+      globalThis.J.CLASS.EXT.APT.Metadata.buyClassSkills = true;
+      const actor = globalThis.$gameActors.actor(1);
+      learn(actor, 1);
+      learn(actor, 2);
+      actor.setClassAp(2, 1250);
+      const drawnBeneath = [];
+      const restore = standInBeneath('drawCommandRightText', (index, rightText) => drawnBeneath.push(rightText));
+      const window = new globalThis.Window_ClassList(new globalThis.Rectangle(0, 0, 400, 400));
+      const drawStyled = vi.spyOn(window, 'drawStyledPaddedValue');
+
+      // Act
+      window.setActor(actor);
+      restore();
+
+      // Assert- Brawler's mastery went to the chain beneath as words, and not a single row was drawn styled.
+      expect(drawnBeneath)
+        .toContain('MASTERED');
+      expect(drawStyled)
+        .not
+        .toHaveBeenCalled();
+    });
   });
 
   describe('classRightColorIndex()', () =>

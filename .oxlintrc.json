@@ -883,6 +883,7 @@
     "Window_BossFrame": "writable",
     "Window_ChatterLayout": "writable",
     "Window_ChoiceList": "writable",
+    "Window_ClassActorRibbon": "writable",
     "Window_ClassDescription": "writable",
     "Window_ClassLearnings": "writable",
     "Window_ClassList": "writable",

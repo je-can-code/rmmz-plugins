@@ -14,6 +14,7 @@ import { installClassCoreRealm } from '../_component/fixtures/install-class-core
 describe('Scene_Classes', () =>
 {
   let Scene_Classes;
+  let Window_ClassActorRibbon;
   let restoreSideWindowDefinitions = null;
 
   /**
@@ -80,6 +81,8 @@ describe('Scene_Classes', () =>
     await installClassCoreRealm();
 
     ({ default: Scene_Classes } = await import('../../../../../src/plugins/class/core/scenes/Scene_Classes.js'));
+    ({ default: Window_ClassActorRibbon } = await import(
+      '../../../../../src/plugins/class/core/windows/Window_ClassActorRibbon.js'));
 
     RecordingWindow = class extends globalThis.Window_Base
     {
@@ -228,6 +231,20 @@ describe('Scene_Classes', () =>
         .toEqual([ 422, 156, 1498, 864 ]);
       expect(scene.sideWindows())
         .toEqual([]);
+    });
+
+    it('heads the scene with its own ribbon, which names whoever is being viewed', () =>
+    {
+      // Arrange
+      // Act
+      const scene = buildScene();
+
+      // Assert- the class scene's ribbon rather than J-Base's, pointed at actor 1.
+      const ribbon = scene.getActorRibbonWindow();
+      expect(ribbon)
+        .toBeInstanceOf(Window_ClassActorRibbon);
+      expect(ribbon.actor())
+        .toBe(globalThis.$gameActors.actor(1));
     });
 
     it('hands the list whether it may change classes, and its input', () =>
