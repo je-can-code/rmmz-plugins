@@ -79,6 +79,10 @@ export async function loadSkillSlotsNamespace()
  * The class actor 1 starts in lends Wide Swing through an Add Skill trait, the way Chef Adventure's classes
  * lend their equip skills. So actor 1 can use Wide Swing without ever having learned it, which is exactly
  * the case a teachable must not mistake for knowing it.
+ *
+ * The realm's sword teaches Wide Swing too, for less than Brawler does. Gear keeps teaching as AP is earned even
+ * once classes sell their skills, so the two give every question about buying a source beside the class that
+ * reaches the same skill another way.
  * @returns {Promise<void>}
  */
 export async function installClassAptRealm()
@@ -100,6 +104,9 @@ export async function installClassAptRealm()
       '<aptitude:[3, 100]>',
       '<unslottedSkills:[2]>',
     ].join('\n');
+
+    // the sword teaches Wide Swing as well, the way gear can teach what a class sells.
+    globalThis.$dataWeapons[1].note = '<aptitude:[1, 40]>';
 
     // J-Aptitude refuses to boot without J-ABS, then extends its engine; this realm has neither, so a
     // satisfying version and a bare engine stand in.

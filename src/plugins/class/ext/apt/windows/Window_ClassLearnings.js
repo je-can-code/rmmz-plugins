@@ -9,6 +9,9 @@ import ClassAptitudeManager from '../managers/ClassAptitudeManager.js';
  * the progress gauges and the typed-AP badge all read exactly as they do in the aptitude scene. Progress is
  * kept per source whether or not that source is worn, which is what lets a class the actor has set aside
  * still show how far along they got.
+ *
+ * Once classes sell their skills, the ladder is a shop. The class's bank heads it, every row carries its price,
+ * and the scene can move the player across into it to pick a skill to buy.
  */
 class Window_ClassLearnings
   extends Window_AptitudeSourceDetails
@@ -44,6 +47,20 @@ class Window_ClassLearnings
 
     // a different class redraws on its own.
     this.setSource(dataClass);
+  }
+
+  /**
+   * Overrides {@link Window_Selectable#isCurrentItemEnabled}.<br/>
+   * Lets a skill be confirmed only when the class can sell it right now, so anything else buzzes.
+   * @returns {boolean}
+   */
+  isCurrentItemEnabled()
+  {
+    // the class being shown, and the skill the cursor is on.
+    const { id: classId } = this.source();
+    const teachable = this.currentTeachable();
+
+    return ClassAptitudeManager.canBuyTeachable(this.actor(), classId, teachable);
   }
 
   /**

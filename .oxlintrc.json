@@ -887,6 +887,7 @@
     "Window_ClassLearnings": "writable",
     "Window_ClassList": "writable",
     "Window_ClassParameters": "writable",
+    "Window_ClassSkillPurchase": "writable",
     "Window_Command": "writable",
     "Window_ControlLegend": "writable",
     "Window_CraftConfirmation": "writable",
