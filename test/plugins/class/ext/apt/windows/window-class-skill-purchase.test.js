@@ -101,6 +101,37 @@ describe('Window_ClassSkillPurchase', () =>
       expect(window.summary().price)
         .toBe(750);
     });
+
+    it('rules off the arithmetic with a visible line, just above what the bank is left with', () =>
+    {
+      // Arrange
+      const window = buildWindow();
+      const drawRule = vi.spyOn(window, 'drawReceiptRule');
+
+      // Act
+      window.setSummary(stompPurchase());
+
+      // Assert- once, across the summary's width, four pixels above the third line of amounts.
+      expect(drawRule.mock.calls)
+        .toEqual([ [ 8, 112, 560 ] ]);
+    });
+  });
+
+  describe('drawReceiptRule()', () =>
+  {
+    it('fills a thin gray line straight into the contents, where the engine\'s own rectangle would vanish', () =>
+    {
+      // Arrange
+      const window = buildWindow();
+      const fillRect = vi.spyOn(window.contents, 'fillRect');
+
+      // Act
+      window.drawReceiptRule(8, 112, 560);
+
+      // Assert
+      expect(fillRect)
+        .toHaveBeenCalledWith(8, 112, 560, 2, globalThis.ColorManager.textColor(8));
+    });
   });
 
   describe('updateBackOpacity()', () =>
@@ -164,11 +195,11 @@ describe('Window_ClassSkillPurchase', () =>
 
       // Act
       const commands = window.commandList()
-        .map(command => [ command.name, command.symbol, command.icon ]);
+        .map(command => [ command.name, command.symbol, command.icon, command.enabled ]);
 
-      // Assert
+      // Assert- both can be chosen, since the scene only ever asks about a purchase the actor can make.
       expect(commands)
-        .toEqual([ [ 'Learn', 'learn', 91 ], [ 'Cancel', 'cancel', 90 ] ]);
+        .toEqual([ [ 'Learn', 'learn', 91, true ], [ 'Cancel', 'cancel', 90, true ] ]);
     });
   });
 
