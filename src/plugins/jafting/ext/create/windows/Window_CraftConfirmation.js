@@ -302,7 +302,10 @@ class Window_CraftConfirmation
     // would be drawn straight through "Never mind" rather than beneath it.
     const dividerY = this.itemHeight() * 2 + halfGap;
 
-    this.drawHorizontalLine(padX, dividerY, width);
+    // ruled three pixels tall, which leaves room for the line inside the frame drawn around it- at the default two,
+    // the dark frame is all there is. the color is set on purpose, in the one every section's title is drawn in.
+    this.changeTextColor(ColorManager.systemColor());
+    this.drawHorizontalLine(padX, dividerY, width, 3);
 
     this.resetFontSettings();
 

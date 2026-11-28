@@ -106,11 +106,12 @@ describe('Window_ClassLearnings (buying)', () =>
       // Act
       const cursorYs = [ page.itemRect(0).y, page.itemRect(1).y ];
 
-      // Assert- each cursor sits within its row, inset by half the spacing between rows.
+      // Assert- each cursor sits within its row, inset by half the spacing between rows, the class's title and
+      // the shop's column titles above them both.
       expect(drawnRowYs)
-        .toEqual([ 32, 64 ]);
+        .toEqual([ 72, 104 ]);
       expect(cursorYs)
-        .toEqual([ 34, 66 ]);
+        .toEqual([ 74, 106 ]);
     });
 
     it('offers one row to rest on per skill the class sells', () =>

@@ -29,7 +29,9 @@ With this ON, a class banks the AP the actor earns while wearing it instead, and
 the class's skills they choose:
 
 - The number in a class's [`<aptitude>`](../../../../apt/core/notetags/teachable.md) tag is that skill's price.
-- The class scene lists a class's skills in the order its tags are written, with the AP it has banked at the top.
+- The class list shows every class's banked AP beside its name, padded to six digits the way SDP points are.
+- The class scene sells a class's skills under Skill and Cost columns, in the order its tags are written. A skill
+  the class can't afford yet fades, and the class's name is marked MASTERED once everything it teaches is learned.
 - Pressing right on the class list moves into the highlighted class's skills. Confirming a skill asks whether to buy
   it, and pressing left or cancelling moves back to the list.
 - Skills can be bought whenever the class scene is open, from the menu as well as from wherever classes are changed.

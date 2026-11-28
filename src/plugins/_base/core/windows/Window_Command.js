@@ -235,11 +235,8 @@ Window_Command.prototype.drawItem = function(index)
       rightTextY -= subtextLift;
     }
 
-    // execute the color change for right text.
-    this.processColorChange(this.commandRightColorIndex(index));
-
-    // render the right-aligned text.
-    this.drawText(rightText, rightTextX, rightTextY, textWidth, 'right');
+    // render the right-aligned text, however this window draws it.
+    this.drawCommandRightText(index, rightText, rightTextX, rightTextY, textWidth);
 
     // bolden the text if we have subtext to make it stand out.
     this.toggleBold(false);
@@ -387,6 +384,26 @@ Window_Command.prototype.subtextLineHeight = function()
 Window_Command.prototype.multilineLineHeight = function()
 {
   return 16;
+};
+
+/**
+ * Draws a command's right text, right-aligned in the space measured for it: plain text, in the command's right
+ * color.<br/>
+ * A window whose right text should be drawn some other way, such as a padded number with its zeros dimmed,
+ * overrides this. The row has already measured and placed the text by then.
+ * @param {number} index The index of the command whose right text is drawn.
+ * @param {string} rightText The right text to draw.
+ * @param {number} x The x the right text starts at.
+ * @param {number} y The y the right text is drawn at.
+ * @param {number} width The width measured for the right text.
+ */
+Window_Command.prototype.drawCommandRightText = function(index, rightText, x, y, width)
+{
+  // execute the color change for right text.
+  this.processColorChange(this.commandRightColorIndex(index));
+
+  // render the right-aligned text.
+  this.drawText(rightText, x, y, width, 'right');
 };
 
 /**

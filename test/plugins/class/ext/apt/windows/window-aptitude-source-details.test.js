@@ -5,23 +5,29 @@ import { clearDrawnText, drawnText } from '../../../../../setup/rmmz-view-harnes
 import { installClassAptRealm } from '../_component/fixtures/install-class-apt-realm.js';
 
 /**
- * How J-Classes-Aptitude extends J-Aptitude's own ladder window: a class bought from reads as a shop, with its
- * bank at the head of the ladder and a price on every row.
+ * How J-Classes-Aptitude extends J-Aptitude's own ladder window: a class bought from reads as a shop, its columns
+ * titled Skill and Cost, every row priced, and the rows the class can't afford yet faded.
  *
  * Extended on J-Aptitude's window rather than the class scene's, so these build the class scene's window and
- * J-Aptitude's own alike. Brawler sells Wide Swing for 50 and Stomp for 750.
+ * J-Aptitude's own alike. Brawler sells Wide Swing for 50 and Stomp for 750, and has 300 banked.
  */
 describe('Window_AptitudeSourceDetails (J-Classes-Aptitude)', () =>
 {
   let Window_ClassLearnings;
 
   /**
-   * Builds the class scene's ladder at the size the scene gives it, showing Brawler for actor 1.
+   * Builds the class scene's ladder at the size the scene gives it, without showing anything yet.
+   * @returns {Window_ClassLearnings} The built window.
+   */
+  const buildPage = () => new Window_ClassLearnings(new globalThis.Rectangle(0, 0, 749, 960));
+
+  /**
+   * Builds the class scene's ladder, showing Brawler for actor 1.
    * @returns {Window_ClassLearnings} The built window.
    */
   const buildBrawlerPage = () =>
   {
-    const page = new Window_ClassLearnings(new globalThis.Rectangle(0, 0, 749, 960));
+    const page = buildPage();
     page.showClass(globalThis.$gameActors.actor(1), 2);
 
     return page;
@@ -55,22 +61,38 @@ describe('Window_AptitudeSourceDetails (J-Classes-Aptitude)', () =>
     globalThis.J.CLASS.EXT.APT.Metadata.buyClassSkills = false;
   });
 
-  describe('drawTeachableProgress()', () =>
+  describe('drawTeachable()', () =>
   {
-    it('prices every skill of a class bought from, with no gauge beside it', () =>
+    it('fades the whole row of a skill the class is still short of, and only that row', () =>
     {
       // Arrange
-      const page = new Window_ClassLearnings(new globalThis.Rectangle(0, 0, 749, 960));
+      const page = buildPage();
+      const changePaintOpacity = vi.spyOn(page, 'changePaintOpacity');
+
+      // Act
+      page.showClass(globalThis.$gameActors.actor(1), 2);
+
+      // Assert- Wide Swing (50) drawn opaque, Stomp (750) faded, and opaque again after each.
+      expect(changePaintOpacity.mock.calls.map(([ isOpaque ]) => isOpaque))
+        .toEqual([ true, true, false, true ]);
+    });
+  });
+
+  describe('drawTeachableProgress()', () =>
+  {
+    it('prices every skill of a class bought from, padded with its zeros dimmed, and with no gauge beside it', () =>
+    {
+      // Arrange
+      const page = buildPage();
+      const drawPrice = vi.spyOn(page, 'drawStyledPaddedValue');
       const drawGauge = vi.spyOn(page, 'drawTeachableGauge');
 
       // Act
       page.showClass(globalThis.$gameActors.actor(1), 2);
 
-      // Assert- the prices, not how far along anything is.
-      expect(drawnText)
-        .toContain('50');
-      expect(drawnText)
-        .toContain('750');
+      // Assert- the prices, right-aligned under the Cost column, and not how far along anything is.
+      expect(drawPrice.mock.calls.map(([ , , text, width ]) => [ text, width ]))
+        .toEqual([ [ '000050', 653 ], [ '000750', 653 ] ]);
       expect(drawnText)
         .not
         .toContain('0/750');
@@ -79,28 +101,29 @@ describe('Window_AptitudeSourceDetails (J-Classes-Aptitude)', () =>
         .toHaveBeenCalled();
     });
 
-    it('marks a skill learned from the class DONE', () =>
+    it('marks a skill learned from the class DONE, in place of its price', () =>
     {
       // Arrange
       const actor = globalThis.$gameActors.actor(1);
       actor.learnAptitudeSkill(2, globalThis.ApManager.deriveKey(globalThis.$dataClasses[2]));
+      const page = buildPage();
+      const drawPrice = vi.spyOn(page, 'drawStyledPaddedValue');
 
       // Act
-      buildBrawlerPage();
+      page.showClass(actor, 2);
 
-      // Assert- Stomp's price is gone, its row done.
+      // Assert- only Wide Swing is still priced.
       expect(drawnText)
         .toContain('DONE');
-      expect(drawnText)
-        .not
-        .toContain('750');
+      expect(drawPrice.mock.calls.map(([ , , text ]) => text))
+        .toEqual([ '000050' ]);
     });
 
     it('draws a class that teaches as AP is earned the way J-Aptitude always has', () =>
     {
       // Arrange
       globalThis.J.CLASS.EXT.APT.Metadata.buyClassSkills = false;
-      const page = new Window_ClassLearnings(new globalThis.Rectangle(0, 0, 749, 960));
+      const page = buildPage();
       const drawGauge = vi.spyOn(page, 'drawTeachableGauge');
 
       // Act
@@ -118,44 +141,60 @@ describe('Window_AptitudeSourceDetails (J-Classes-Aptitude)', () =>
       // Arrange
       const window = new globalThis.Window_AptitudeSourceDetails(new globalThis.Rectangle(0, 0, 1000, 960));
       window.setActor(globalThis.$gameActors.actor(1));
+      const drawPrice = vi.spyOn(window, 'drawStyledPaddedValue');
 
       // Act
       window.setSource(globalThis.$dataClasses[2]);
 
       // Assert
-      expect(drawnText)
-        .toContain('750');
+      expect(drawPrice.mock.calls.map(([ , , text ]) => text))
+        .toEqual([ '000050', '000750' ]);
       expect(drawnText)
         .not
         .toContain('0/750');
     });
   });
 
-  describe('drawSkillsExtensionData()', () =>
+  describe('drawSkillsTitle()', () =>
   {
-    it('heads the ladder of a class bought from with what it has banked', () =>
+    it('titles a class bought from as a shop, ruled off from its rows across the ladder\'s width', () =>
     {
       // Arrange
-      // Act
-      buildBrawlerPage();
+      const page = buildPage();
+      const drawRule = vi.spyOn(page, 'drawHorizontalLine');
 
-      // Assert
+      // Act
+      page.showClass(globalThis.$gameActors.actor(1), 2);
+
+      // Assert- Skill and Cost in place of J-Aptitude's own title, over a rule three pixels tall.
       expect(drawnText)
-        .toContain('300 AP');
-    });
-
-    it('heads the ladder of a class that teaches as AP is earned with nothing more than its title', () =>
-    {
-      // Arrange- Brawler still has 300 AP banked, which an earned class has no use for.
-      globalThis.J.CLASS.EXT.APT.Metadata.buyClassSkills = false;
-
-      // Act
-      buildBrawlerPage();
-
-      // Assert
+        .toEqual(expect.arrayContaining([ 'Skill', 'Cost' ]));
       expect(drawnText)
         .not
-        .toContain('300 AP');
+        .toContain('Skills');
+      expect(drawRule.mock.calls)
+        .toEqual([ [ 72, 69, 581, 3 ] ]);
+    });
+
+    it('titles a class that teaches as AP is earned the way J-Aptitude always has, with no rule', () =>
+    {
+      // Arrange
+      globalThis.J.CLASS.EXT.APT.Metadata.buyClassSkills = false;
+      const page = buildPage();
+      const drawRule = vi.spyOn(page, 'drawHorizontalLine');
+
+      // Act
+      page.showClass(globalThis.$gameActors.actor(1), 2);
+
+      // Assert
+      expect(drawnText)
+        .toContain('Skills');
+      expect(drawnText)
+        .not
+        .toContain('Cost');
+      expect(drawRule)
+        .not
+        .toHaveBeenCalled();
     });
   });
 

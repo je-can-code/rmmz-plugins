@@ -455,7 +455,7 @@ describe('ClassAptitudeManager (buying)', () =>
         .toBe('KNOWN');
     });
 
-    it('shows a skill still for sale by its price alone', () =>
+    it('shows a skill still for sale by its price, padded the way every amount of AP is', () =>
     {
       // Arrange
       // Act
@@ -463,7 +463,7 @@ describe('ClassAptitudeManager (buying)', () =>
 
       // Assert
       expect(text)
-        .toBe('750');
+        .toBe('000750');
     });
   });
 
@@ -480,18 +480,7 @@ describe('ClassAptitudeManager (buying)', () =>
         .toBe(11);
     });
 
-    it('draws a skill the class can afford in the normal color', () =>
-    {
-      // Arrange
-      // Act
-      const colorIndex = ClassAptitudeManager.purchaseStatusColorIndex('affordable');
-
-      // Assert
-      expect(colorIndex)
-        .toBe(0);
-    });
-
-    it('dims a skill that cannot be picked', () =>
+    it('dims a skill known some other way', () =>
     {
       // Arrange
       // Act
@@ -501,22 +490,206 @@ describe('ClassAptitudeManager (buying)', () =>
       expect(colorIndex)
         .toBe(7);
     });
+
+    it('draws a price in the normal color, leaving a row it can\'t afford to fade as a whole', () =>
+    {
+      // Arrange
+      // Act
+      const colorIndex = ClassAptitudeManager.purchaseStatusColorIndex('unaffordable');
+
+      // Assert
+      expect(colorIndex)
+        .toBe(0);
+    });
   });
 
-  describe('bankedApText()', () =>
+  describe('isPriceStatus()', () =>
   {
-    it('reads the class\'s bank in AP', () =>
+    it('reads a skill the class can afford as a price', () =>
+    {
+      // Arrange
+      // Act
+      const isPrice = ClassAptitudeManager.isPriceStatus('affordable');
+
+      // Assert
+      expect(isPrice)
+        .toBe(true);
+    });
+
+    it('reads a skill the class is still short of as a price too', () =>
+    {
+      // Arrange
+      // Act
+      const isPrice = ClassAptitudeManager.isPriceStatus('unaffordable');
+
+      // Assert
+      expect(isPrice)
+        .toBe(true);
+    });
+
+    it('reads a skill no longer for sale as no price at all', () =>
+    {
+      // Arrange
+      // Act
+      const isPrice = ClassAptitudeManager.isPriceStatus('learned');
+
+      // Assert
+      expect(isPrice)
+        .toBe(false);
+    });
+  });
+
+  describe('isFadedTeachable()', () =>
+  {
+    it('fades a skill the class is still short of', () =>
     {
       // Arrange
       const actor = globalThis.$gameActors.actor(1);
-      actor.setClassAp(2, 300);
+      actor.setClassAp(2, 749);
+      const sourceKey = ClassAptitudeManager.classSourceKey(2);
 
       // Act
-      const text = ClassAptitudeManager.bankedApText(actor, 2);
+      const isFaded = ClassAptitudeManager.isFadedTeachable(actor, sourceKey, teachableOf(2, 2));
+
+      // Assert
+      expect(isFaded)
+        .toBe(true);
+    });
+
+    it('leaves a skill the class can afford as it is', () =>
+    {
+      // Arrange
+      const actor = globalThis.$gameActors.actor(1);
+      actor.setClassAp(2, 750);
+      const sourceKey = ClassAptitudeManager.classSourceKey(2);
+
+      // Act
+      const isFaded = ClassAptitudeManager.isFadedTeachable(actor, sourceKey, teachableOf(2, 2));
+
+      // Assert
+      expect(isFaded)
+        .toBe(false);
+    });
+
+    it('never fades a class that teaches as AP is earned, which has nothing to afford', () =>
+    {
+      // Arrange- nothing banked, so only the switch keeps Stomp from fading.
+      globalThis.J.CLASS.EXT.APT.Metadata.buyClassSkills = false;
+      const actor = globalThis.$gameActors.actor(1);
+      const sourceKey = ClassAptitudeManager.classSourceKey(2);
+
+      // Act
+      const isFaded = ClassAptitudeManager.isFadedTeachable(actor, sourceKey, teachableOf(2, 2));
+
+      // Assert
+      expect(isFaded)
+        .toBe(false);
+    });
+  });
+
+  describe('formatAp()', () =>
+  {
+    it('pads an amount of AP to six digits', () =>
+    {
+      // Arrange
+      // Act
+      const text = ClassAptitudeManager.formatAp(1250);
 
       // Assert
       expect(text)
-        .toBe('300 AP');
+        .toBe('001250');
+    });
+  });
+
+  describe('listRightText()', () =>
+  {
+    it('lists a class with what it has banked once classes sell their skills', () =>
+    {
+      // Arrange
+      const actor = globalThis.$gameActors.actor(1);
+      actor.unlockClass(2);
+      actor.setClassAp(2, 1250);
+
+      // Act
+      const text = ClassAptitudeManager.listRightText(actor, 2);
+
+      // Assert
+      expect(text)
+        .toBe('001250');
+    });
+
+    it('gives nothing away about a class still to unlock', () =>
+    {
+      // Arrange- Brawler has AP banked, but is still "???".
+      const actor = globalThis.$gameActors.actor(1);
+      actor.setClassAp(2, 1250);
+
+      // Act
+      const text = ClassAptitudeManager.listRightText(actor, 2);
+
+      // Assert
+      expect(text)
+        .toBe('');
+    });
+
+    it('lists nothing beside a class that teaches nothing, since it has nothing to bank toward', () =>
+    {
+      // Arrange- Hermit is unlocked and showing.
+      const actor = globalThis.$gameActors.actor(1);
+      actor.unlockClass(4);
+
+      // Act
+      const text = ClassAptitudeManager.listRightText(actor, 4);
+
+      // Assert
+      expect(text)
+        .toBe('');
+    });
+
+    it('lists how far along the actor is while classes teach as AP is earned', () =>
+    {
+      // Arrange- Brawler unlocked, with AP banked that an earned class has no use for.
+      globalThis.J.CLASS.EXT.APT.Metadata.buyClassSkills = false;
+      const actor = globalThis.$gameActors.actor(1);
+      actor.unlockClass(2);
+      actor.setClassAp(2, 1250);
+
+      // Act
+      const text = ClassAptitudeManager.listRightText(actor, 2);
+
+      // Assert
+      expect(text)
+        .toBe('0/2');
+    });
+  });
+
+  describe('masteryText()', () =>
+  {
+    it('marks a class MASTERED once everything it teaches is learned', () =>
+    {
+      // Arrange- Scholar teaches only Ponder.
+      const actor = globalThis.$gameActors.actor(1);
+      actor.learnAptitudeSkill(3, ClassAptitudeManager.classSourceKey(3));
+
+      // Act
+      const text = ClassAptitudeManager.masteryText(actor, 3);
+
+      // Assert
+      expect(text)
+        .toBe('MASTERED');
+    });
+
+    it('says nothing while the class is still being learned', () =>
+    {
+      // Arrange
+      const actor = globalThis.$gameActors.actor(1);
+
+      // Act
+      const text = ClassAptitudeManager.masteryText(actor, 3);
+
+      // Assert
+      expect(text)
+        .toBe('');
     });
   });
 

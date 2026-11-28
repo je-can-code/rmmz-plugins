@@ -3,7 +3,8 @@ import ClassAptitudeManager from '../managers/ClassAptitudeManager.js';
 
 /**
  * Extends {@link #classRightText}.<br/>
- * Also shows how much of each class the actor has learned.
+ * Also shows each class's banked AP once classes sell their skills, and how much of each the actor has learned
+ * until then.
  * @param {RPG_Class} dataClass The class the row names.
  * @returns {string}
  */
@@ -14,13 +15,13 @@ Window_ClassList.prototype.classRightText = function(dataClass)
   const original = J.CLASS.EXT.APT.Aliased.Window_ClassList.get('classRightText')
     .call(this, dataClass);
 
-  // the service decides whether this class has any progress to show.
-  const progressText = ClassAptitudeManager.progressText(this.actor(), dataClass.id);
+  // the service decides what this class's row has to say.
+  const rightText = ClassAptitudeManager.listRightText(this.actor(), dataClass.id);
 
-  // a class with nothing to learn leaves the row as it was.
-  if (progressText === String.empty) return original;
+  // a class with nothing to say leaves the row as it was.
+  if (rightText === String.empty) return original;
 
-  return progressText;
+  return rightText;
 };
 
 /**
@@ -40,5 +41,32 @@ Window_ClassList.prototype.classRightColorIndex = function(dataClass)
   if (ClassAptitudeManager.isMastered(this.actor(), dataClass.id) === false) return original;
 
   return ClassAptitudeManager.MASTERED_COLOR_INDEX;
+};
+
+/**
+ * Extends {@link #drawCommandRightText}.<br/>
+ * Draws a class's banked AP the way the SDP draws its points, once classes sell their skills: padded to a fixed
+ * width, its padding's zeros dimmed so the amount itself stands out, in the row's own right color.
+ * @param {number} index The index of the command whose right text is drawn.
+ * @param {string} rightText The right text to draw.
+ * @param {number} x The x the right text starts at.
+ * @param {number} y The y the right text is drawn at.
+ * @param {number} width The width measured for the right text.
+ */
+J.CLASS.EXT.APT.Aliased.Window_ClassList.set('drawCommandRightText', Window_ClassList.prototype.drawCommandRightText);
+Window_ClassList.prototype.drawCommandRightText = function(index, rightText, x, y, width)
+{
+  // classes teaching as AP is earned summarize their progress in plain text.
+  if (ClassAptitudeManager.isBuyingClassSkills() === false)
+  {
+    // perform original logic.
+    J.CLASS.EXT.APT.Aliased.Window_ClassList.get('drawCommandRightText')
+      .call(this, index, rightText, x, y, width);
+    return;
+  }
+
+  // a bank reads like the SDP's points: dim padding, and the amount in the row's right color.
+  const colorIndex = this.commandRightColorIndex(index);
+  this.drawStyledPaddedValue(x, y, rightText, width, 8, colorIndex);
 };
 //endregion Window_ClassList

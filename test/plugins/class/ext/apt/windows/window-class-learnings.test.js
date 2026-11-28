@@ -136,7 +136,7 @@ describe('Window_ClassLearnings', () =>
 
   describe('drawHeader()', () =>
   {
-    it('starts straight on the ladder for a class keeping nothing known, with no header of the source\'s own', () =>
+    it('titles the page with the class, then goes straight to the ladder for a class keeping nothing known', () =>
     {
       // Arrange- without J-SkillSlots there is no such thing as an unslotted skill, whatever Brawler carries.
       const page = buildPage();
@@ -145,15 +145,30 @@ describe('Window_ClassLearnings', () =>
       // Act
       page.showClass(globalThis.$gameActors.actor(1), 2);
 
-      // Assert- neither the class's name nor J-Aptitude's description of the worn class, and the ladder's
-      // title is the first thing drawn. The empty entries are the text between escape codes.
+      // Assert- the class's own title, with nothing yet mastered beside it, then the ladder- and never J-Aptitude's
+      // description of the worn class. The empty entries are the text between escape codes.
       const drawn = drawnText.join('\n');
-      expect(drawn)
-        .not.toContain('Brawler');
       expect(drawn)
         .not.toContain('The class applied to the current actor.');
       expect(drawnText)
-        .toEqual([ '', '', 'Skills', '', '', 'Wide Swing', '0/50', '', 'Stomp', '0/750' ]);
+        .toEqual([ '', 'Brawler', '', '', '', 'Skills', '', '', 'Wide Swing', '0/50', '', 'Stomp', '0/750' ]);
+    });
+
+    it('marks the title MASTERED once everything the class teaches is learned', () =>
+    {
+      // Arrange- both of Brawler's skills learned.
+      const actor = globalThis.$gameActors.actor(1);
+      actor.setAptitudeSkill(1, actor.createAptitudeSkill(1, true));
+      actor.setAptitudeSkill(2, actor.createAptitudeSkill(2, true));
+      const page = buildPage();
+      clearDrawnText();
+
+      // Act
+      page.showClass(actor, 2);
+
+      // Assert- right beside the class's name.
+      expect(drawnText.slice(0, 3))
+        .toEqual([ '', 'Brawler', 'MASTERED' ]);
     });
 
     it('lists what the class keeps known above the skills it teaches', () =>
@@ -167,10 +182,12 @@ describe('Window_ClassLearnings', () =>
       page.showClass(globalThis.$gameActors.actor(1), 2);
 
       // Assert- Brawler keeps Wide Swing and Ponder known across two tags that share Wide Swing, listed once
-      // each and in database order, before its own ladder. The empty entries are the text between escape codes.
+      // each and in database order, between the class's title and its own ladder. The empty entries are the text
+      // between escape codes.
       expect(drawnText)
         .toEqual([
-          '', '', 'Always known',
+          '', 'Brawler', '',
+          '', 'Always known',
           '', '', 'Wide Swing',
           '', 'Ponder',
           '', '', 'Skills',
@@ -179,7 +196,7 @@ describe('Window_ClassLearnings', () =>
         ]);
     });
 
-    it('titles what the class keeps known under the class\'s own icon', () =>
+    it('titles the page under the class\'s own icon', () =>
     {
       // Arrange- Brawler has an icon of its own, where the configured class icon would stand in for one.
       globalThis.J.SKS = skillSlotsNamespace;

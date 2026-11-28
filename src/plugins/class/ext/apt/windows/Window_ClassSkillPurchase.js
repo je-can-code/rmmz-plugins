@@ -1,4 +1,6 @@
 //region Window_ClassSkillPurchase
+import ClassAptitudeManager from '../managers/ClassAptitudeManager.js';
+
 /**
  * The window asking whether to buy a skill from a class. It lays out what the skill is, what the class has
  * banked, what the skill costs and what the bank is left with, above the choice to learn it or not.
@@ -29,22 +31,10 @@ class Window_ClassSkillPurchase
   static CANCEL_ICON_INDEX = 90;
 
   /**
-   * The digits every amount in the summary is padded to, so the three line up as one sum.
-   * @type {number}
-   */
-  static AMOUNT_DIGITS = 5;
-
-  /**
    * The color the price is drawn in, as the SDP's confirmation draws a cost: the amount being taken away.
    * @type {number}
    */
   static PRICE_COLOR_INDEX = 18;
-
-  /**
-   * The color the rule under the arithmetic is drawn in: the same gray the amounts' leading zeros are dimmed to.
-   * @type {number}
-   */
-  static RULE_COLOR_INDEX = 8;
 
   /**
    * Constructor.
@@ -212,29 +202,15 @@ class Window_ClassSkillPurchase
     this.drawSummaryAmount('Cost', price, priceColor, x, y, width);
     y += this.lineHeight();
 
-    // a line drawn under the arithmetic.
-    this.drawReceiptRule(x, y - 4, width);
+    // a line ruled under the arithmetic, three pixels tall so its line fits inside the frame drawn around it.
+    this.changeTextColor(ColorManager.systemColor());
+    this.drawHorizontalLine(x, y - 4, width, 3);
 
     // and what the bank is left with once the skill is paid for.
     this.drawSummaryAmount(`Remaining ${apName}`, remaining, labelColor, x, y, width);
 
     // leave the font as the commands expect to find it.
     this.resetFontSettings();
-  }
-
-  /**
-   * Draws the rule under the summary's arithmetic: a thin gray line, the way a receipt rules off its total.
-   *
-   * Filled directly rather than through the engine's own rectangle, which paints its outline color first. At
-   * two pixels tall that outline is all it draws, and the outline is dark enough to vanish on a dark window.
-   * @param {number} x The rule's left edge.
-   * @param {number} y The rule's y coordinate.
-   * @param {number} width The rule's width.
-   */
-  drawReceiptRule(x, y, width)
-  {
-    const ruleColor = ColorManager.textColor(Window_ClassSkillPurchase.RULE_COLOR_INDEX);
-    this.contents.fillRect(x, y, width, 2, ruleColor);
   }
 
   /**
@@ -253,8 +229,8 @@ class Window_ClassSkillPurchase
     this.changeTextColor(labelColor);
     this.drawText(label, x, y, width, Window_Base.TextAlignments.Left);
 
-    // the amount, right-aligned with its leading zeros dimmed.
-    this.drawStyledZeroPaddedNumber(x, y, amount, width, Window_ClassSkillPurchase.AMOUNT_DIGITS);
+    // the amount, right-aligned with its leading zeros dimmed, padded as wide as every amount of AP is.
+    this.drawStyledZeroPaddedNumber(x, y, amount, width, ClassAptitudeManager.AP_DIGITS);
   }
 
   /**

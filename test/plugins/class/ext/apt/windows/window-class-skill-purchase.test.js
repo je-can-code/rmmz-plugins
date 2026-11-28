@@ -97,40 +97,24 @@ describe('Window_ClassSkillPurchase', () =>
       expect(drawnText)
         .toEqual(expect.arrayContaining([ 'Brawler AP', 'Cost', 'Remaining AP' ]));
       expect(drawAmount.mock.calls.map(([ , , amount, , digits ]) => [ amount, digits ]))
-        .toEqual([ [ 900, 5 ], [ 750, 5 ], [ 150, 5 ] ]);
+        .toEqual([ [ 900, 6 ], [ 750, 6 ], [ 150, 6 ] ]);
       expect(window.summary().price)
         .toBe(750);
     });
 
-    it('rules off the arithmetic with a visible line, just above what the bank is left with', () =>
+    it('rules off the arithmetic just above what the bank is left with, tall enough for its line to show', () =>
     {
       // Arrange
       const window = buildWindow();
-      const drawRule = vi.spyOn(window, 'drawReceiptRule');
+      const drawRule = vi.spyOn(window, 'drawHorizontalLine');
 
       // Act
       window.setSummary(stompPurchase());
 
-      // Assert- once, across the summary's width, four pixels above the third line of amounts.
+      // Assert- once, across the summary's width, four pixels above the third line of amounts. At the default two
+      // pixels the engine's rectangle draws only its dark outline, so three is what leaves room for the line.
       expect(drawRule.mock.calls)
-        .toEqual([ [ 8, 112, 560 ] ]);
-    });
-  });
-
-  describe('drawReceiptRule()', () =>
-  {
-    it('fills a thin gray line straight into the contents, where the engine\'s own rectangle would vanish', () =>
-    {
-      // Arrange
-      const window = buildWindow();
-      const fillRect = vi.spyOn(window.contents, 'fillRect');
-
-      // Act
-      window.drawReceiptRule(8, 112, 560);
-
-      // Assert
-      expect(fillRect)
-        .toHaveBeenCalledWith(8, 112, 560, 2, globalThis.ColorManager.textColor(8));
+        .toEqual([ [ 8, 112, 560, 3 ] ]);
     });
   });
 

@@ -1,5 +1,5 @@
 //region plugins/class/ext/apt/windows/window-class-list.test.js
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { installClassAptRealm } from '../_component/fixtures/install-class-apt-realm.js';
 
@@ -51,6 +51,7 @@ describe('Window_ClassList (J-Classes-Aptitude)', () =>
   {
     await installClassAptRealm();
 
+    await import('../../../../../../src/plugins/class/ext/apt/objects/Game_Actor.js');
     await import('../../../../../../src/plugins/class/ext/apt/windows/Window_ClassList.js');
   });
 
@@ -62,6 +63,12 @@ describe('Window_ClassList (J-Classes-Aptitude)', () =>
     actor.initClassMembers();
     actor.unlockClass(2);
     actor.unlockClass(4);
+  });
+
+  afterEach(() =>
+  {
+    // the realm boots with classes teaching as AP is earned, and is left that way.
+    globalThis.J.CLASS.EXT.APT.Metadata.buyClassSkills = false;
   });
 
   describe('classRightText()', () =>
@@ -93,6 +100,63 @@ describe('Window_ClassList (J-Classes-Aptitude)', () =>
       // Assert
       expect(rightText)
         .toBe('from beneath');
+    });
+
+    it('shows what the class has banked once classes sell their skills', () =>
+    {
+      // Arrange
+      globalThis.J.CLASS.EXT.APT.Metadata.buyClassSkills = true;
+      globalThis.$gameActors.actor(1)
+        .setClassAp(2, 1250);
+      const window = buildList();
+
+      // Act
+      const rightText = window.classRightText(globalThis.$dataClasses[2]);
+
+      // Assert
+      expect(rightText)
+        .toBe('001250');
+    });
+  });
+
+  describe('drawCommandRightText()', () =>
+  {
+    it('draws a class\'s bank the way the SDP draws its points once classes sell their skills', () =>
+    {
+      // Arrange- the list draws its rows as soon as it has an actor to list.
+      globalThis.J.CLASS.EXT.APT.Metadata.buyClassSkills = true;
+      globalThis.$gameActors.actor(1)
+        .setClassAp(2, 1250);
+      const window = new globalThis.Window_ClassList(new globalThis.Rectangle(0, 0, 400, 400));
+      const drawStyled = vi.spyOn(window, 'drawStyledPaddedValue');
+
+      // Act
+      window.setActor(globalThis.$gameActors.actor(1));
+
+      // Assert- Brawler's bank, its padding dimmed and the amount in the row's own right color.
+      const brawlerCall = drawStyled.mock.calls.find(([ , , text ]) => text === '001250');
+      expect(brawlerCall.slice(4))
+        .toEqual([ 8, 0 ]);
+    });
+
+    it('leaves a class teaching as AP is earned drawing its progress the way the rows beneath draw it', () =>
+    {
+      // Arrange
+      const drawnBeneath = [];
+      const restore = standInBeneath('drawCommandRightText', (index, rightText) => drawnBeneath.push(rightText));
+      const window = new globalThis.Window_ClassList(new globalThis.Rectangle(0, 0, 400, 400));
+      const drawStyled = vi.spyOn(window, 'drawStyledPaddedValue');
+
+      // Act
+      window.setActor(globalThis.$gameActors.actor(1));
+      restore();
+
+      // Assert- Brawler's progress went to the chain beneath, and nothing was drawn styled.
+      expect(drawnBeneath)
+        .toContain('0/2');
+      expect(drawStyled)
+        .not
+        .toHaveBeenCalled();
     });
   });
 

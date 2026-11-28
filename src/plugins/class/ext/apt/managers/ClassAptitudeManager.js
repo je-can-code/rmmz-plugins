@@ -18,17 +18,25 @@ class ClassAptitudeManager
   static MASTERED_COLOR_INDEX = 11;
 
   /**
-   * The color something that cannot be picked is drawn in: a skill known some other way, and a skill the class
-   * has yet to bank enough AP to pay for.
+   * The color a skill known some other way is drawn in: dimmed, like anything else in the menus that cannot be
+   * picked.
    * @type {number}
    */
   static DIMMED_COLOR_INDEX = 7;
 
   /**
-   * The color a skill the class can afford is drawn in: the menus' own normal color.
+   * The color a price is drawn in: the menus' own normal color. A skill the class cannot yet afford fades as a
+   * whole row instead, so its price keeps this color too.
    * @type {number}
    */
-  static AFFORDABLE_COLOR_INDEX = 0;
+  static PRICE_COLOR_INDEX = 0;
+
+  /**
+   * The digits every amount of AP is padded to, wherever a class's bank or a skill's price is drawn: the class
+   * list, the shop, and the purchase confirmation. One width everywhere is what lets them line up as one sum.
+   * @type {number}
+   */
+  static AP_DIGITS = 6;
 
   /**
    * The acquisition method every class teaches by once classes sell their skills: bought. The AP a class
@@ -95,6 +103,58 @@ class ClassAptitudeManager
 
     // mastered means every last teachable has been learned.
     return this.learnedCount(actor, classId) === total;
+  }
+
+  /**
+   * What a class's row in the class list shows at its right edge.
+   *
+   * Once classes sell their skills, that is the AP the class has banked, padded the way every amount of AP is.
+   * The list then reads like a job list, every class's bank in view at once. Until then it is how far along the
+   * actor is with learning the class. Either way a class still to unlock, or one that teaches nothing, shows
+   * nothing at all.
+   * @param {Game_Actor} actor The actor whose classes are listed.
+   * @param {number} classId The id of the class the row names.
+   * @returns {string}
+   */
+  static listRightText(actor, classId)
+  {
+    // classes teaching as AP is earned summarize how far along the actor is.
+    if (this.isBuyingClassSkills() === false) return this.progressText(actor, classId);
+
+    // a class still to unlock gives nothing about itself away.
+    if (ClassManager.isClassRevealed(actor, classId) === false) return String.empty;
+
+    // a class that teaches nothing has nothing to bank toward.
+    if ($dataClasses[classId].aptitudeTeachings.length === 0) return String.empty;
+
+    // everything else shows what it has banked.
+    return this.formatAp(actor.classAp(classId));
+  }
+
+  /**
+   * An amount of AP as it is drawn: padded with zeros to the width every amount shares.
+   * @param {number} ap The amount of AP.
+   * @returns {string}
+   */
+  static formatAp(ap)
+  {
+    return ap.padZero(this.AP_DIGITS);
+  }
+
+  /**
+   * What the class's title in the class scene says beside its name: MASTERED once everything it teaches is
+   * learned, and nothing before then. Mastering a class is never something the game asks of a player, so it is
+   * only ever marked, never counted toward.
+   * @param {Game_Actor} actor The actor being shown.
+   * @param {number} classId The id of the class being shown.
+   * @returns {string}
+   */
+  static masteryText(actor, classId)
+  {
+    // a class still being learned says nothing about it.
+    if (this.isMastered(actor, classId) === false) return String.empty;
+
+    return 'MASTERED';
   }
 
   /**
@@ -312,10 +372,7 @@ class ClassAptitudeManager
 
   /**
    * What a skill's row reads at its right edge in a class that sells its skills: DONE once it was learned there,
-   * KNOWN once it is known some other way, and otherwise its price.
-   *
-   * The price is a bare number. The AP the class has banked heads the ladder once, in the same units, which is
-   * all the rows beneath it need.
+   * KNOWN once it is known some other way, and otherwise its price, under the Cost column.
    * @param {string} status The actor's standing with the skill, one of {@link ClassAptitudeManager.PurchaseStatus}.
    * @param {AptitudeTeachable} teachable The skill on the class's ladder.
    * @returns {string}
@@ -329,13 +386,13 @@ class ClassAptitudeManager
       case this.PurchaseStatus.Known:
         return 'KNOWN';
       default:
-        return `${teachable.requiredAp}`;
+        return this.formatAp(teachable.requiredAp);
     }
   }
 
   /**
-   * The color a skill's row reads in at its right edge: green once it was learned there, the normal color while
-   * the class can afford it, and dimmed while it cannot be picked at all.
+   * The color a skill's row reads in at its right edge: green once it was learned there, dimmed once it is known
+   * some other way, and otherwise the price's own color.
    * @param {string} status The actor's standing with the skill, one of {@link ClassAptitudeManager.PurchaseStatus}.
    * @returns {number}
    */
@@ -345,22 +402,41 @@ class ClassAptitudeManager
     {
       case this.PurchaseStatus.Learned:
         return this.MASTERED_COLOR_INDEX;
-      case this.PurchaseStatus.Affordable:
-        return this.AFFORDABLE_COLOR_INDEX;
-      default:
+      case this.PurchaseStatus.Known:
         return this.DIMMED_COLOR_INDEX;
+      default:
+        return this.PRICE_COLOR_INDEX;
     }
   }
 
   /**
-   * The AP a class has banked for an actor, as it heads the class's ladder.
-   * @param {Game_Actor} actor The actor whose bank is read.
-   * @param {number} classId The id of the class whose bank is read.
-   * @returns {string}
+   * Determines whether a standing is read off as a price: a skill still for sale, affordable or not. A price is
+   * drawn like every other amount of AP, with its padding's zeros dimmed.
+   * @param {string} status The actor's standing with the skill, one of {@link ClassAptitudeManager.PurchaseStatus}.
+   * @returns {boolean}
    */
-  static bankedApText(actor, classId)
+  static isPriceStatus(status)
   {
-    return `${actor.classAp(classId)} ${TextManager.apPoints()}`;
+    return status === this.PurchaseStatus.Affordable || status === this.PurchaseStatus.Unaffordable;
+  }
+
+  /**
+   * Determines whether a skill's whole row fades: one a class sells but has yet to bank enough to pay for, the way
+   * a shop shows what can't be bought yet.
+   * @param {Game_Actor} actor The actor whose standing is read.
+   * @param {string} sourceKey The stable key of the source whose ladder the row is on.
+   * @param {AptitudeTeachable} teachable The skill on the ladder.
+   * @returns {boolean}
+   */
+  static isFadedTeachable(actor, sourceKey, teachable)
+  {
+    // only a class bought from has anything to afford.
+    if (this.isBoughtClassSource(actor, sourceKey) === false) return false;
+
+    // and only a skill it is still short of fades.
+    const { id: classId } = ApManager.parseKey(sourceKey);
+
+    return this.purchaseStatus(actor, classId, teachable) === this.PurchaseStatus.Unaffordable;
   }
 
   /**

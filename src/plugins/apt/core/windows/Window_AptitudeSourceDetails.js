@@ -339,11 +339,8 @@ class Window_AptitudeSourceDetails
     // establish a y anchor somewhat below the gauges.
     const baseY = this.nextY();
 
-    // header label for the section.
-    this.drawTextEx(`\\I[79]\\C[16]Skills\\C[0]`, this.contentLeft(), baseY, this.contentsWidth());
-
-    // give extensions an opportunity to render additional info beside the section's title.
-    this.drawSkillsExtensionData(sourceKey, baseY);
+    // the line titling the ladder.
+    this.drawSkillsTitle(sourceKey, baseY);
 
     // compute the starting y for rows.
     const updatedY = baseY + this.lineHeight();
@@ -537,14 +534,17 @@ class Window_AptitudeSourceDetails
   }
 
   /**
-   * Extension hook for drawing additional information on the line titling the ladder, beside the word Skills.
-   * @param {string} sourceKey - The stable key for the source currently displayed.
-   * @param {number} y - The title line's y coordinate.
+   * Draws the line titling the ladder: the word Skills, beside its icon.
+   *
+   * This is how a source that is earned is titled. An extension whose acquisition method reads differently
+   * extends this for the sources it claims- a shop titling its columns, say.
+   * @param {string} sourceKey The stable key of the source being displayed.
+   * @param {number} y The title line's y coordinate.
    */
   // eslint-disable-next-line no-unused-vars
-  drawSkillsExtensionData(sourceKey, y)
+  drawSkillsTitle(sourceKey, y)
   {
-    // no-op.
+    this.drawTextEx(`\\I[79]\\C[16]Skills\\C[0]`, this.contentLeft(), y, this.contentsWidth());
   }
 
   //endregion draw
