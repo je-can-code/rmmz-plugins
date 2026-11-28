@@ -1,6 +1,4 @@
 //region AptitudeSkill
-import AptitudeProgress from './AptitudeProgress.js';
-
 /**
  * The structure of an object and the skill that was learned.
  */
@@ -34,7 +32,10 @@ class AptitudeSkill
 
   /**
    * Learns the skill.
-   * @param {AptitudeProgress} learnedFrom The aptitude from which this skill was learned.
+   *
+   * Only the source's key is kept, rather than anything the source has counted toward the skill. A source
+   * taught some way other than earning may never have counted AP toward it at all.
+   * @param {string} learnedFrom The key of the aptitude source this skill was learned from.
    */
   learnSkill(learnedFrom)
   {
@@ -42,7 +43,7 @@ class AptitudeSkill
     this.learned = true;
 
     // identify what aptitude it was learned from.
-    this._learnedFrom = learnedFrom.key;
+    this._learnedFrom = learnedFrom;
   }
 
   /**

@@ -165,11 +165,14 @@ describe('AptitudeLearning / AptitudeProgress / AptitudeSkill (direct src import
 
     it('learnSkill flags learned and records the source key', () =>
     {
+      // Arrange- only the key is handed over, since a source taught some way other than earning may never
+      // have counted any progress toward the skill.
       const skill = new AptitudeSkill(8);
-      const progress = new AptitudeProgress('class:1');
 
-      skill.learnSkill(progress);
+      // Act
+      skill.learnSkill('class:1');
 
+      // Assert
       expect(skill.learned).toBe(true);
       expect(skill.learnedFrom()).toBe('class:1');
     });
@@ -177,8 +180,7 @@ describe('AptitudeLearning / AptitudeProgress / AptitudeSkill (direct src import
     it('forgetSkill clears learned and the source key', () =>
     {
       const skill = new AptitudeSkill(8);
-      const progress = new AptitudeProgress('class:1');
-      skill.learnSkill(progress);
+      skill.learnSkill('class:1');
 
       skill.forgetSkill();
 

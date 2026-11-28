@@ -178,6 +178,25 @@ describe('Game_Actor aptitude additions (direct src import)', () =>
       expect(actor.getAptitudeSkill(12).learnedFrom()).toBe('weapon:5');
     });
 
+    it('learnAptitudeSkill learns from a source that never counted any progress toward the skill', () =>
+    {
+      // Arrange- a skill bought outright from a class: nothing ever opened a learning for it, so there is no
+      // progress on record for the source at all.
+      const actor = buildActor();
+
+      // Act
+      actor.learnAptitudeSkill(12, 'class:4');
+
+      // Assert
+      expect(actor.hasAptitudeProgress('class:4'))
+        .toBe(false);
+      expect(actor.hasLearnedAptitudeSkill(12))
+        .toBe(true);
+      expect(actor.getAptitudeSkill(12)
+        .learnedFrom())
+        .toBe('class:4');
+    });
+
     it('learnAptitudeSkill reuses an aptitude skill that already exists but is not yet learned', () =>
     {
       // Arrange- a skill can be started from one source and finished from another, so the record

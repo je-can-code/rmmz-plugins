@@ -356,11 +356,9 @@ Game_Actor.prototype.learnAptitudeSkill = function(skillId, sourceKey)
   // grab the aptitude skill.
   const aptitudeSkill = this.getAptitudeSkill(skillId);
 
-  // grab the progress of the source key.
-  const aptitudeProgress = this.getAptitudeProgress(sourceKey);
-
-  // stamp the skill as learned with the given progress.
-  aptitudeSkill.learnSkill(aptitudeProgress);
+  // stamp the skill as learned from the source that taught it. the key alone is enough, which matters for a
+  // source taught some way other than earning: it may never have counted any progress toward the skill.
+  aptitudeSkill.learnSkill(sourceKey);
 };
 
 /**

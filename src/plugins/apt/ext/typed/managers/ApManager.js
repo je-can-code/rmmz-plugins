@@ -17,6 +17,10 @@ ApManager.gainAp = function(actor, amount, cause = 'victory')
 
 /**
  * Awards typed AP to the given actor for teachables matching the `domain` and `id`.
+ *
+ * Typed AP only ever fills the typed skills of a source that is earned. A source claimed by another acquisition
+ * method collects plain AP alone: whatever that method does with AP, AP meant for one kind of skill has no part
+ * in it.
  * @param {Game_Actor} actor The actor gaining AP.
  * @param {number} amount The amount of AP awarded.
  * @param {string} domain The domain key ('element' | 'weaponType' | 'skillType').
@@ -42,6 +46,9 @@ ApManager.gainTypedAp = function(actor, amount, domain, id, cause = 'typed')
     teachables
   }) =>
   {
+    // typed AP fills earned skills, and nothing else.
+    if (this.isEarnedSource(actor, key) === false) return;
+
     // filter teachables that are typed and match the exact domain+id.
     const matches = teachables.filter(teachable =>
     {
@@ -69,6 +76,9 @@ ApManager.gainTypedAp = function(actor, amount, domain, id, cause = 'typed')
 
 /**
  * Routes untyped AP to only untyped teachables (those lacking `apType`).
+ *
+ * The award is scaled by the actor's aptitude rate first, exactly as J-Aptitude's own award is- this is what
+ * that award becomes once typed AP is installed, so it has to honor everything the original did.
  * @param {Game_Actor} actor The actor gaining AP.
  * @param {number} amount The amount of AP awarded.
  * @param {string} cause A short label describing the cause.
@@ -77,6 +87,12 @@ ApManager.gainApUntypedOnly = function(actor, amount, cause = 'victory')
 {
   // validate we can gain AP.
   if (this.canGainAp(actor, amount) === false) return;
+
+  // scale the award by the actor's aptitude rate.
+  const scaledAmount = this.scaledAp(actor, amount);
+
+  // an actor tagged into earning nothing has nothing to hand out.
+  if (scaledAmount === 0) return;
 
   // build the list of active sources for this actor.
   const sources = this.activeTeachables(actor);
@@ -101,7 +117,7 @@ ApManager.gainApUntypedOnly = function(actor, amount, cause = 'victory')
     if (untypedTeachables.length === 0) return;
 
     // apply AP to only untyped teachables.
-    this.applyApToSource(actor, key, untypedTeachables, amount, cause);
+    this.applyApToSource(actor, key, untypedTeachables, scaledAmount, cause);
   });
 };
 

@@ -31,6 +31,7 @@ describe('ApManager ext/typed augments (direct src import)', () =>
   function buildActor(overrides = {})
   {
     return {
+      apr: 1,
       isDead: () => false,
       getAptitudeSources: () => [],
       hasLearnedAptitudeSkill: () => false,
@@ -125,6 +126,37 @@ describe('ApManager ext/typed augments (direct src import)', () =>
       // Assert
       expect(applySpy).not.toHaveBeenCalled();
     });
+
+    it('scales the award by the actor\'s aptitude rate, the way J-Aptitude\'s own award does', () =>
+    {
+      // Arrange- gear tagged for half again as much AP. This is what the award becomes once typed AP is
+      // installed, so a rate it ignored would be gear that quietly does nothing.
+      const untyped = makeTeachable({ skillId: 1, typed: false });
+      const source = { implementationType: () => 'skill', id: 1, isSkill: () => false, aptitudeTeachings: [ untyped ] };
+      const actor = buildActor({ apr: 1.5, getAptitudeSources: () => [ source ] });
+      const applySpy = vi.spyOn(ApManager, 'applyApToSource');
+
+      // Act
+      ApManager.gainApUntypedOnly(actor, 10, 'test');
+
+      // Assert
+      expect(applySpy).toHaveBeenCalledWith(actor, 'skill:1', [ untyped ], 15, 'test');
+    });
+
+    it('hands out nothing when the actor\'s aptitude rate scales the award away', () =>
+    {
+      // Arrange- a living actor and a source with an untyped teachable, so only the rate stands in the way.
+      const untyped = makeTeachable({ skillId: 1, typed: false });
+      const source = { implementationType: () => 'skill', id: 1, isSkill: () => false, aptitudeTeachings: [ untyped ] };
+      const actor = buildActor({ apr: 0, getAptitudeSources: () => [ source ] });
+      const applySpy = vi.spyOn(ApManager, 'applyApToSource');
+
+      // Act
+      ApManager.gainApUntypedOnly(actor, 10, 'test');
+
+      // Assert
+      expect(applySpy).not.toHaveBeenCalled();
+    });
   });
 
   describe('gainTypedAp', () =>
@@ -190,6 +222,32 @@ describe('ApManager ext/typed augments (direct src import)', () =>
 
       // Assert
       expect(applySpy).not.toHaveBeenCalled();
+    });
+
+    it('fills only sources that are earned, passing over one claimed by another acquisition method', () =>
+    {
+      // Arrange- two sources, each with a teachable matching the award exactly. An extension has claimed the
+      // first for buying, so only the second may be handed the typed AP.
+      const bought = makeTeachable({ skillId: 1, typed: true, domain: 'element', id: 3 });
+      const earned = makeTeachable({ skillId: 2, typed: true, domain: 'element', id: 3 });
+      const boughtSource = { implementationType: () => 'class', id: 4, isSkill: () => false, aptitudeTeachings: [ bought ] };
+      const earnedSource = { implementationType: () => 'skill', id: 1, isSkill: () => false, aptitudeTeachings: [ earned ] };
+      const actor = buildActor({ getAptitudeSources: () => [ boughtSource, earnedSource ] });
+      const methodSpy = vi.spyOn(ApManager, 'acquisitionMethod')
+        .mockImplementation((_actor, sourceKey) => (sourceKey === 'class:4'
+          ? 'buy'
+          : 'earn'));
+      const applySpy = vi.spyOn(ApManager, 'applyApToSource');
+
+      // Act
+      ApManager.gainTypedAp(actor, 7, 'element', 3, 'typed');
+
+      // Assert
+      expect(applySpy).toHaveBeenCalledTimes(1);
+      expect(applySpy).toHaveBeenCalledWith(actor, 'skill:1', [ earned ], 7, 'typed');
+
+      // the manager is shared by every test in this file, so the claim is handed back by hand.
+      methodSpy.mockRestore();
     });
   });
 

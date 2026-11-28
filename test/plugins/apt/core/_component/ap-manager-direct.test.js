@@ -117,6 +117,156 @@ describe('ApManager (direct src import)', () =>
     });
   });
 
+  describe('acquisitionMethod', () =>
+  {
+    it('answers that a source is earned, which is how every source teaches until an extension says otherwise', () =>
+    {
+      // Arrange
+      const actor = {};
+
+      // Act
+      const method = ApManager.acquisitionMethod(actor, '@base:class:4');
+
+      // Assert
+      expect(method)
+        .toBe('earn');
+    });
+  });
+
+  describe('isEarnedSource', () =>
+  {
+    it('counts a source nothing has claimed as earned', () =>
+    {
+      // Arrange
+      const actor = {};
+
+      // Act
+      const isEarned = ApManager.isEarnedSource(actor, '@base:class:4');
+
+      // Assert
+      expect(isEarned)
+        .toBe(true);
+    });
+
+    it('does not count a source an extension has claimed for another acquisition method', () =>
+    {
+      // Arrange- an extension buys from classes.
+      const actor = {};
+      const methodSpy = vi.spyOn(ApManager, 'acquisitionMethod')
+        .mockReturnValue('buy');
+
+      // Act
+      const isEarned = ApManager.isEarnedSource(actor, '@base:class:4');
+
+      // Assert
+      expect(isEarned)
+        .toBe(false);
+
+      methodSpy.mockRestore();
+    });
+  });
+
+  describe('teachingsInDrawOrder', () =>
+  {
+    /**
+     * Builds a source whose teachings were written out of cost order, so the two orders tell apart.
+     * @returns {object} A fake aptitude source.
+     */
+    function buildLadderSource()
+    {
+      return {
+        id: 4,
+        implementationType: () => '@base:class',
+        aptitudeTeachings: [
+          new AptitudeTeachable(31, 500),
+          new AptitudeTeachable(32, 250),
+          new AptitudeTeachable(33, 1000),
+        ],
+      };
+    }
+
+    it('lists an earned source cheapest first, since that is also soonest first', () =>
+    {
+      // Arrange
+      const actor = {};
+      const source = buildLadderSource();
+
+      // Act
+      const ordered = ApManager.teachingsInDrawOrder(actor, source);
+
+      // Assert
+      expect(ordered.map(teachable => teachable.skillId))
+        .toEqual([ 32, 31, 33 ]);
+    });
+
+    it('keeps a source taught any other way in the order it was written, as a copy', () =>
+    {
+      // Arrange- an extension buys from this class, so its skills come in no particular order of arrival.
+      const actor = {};
+      const source = buildLadderSource();
+      const methodSpy = vi.spyOn(ApManager, 'acquisitionMethod')
+        .mockReturnValue('buy');
+
+      // Act
+      const ordered = ApManager.teachingsInDrawOrder(actor, source);
+
+      // Assert- the written order, in a list of its own.
+      expect(ordered.map(teachable => teachable.skillId))
+        .toEqual([ 31, 32, 33 ]);
+      expect(ordered)
+        .not
+        .toBe(source.aptitudeTeachings);
+
+      methodSpy.mockRestore();
+    });
+  });
+
+  describe('learnFromSource', () =>
+  {
+    it('records which source taught the skill, and teaches it to the actor', () =>
+    {
+      // Arrange
+      const learnAptitudeSkill = vi.fn();
+      const learnSkill = vi.fn();
+      const actor = {
+        learnAptitudeSkill,
+        isLearnedSkill: () => false,
+        learnSkill,
+      };
+
+      // Act
+      ApManager.learnFromSource(actor, '@base:class:4', 331);
+
+      // Assert
+      expect(learnAptitudeSkill)
+        .toHaveBeenCalledWith(331, '@base:class:4');
+      expect(learnSkill)
+        .toHaveBeenCalledWith(331);
+    });
+
+    it('leaves a skill the actor already knows alone in the engine, while still recording the source', () =>
+    {
+      // Arrange
+      const learnAptitudeSkill = vi.fn();
+      const learnSkill = vi.fn();
+      const actor = {
+        learnAptitudeSkill,
+        isLearnedSkill: () => true,
+        learnSkill,
+      };
+
+      // Act
+      ApManager.learnFromSource(actor, '@base:class:4', 331);
+
+      // Assert
+      expect(learnAptitudeSkill)
+        .toHaveBeenCalledWith(331, '@base:class:4');
+      expect(learnSkill)
+        .not
+        .toHaveBeenCalled();
+    });
+  });
+
   describe('deriveKey', () =>
   {
     it('joins implementationType() and id with a colon', () =>
@@ -532,6 +682,25 @@ describe('ApManager (direct src import)', () =>
 
       // Assert
       expect(actor.setAptitudeProgress).not.toHaveBeenCalled();
+    });
+
+    it('leaves a source claimed by another acquisition method for that method to fill', () =>
+    {
+      // Arrange- the same loaded source, alive and awarded AP, but an extension has claimed it for buying.
+      // Only the claim stands between it and the progress the test beneath shows it banking.
+      const actor = buildActor({ getAptitudeSources: () => [ buildTeachingSource() ] });
+      const methodSpy = vi.spyOn(ApManager, 'acquisitionMethod')
+        .mockReturnValue('buy');
+
+      // Act
+      ApManager.gainAp(actor, 5, 'test');
+
+      // Assert
+      expect(actor.setAptitudeProgress)
+        .not
+        .toHaveBeenCalled();
+
+      methodSpy.mockRestore();
     });
 
     it('awards AP through that same loaded source once the actor is alive', () =>
