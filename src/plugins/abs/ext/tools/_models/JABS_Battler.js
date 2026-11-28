@@ -272,10 +272,8 @@ JABS_Battler.prototype.pullToCaster = function(action, caster)
   if (pullMagnitude === null) return;
 
   // a pull is knockback aimed back toward the caster, so the very resistance that dampens a push
-  // dampens it too, read from the same place J-ABS reads it- a battler that refuses every knockback,
-  // a boss fight participant among them, refuses every pull as well.
+  // dampens it too, read from the same place J-ABS reads it.
   const resist = $jabsEngine.resolveKnockbackResist(this);
-  if (resist >= JABS_Engine.FullKnockbackResist) return;
   const effectiveMagnitude = pullMagnitude * ((100 - resist) / 100);
 
   // determine the raw vector and the maximum distance we could possibly travel without
@@ -285,6 +283,9 @@ JABS_Battler.prototype.pullToCaster = function(action, caster)
   // clamp the resisted magnitude to whatever's actually available before reaching the caster-
   // this is what stops <pullForward:50> from launching a nearby target past the caster entirely.
   const distance = Math.min(effectiveMagnitude, maxPullDistance);
+
+  // nowhere to go means no pull. that includes a battler that refuses every knockback, a boss fight
+  // participant among them: full resistance leaves the pull no magnitude at all.
   if (distance <= 0) return;
 
   // project the clamped distance along the unit vector toward the caster.
