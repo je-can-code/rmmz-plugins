@@ -3,7 +3,7 @@ type: overview
 title: The Plugin Overview
 description: The general overview for what this plugin is about along with the when and how you might use it.
 tags: [ap, overview]
-version: "2.1.0"
+version: "2.2.0"
 ---
 
 # Overview
@@ -27,3 +27,10 @@ Teachables are a pair of "points required to learn a skill" and "skill to be lea
 in the notes of actors/classes/weapons/armor/states. When gaining points, they will automatically be distributed to all
 currently active teachables the actor has. If a player loses an active teachable (like by changing weapons), the points
 obtained will persist in case the actor regains that teachable again.
+
+### Other ways of teaching
+
+Every source teaches by earning unless an extension says otherwise. An extension claims a source for another way of
+teaching through `ApManager.acquisitionMethod`, and a source claimed that way fills none of its skills from AP, leaving
+the extension to decide how they are learned. [`J-Classes-Aptitude`](../../class/ext/apt/overview.md) does this to let
+classes sell their skills for the AP banked while wearing them.

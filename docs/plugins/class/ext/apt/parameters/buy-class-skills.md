@@ -37,6 +37,7 @@ the class's skills they choose:
 - Pressing right on the class list moves into the highlighted class's skills. Confirming a skill asks whether to buy
   it, and pressing left or cancelling moves back to the list.
 - Skills can be bought whenever the class scene is open, from the menu as well as from wherever classes are changed.
+  `J-Aptitude`'s own aptitude scene shows a class the same way, prices and all, though it sells nothing itself.
 - A class stops banking AP once it has nothing left to sell.
 
 Only classes are bought from. Gear, states and the actor's own aptitudes keep teaching as AP is earned, since a

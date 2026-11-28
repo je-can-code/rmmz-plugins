@@ -11,6 +11,10 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 1.2.2
+  - Fixed bug with untyped AP ignoring the actor's AP rate.
+  - Updated typed AP to fill only sources taught by earning.
+  - Requires J-Aptitude 2.2.0.
 ### 1.2.1
   - AP gain messages take AP's name from TextManager.
 ### 1.2.0

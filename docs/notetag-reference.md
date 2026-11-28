@@ -1609,13 +1609,16 @@ gear/class/states changes which sources are actively receiving AP
 this source becomes a "teacher" for SKILL_ID: as AP flows into it, once REQUIRED_AP is reached the
 skill is learned. Multiple sources can teach the same skill independently — progress is tracked
 per-source, and learning happens the moment ANY one source's requirement is crossed.
+With J-Classes-Aptitude's Buy Class Skills on, a class sells SKILL_ID instead: REQUIRED_AP is its price,
+paid from the AP the class banked while worn. That holds for a skill the class also lends through
+`<unslottedSkills>`, and buying it is what keeps it in every other class.
 
 ```
 <aptitude:[12,150]>
 ```
 This source enables learning skill id 12 once the owner accumulates 150 AP through it.
 
-**See also:** `<ap>`, `<aptMultiplier>`
+**See also:** `<ap>`, `<aptMultiplier>`, `<unslottedSkills>`
 
 ---
 

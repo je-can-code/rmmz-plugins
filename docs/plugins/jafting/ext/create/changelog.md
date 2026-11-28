@@ -11,6 +11,8 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 1.3.3
+  - Fixed bug with the crafting confirmation's divider line never showing.
 ### 1.3.2
   - Routed the unsupported-component-type error and the four recipe/category lock and unlock errors through J-Base's new
     Diagnostics, so each names J-JAFTING-Creation in the console.

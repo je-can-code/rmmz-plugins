@@ -19,6 +19,14 @@ unlock those skills.
 If there are multiple teachable tags for the same skill id with different cost requirements, the first one completed
 will complete them all.
 
+## NOTE ABOUT OTHER WAYS OF TEACHING
+
+By default every source teaches by earning: each of its skills fills from the AP its owner earns while it is active,
+and is learned once REQUIRED_AP is reached. An extension can claim a source to teach some other way instead, and a
+source taught any other way fills none of its skills from AP. With `J-Classes-Aptitude`'s
+[Buy Class Skills](../../../class/ext/apt/parameters/buy-class-skills.md) on, every class is bought from: REQUIRED_AP is
+the skill's price, paid from the AP the class has banked.
+
 ## TAG USAGE
 
 - Actors

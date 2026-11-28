@@ -10,7 +10,7 @@ globalThis.J ||= {};
 (() =>
 {
   // check to ensure we have the minimum required version of the J-Base plugin.
-  const requiredBaseVersion = '4.0.0';
+  const requiredBaseVersion = '4.5.0';
   const hasBaseRequirement = J.BASE.Helpers.satisfies(J.BASE.Metadata.Version, requiredBaseVersion);
   if (hasBaseRequirement === false)
   {
@@ -26,7 +26,7 @@ globalThis.J ||= {};
   }
 
   // check to ensure we have the minimum required version of the J-Aptitude plugin.
-  const requiredAptitudeVersion = '1.5.0';
+  const requiredAptitudeVersion = '2.2.0';
   const hasAptitudeRequirement = J.BASE.Helpers.satisfies(J.APT.Metadata.version.version(), requiredAptitudeVersion);
   if (hasAptitudeRequirement === false)
   {

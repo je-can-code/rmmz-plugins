@@ -16,6 +16,10 @@ All the versioning and history of changes live here.
     hit, MDR for a magical one, and neither for a certain hit. Plugins alias it to change that rate.
   - Added `RPGManager.resolveHitOutcomeString`, which reads a "glancing" or "critical" outcome filter from a tag.
   - Fixed bug with a negative count of lucky or cursed rolls rolling forever and freezing the game.
+  - Added `ColorManager.skillTypeColorIndex`, `weaponTypeColorIndex`, `armorTypeColorIndex` and `equipTypeColorIndex`, the
+    palette number each type's color comes from.
+  - Added `Window_Command#drawCommandRightText`, which draws a command's right text and can be overridden.
+  - Added `Window_ActorRibbon#drawActorName`, which names the ribbon's actor beside their face.
 ### 4.4.0
   - Added Spriteset_Base#animationSprites and Spriteset_Map#balloonSprites.
   - Added Game_Enemy#enemyActions, the actions an enemy's database entry lists plus any it has learned.
