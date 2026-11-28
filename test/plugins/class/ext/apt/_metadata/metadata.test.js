@@ -20,6 +20,37 @@ describe('J-Classes-Aptitude metadata', () =>
       .toBe('J-Classes-Aptitude');
   });
 
+  describe('buy-class-skills', () =>
+  {
+    it('leaves classes teaching as AP is earned when nothing is configured', () =>
+    {
+      // Arrange & Act & Assert- the realm boots this extension with no parameters at all.
+      expect(globalThis.J.CLASS.EXT.APT.Metadata.buyClassSkills)
+        .toBe(false);
+    });
+
+    it('has classes sell their skills when the switch is turned on', async () =>
+    {
+      // Arrange- a second metadata under its own name reads a second parameter set without rebooting the realm.
+      globalThis.$plugins.push({
+        name: 'J-Classes-Aptitude-configured',
+        status: true,
+        parameters: {
+          'buy-class-skills': 'true',
+        },
+      });
+      const { default: J_ClassAptPluginMetadata } = await import(
+        '../../../../../../src/plugins/class/ext/apt/_metadata/_pluginMetadata.js');
+
+      // Act
+      const configured = new J_ClassAptPluginMetadata('J-Classes-Aptitude-configured', '1.0.0');
+
+      // Assert
+      expect(configured.buyClassSkills)
+        .toBe(true);
+    });
+  });
+
   describe('host version requirements', () =>
   {
     /**

@@ -1,6 +1,10 @@
 //region Window_ClassLearnings
 import ClassAptitudeManager from '../managers/ClassAptitudeManager.js';
 
+// the ladder's right column, which the title lines MASTERED up with, comes from this extension of J-Aptitude's own
+// window- so wherever this window is, so is that.
+import './Window_AptitudeSourceDetails.js';
+
 /**
  * The window beside the class's parameters: what the highlighted class keeps known while it is worn, then
  * every skill it teaches, and how far along the actor is with each.
@@ -9,6 +13,11 @@ import ClassAptitudeManager from '../managers/ClassAptitudeManager.js';
  * the progress gauges and the typed-AP badge all read exactly as they do in the aptitude scene. Progress is
  * kept per source whether or not that source is worn, which is what lets a class the actor has set aside
  * still show how far along they got.
+ *
+ * Once classes sell their skills, the ladder is a shop. Every skill the class teaches carries its price, even one
+ * it already keeps known while worn, since buying is what keeps a skill once the class is set aside. The scene can
+ * move the player across into it to pick a skill to buy, and what the class has banked to spend shows beside its
+ * name in the class list.
  */
 class Window_ClassLearnings
   extends Window_AptitudeSourceDetails
@@ -47,25 +56,94 @@ class Window_ClassLearnings
   }
 
   /**
+   * Extends {@link Window_AptitudeSourceDetails#itemRect}.<br/>
+   * Trims the cursor to the ladder's own columns, so it spans what the rule above the rows spans, with a little air
+   * either side.
+   * @param {number} index The index of the row.
+   * @returns {Rectangle}
+   */
+  itemRect(index)
+  {
+    // the row's place on the page, beneath everything drawn above the ladder.
+    const rect = super.itemRect(index);
+
+    // and as wide as the columns, from the first icon to the end of the right column.
+    const air = Math.floor(this.itemPadding() / 2);
+    rect.x = this.contentLeft() - air;
+    rect.width = this.purchaseStatusRight() + air - rect.x;
+
+    return rect;
+  }
+
+  /**
+   * Overrides {@link Window_Selectable#isCurrentItemEnabled}.<br/>
+   * Lets a skill be confirmed only when the class can sell it right now, so anything else buzzes.
+   * @returns {boolean}
+   */
+  isCurrentItemEnabled()
+  {
+    // the class being shown, and the skill the cursor is on.
+    const { id: classId } = this.source();
+    const teachable = this.currentTeachable();
+
+    return ClassAptitudeManager.canBuyTeachable(this.actor(), classId, teachable);
+  }
+
+  /**
    * Overrides {@link Window_AptitudeSourceDetails#drawHeader}.<br/>
-   * Draws what the class keeps known for as long as it is worn, above the skills it teaches.
+   * Draws the class's title, then what it keeps known for as long as it is worn, above the skills it teaches.
    *
-   * The source's own header is left out. The class's name is already highlighted in the list, and the
-   * header's description of a class assumes it is the one being worn, which here it often is not.
+   * The source's own header is left out, since its description of a class assumes it is the one being worn,
+   * which here it often is not.
    */
   drawHeader()
   {
+    // the class being shown, and whether it is mastered.
+    this.drawClassTitle();
+
+    // then what it keeps known while it is worn.
+    this.drawAlwaysKnown();
+  }
+
+  /**
+   * Draws the class's title: its icon and name, and MASTERED at the right edge once everything it teaches is
+   * learned.
+   */
+  drawClassTitle()
+  {
+    const dataClass = this.source();
+    const left = this.contentLeft();
+    const y = this.nextY();
+
+    // the class's icon and name, as the list names it.
+    const iconIndex = ClassManager.classIconIndex(dataClass);
+    this.drawTextEx(`\\I[${iconIndex}]${dataClass.name}`, left, y, this.contentsWidth());
+
+    // whether it is mastered, right-aligned where the ladder's own right column ends.
+    const masteryText = ClassAptitudeManager.masteryText(this.actor(), dataClass.id);
+    this.changeTextColor(ColorManager.textColor(ClassAptitudeManager.MASTERED_COLOR_INDEX));
+    this.drawText(masteryText, 0, y, this.purchaseStatusRight(), Window_Base.TextAlignments.Right);
+
+    // a little air between the title and whatever follows it.
+    const quarterLine = Math.floor(this.lineHeight() / 4);
+    this.setNextY(y + this.lineHeight() + quarterLine);
+  }
+
+  /**
+   * Draws what the class keeps known for as long as it is worn, under a title of its own. A class keeping nothing
+   * known draws nothing, leaving the ladder right beneath the class's title.
+   */
+  drawAlwaysKnown()
+  {
     const skillIds = ClassAptitudeManager.alwaysKnownSkillIds(this.source().id);
 
-    // a class keeping nothing known leaves the ladder at the top of the window.
+    // a class keeping nothing known leaves the ladder beneath the class's title.
     if (skillIds.length === 0) return;
 
-    // titled the same way as the ladder beneath it, under the icon the class wears in the list.
+    // titled in the color every section's title is drawn in.
     const left = this.contentLeft();
     const titleY = this.nextY();
-    const iconIndex = ClassManager.classIconIndex(this.source());
-    const title = `\\I[${iconIndex}]\\C[16]Always known\\C[0]`;
-    this.drawTextEx(title, left, titleY, this.contentsWidth());
+    this.drawTextEx('\\C[16]Always known\\C[0]', left, titleY, this.contentsWidth());
 
     // one row per skill: its icon and name.
     skillIds.forEach((skillId, index) =>

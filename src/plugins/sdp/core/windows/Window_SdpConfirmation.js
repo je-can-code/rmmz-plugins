@@ -285,7 +285,7 @@ class Window_SdpConfirmation
       y -= 8;
 
       // horizontal divider.
-      this.drawHorizontalLine(padX, y, w);
+      this.drawDivider(padX, y, w);
       y += 10;
 
       // remaining row.
@@ -319,7 +319,7 @@ class Window_SdpConfirmation
       y -= 8;
 
       // horizontal divider.
-      this.drawHorizontalLine(padX, y, w);
+      this.drawDivider(padX, y, w);
       y += 10;
 
       // remaining row.
@@ -330,6 +330,22 @@ class Window_SdpConfirmation
     }
 
     this.resetFontSettings();
+  }
+
+  /**
+   * Draws the rule between the cost and what is left after paying it: three pixels tall, so the line inside the
+   * frame drawn around it shows, in the color every section's title is drawn in.
+   *
+   * At the default two pixels, the frame is all that fits, and it is dark enough to vanish on a dark window. The
+   * color is set on purpose because the cost drawn just above leaves the text color on its own red.
+   * @param {number} x The rule's left edge.
+   * @param {number} y The rule's y coordinate.
+   * @param {number} width The rule's width.
+   */
+  drawDivider(x, y, width)
+  {
+    this.changeTextColor(ColorManager.systemColor());
+    this.drawHorizontalLine(x, y, width, 3);
   }
 
   /**

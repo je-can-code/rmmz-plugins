@@ -103,11 +103,13 @@ export function installMessageHostGlobals(sandbox = globalThis)
     skillType: () => 14,
   };
 
+  // the palette indices the text codes color their names with- J-Base's color helpers that answer an index, never
+  // the ones answering a hex color, since a `\C[n]` code only reads a number.
   sandbox.ColorManager.elementColorIndex = () => 20;
-  sandbox.ColorManager.equipType = () => 21;
-  sandbox.ColorManager.weaponType = () => 22;
-  sandbox.ColorManager.armorType = () => 23;
-  sandbox.ColorManager.skillType = () => 24;
+  sandbox.ColorManager.equipTypeColorIndex = () => 21;
+  sandbox.ColorManager.weaponTypeColorIndex = () => 22;
+  sandbox.ColorManager.armorTypeColorIndex = () => 23;
+  sandbox.ColorManager.skillTypeColorIndex = () => 24;
 
   sandbox.TextManager.element = id => sandbox.$dataSystem.elements[id] || '';
   sandbox.TextManager.equipType = id => sandbox.$dataSystem.equipTypes[id] || '';

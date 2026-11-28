@@ -218,6 +218,28 @@ class Window_ActorRibbon
     this.drawFace(actor.faceName(), actor.faceIndex(), x, y, w, h);
   }
 
+  /**
+   * Draws the actor's name just past their face, centered on the ribbon's height: the way the actor scenes that
+   * name whoever they show lay it out.<br/>
+   * This ribbon never draws it on its own. A scene's ribbon that names its actor calls this from its own
+   * {@link #drawContent}.
+   */
+  drawActorName()
+  {
+    // no actor means no name to draw.
+    if (!this.actor()) return;
+
+    // the name starts just past the face, and runs the rest of the ribbon.
+    const textX = this.faceX() + this.faceWidth() + 8;
+    const textWidth = this.innerWidth - textX;
+    const textY = Math.floor((this.innerHeight - this.lineHeight()) / 2);
+
+    // draw the actor's name.
+    const actorName = this.actor()
+      .name();
+    this.drawText(actorName, textX, textY, textWidth, Window_Base.TextAlignments.Left);
+  }
+
   //endregion draw
 }
 

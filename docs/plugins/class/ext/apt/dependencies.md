@@ -5,7 +5,7 @@ description: The list of dependencies- required and optional- for this plugin.
 tags: [plugins, deps]
 dependencies:
   - key: J-Base
-    version: 4.0.0
+    version: 4.5.0
     base: true
     orderAfter: true
   - key: J-Classes
@@ -13,11 +13,11 @@ dependencies:
     base: true
     orderAfter: true
   - key: J-Aptitude
-    version: 2.0.0
+    version: 2.2.0
     base: true
     orderAfter: true
   - key: J-Aptitude-Typed
-    version: 1.1.0
+    version: 1.2.2
     base: false
     orderAfter: true
   - key: J-SkillSlots
@@ -42,11 +42,13 @@ extensions.
 ## J-Aptitude
 
 Supplies the `<aptitude>` teachings on each class, the progress an actor has made in them, and the source-details window
-the learnings are drawn with.
+the learnings are drawn with. Its acquisition-method hook is what lets a class sell its skills instead of teaching them
+as AP is earned.
 
 ## J-Aptitude-Typed
 
-Adds its typed AP badge to the learnings window this draws; nothing here calls it.
+Adds its typed AP badge to the learnings window this draws; nothing here calls it. Typed AP leaves a class that sells its
+skills alone, so the bank only ever holds plain AP.
 
 ## J-SkillSlots
 

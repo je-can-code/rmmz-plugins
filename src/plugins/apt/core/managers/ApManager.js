@@ -4,6 +4,14 @@ import AptitudeTeachable from './../_models/AptitudeTeachable.js';
 class ApManager
 {
   /**
+   * The acquisition method every source teaches by, unless an extension claims it for one of its own: earned.
+   * Each skill an earned source teaches fills from all the AP the source collects, and is learned the moment
+   * its own requirement is met.
+   * @type {string}
+   */
+  static EARN_METHOD = 'earn';
+
+  /**
    * Awards AP to the given actor, distributing to all active APT sources
    * and resolving any skill learns that cross their thresholds.
    * @param {Game_Actor} actor The actor gaining AP.
@@ -15,15 +23,10 @@ class ApManager
     // don't bother if the AP gained is zero or actor cannot gain.
     if (this.canGainAp(actor, amount) === false) return;
 
-    // scale the award by the actor's aptitude gain multiplier. an identity multiplier is skipped
-    // so the award passes through at exactly its authored value- a multiplier of zero, however, is
-    // an actor who has been tagged into earning nothing, and must scale the award away entirely.
-    let scaledAmount = amount;
-    if (actor.apr !== 1)
-    {
-      scaledAmount = Math.round(amount * actor.apr);
-    }
+    // scale the award by the actor's aptitude rate.
+    const scaledAmount = this.scaledAp(actor, amount);
 
+    // an actor tagged into earning nothing has nothing to hand out.
     if (scaledAmount === 0) return;
 
     // build the list of active sources for this actor.
@@ -59,6 +62,57 @@ class ApManager
   }
 
   /**
+   * The AP an award comes to once the actor's aptitude rate has been applied to it.
+   *
+   * An identity rate is skipped, so the award passes through at exactly its authored value. A rate of zero,
+   * however, is an actor who has been tagged into earning nothing, and scales the award away entirely.
+   * @param {Game_Actor} actor The actor whose aptitude rate applies.
+   * @param {number} amount The AP awarded, as authored.
+   * @returns {number}
+   */
+  static scaledAp(actor, amount)
+  {
+    // the rate is derived from everything the actor carries, so it is read once.
+    const { apr } = actor;
+
+    // an identity rate leaves the award exactly as authored.
+    if (apr === 1) return amount;
+
+    // any other rate scales it, to the nearest whole point.
+    return Math.round(amount * apr);
+  }
+
+  /**
+   * How a source teaches its skills to an actor: its acquisition method.<br/>
+   * Every source is earned unless an extension says otherwise. Each skill it teaches fills from all the AP it
+   * collects, and is learned the moment its own requirement is met.
+   *
+   * An extension aliases this to claim sources for an acquisition method of its own, and handles the AP those
+   * sources collect itself. This manager only ever hands AP straight to the skills of a source that is earned,
+   * so a source claimed by a method nothing handles simply collects nothing.
+   * @param {Game_Actor} actor The actor the source teaches.
+   * @param {string} sourceKey The stable key of the source being asked about.
+   * @returns {string}
+   */
+  // eslint-disable-next-line no-unused-vars
+  static acquisitionMethod(actor, sourceKey)
+  {
+    return this.EARN_METHOD;
+  }
+
+  /**
+   * Determines whether a source teaches as AP is earned: the one acquisition method this manager hands AP to
+   * directly.
+   * @param {Game_Actor} actor The actor the source teaches.
+   * @param {string} sourceKey The stable key of the source being asked about.
+   * @returns {boolean}
+   */
+  static isEarnedSource(actor, sourceKey)
+  {
+    return this.acquisitionMethod(actor, sourceKey) === this.EARN_METHOD;
+  }
+
+  /**
    * Determines whether an actor knows a skill for good: learned, rather than lent. This is what a teachable
    * marks KNOWN, since there is nothing left for any source to teach.
    *
@@ -75,7 +129,7 @@ class ApManager
   }
 
   /**
-   * The teachings a source offers, cheapest first: the order its ladder of skills is drawn in.
+   * The teachings a source offers, cheapest first: the order an earned source's ladder of skills is drawn in.
    *
    * Teachables fed the same AP gather it at the same pace, so among them cheapest first is also soonest first-
    * the skills already learned settle at the top, and the next one to learn sits just beneath them. Teachings
@@ -93,6 +147,27 @@ class ApManager
 
     // cheapest first. sorting is stable, so teachings costing the same keep the order they were written in.
     return teachables.sort((left, right) => left.requiredAp - right.requiredAp);
+  }
+
+  /**
+   * The teachings a source offers, in the order its ladder of skills is drawn: cheapest first for a source
+   * that is earned, and as written for one taught any other way.
+   *
+   * Cheapest first only means soonest first while every skill fills from the same AP at once. A source taught
+   * any other way says nothing about which of its skills comes next, so it keeps the order its author wrote
+   * them in- the tags are the path through the ladder they meant it to be read in.
+   * @param {Game_Actor} actor The actor the source teaches.
+   * @param {RPG_Base} source The aptitude source whose teachings are listed.
+   * @returns {AptitudeTeachable[]}
+   */
+  static teachingsInDrawOrder(actor, source)
+  {
+    // an earned source reads cheapest first, which is also soonest first.
+    const sourceKey = this.deriveKey(source);
+    if (this.isEarnedSource(actor, sourceKey) === true) return this.teachingsByCost(source);
+
+    // any other keeps its written order- as a copy, so drawing it disturbs nothing that reads the source.
+    return [ ...source.aptitudeTeachings ];
   }
 
   /**
@@ -359,6 +434,10 @@ class ApManager
 
   /**
    * Applies AP to all relevant skill tracks for a single source, then resolves learns.
+   *
+   * Only a source that is earned fills its skills this way. One claimed by any other acquisition method is
+   * left untouched here, for the extension that claimed it to handle- which it does by extending this, the one
+   * place every AP award reaches a source.
    * @param {Game_Actor} actor The actor gaining AP.
    * @param {string} sourceKey The stable key for this source.
    * @param {AptitudeTeachable[]} teachables The skills this source teaches.
@@ -367,6 +446,9 @@ class ApManager
    */
   static applyApToSource(actor, sourceKey, teachables, amount, cause)
   {
+    // a source taught any other way than earning is not this manager's to fill.
+    if (this.isEarnedSource(actor, sourceKey) === false) return;
+
     // iterate each teachable to add progress and check thresholds.
     teachables.forEach(teachable =>
     {
@@ -467,6 +549,30 @@ class ApManager
   }
 
   /**
+   * Teaches an actor a skill for good on behalf of one of their aptitude sources. The aptitude record notes
+   * which source taught it, and the engine learns the skill if the actor did not already know it.
+   *
+   * Every acquisition method ends here, however the skill was paid for. A skill bought from a class is learned
+   * exactly the way one earned from a sword is, so mastery- and anything else watching for learned skills-
+   * cannot tell the two apart.
+   * @param {Game_Actor} actor The actor learning the skill.
+   * @param {string} sourceKey The stable key of the source teaching it.
+   * @param {number} skillId The id of the skill being learned.
+   */
+  static learnFromSource(actor, sourceKey, skillId)
+  {
+    // mark the skill as learned in the actor's aptitude data, crediting the source that taught it.
+    actor.learnAptitudeSkill(skillId, sourceKey);
+
+    // learn it in the engine if not already known.
+    if (actor.isLearnedSkill(skillId) === false)
+    {
+      // add the skill to the actor's known skills.
+      actor.learnSkill(skillId);
+    }
+  }
+
+  /**
    * Resolves learning the skill permanently and emits any feedback.
    * @param {Game_Actor} actor The actor learning a skill.
    * @param {string} sourceKey The source that triggered the learn.
@@ -476,15 +582,8 @@ class ApManager
   // eslint-disable-next-line no-unused-vars
   static #resolveLearn(actor, sourceKey, skillId, cause)
   {
-    // Mark the skill as learned in the actor's APT data.
-    actor.learnAptitudeSkill(skillId, sourceKey);
-
-    // Learn it in the engine if not already known.
-    if (actor.isLearnedSkill(skillId) === false)
-    {
-      // Add the skill to the actor's known skills.
-      actor.learnSkill(skillId);
-    }
+    // learn the skill for good, crediting the source that taught it.
+    this.learnFromSource(actor, sourceKey, skillId);
 
     // announce the freshly-learned skill in the dia log while the source context is still in scope.
     this.#handleSkillLearnedLog(actor, sourceKey, skillId);

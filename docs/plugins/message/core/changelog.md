@@ -11,6 +11,10 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 2.1.2
+  - Fixed bug with `\skillType[]`, `\weaponType[]`, `\armorType[]` and `\equipType[]` drawing a stray "[#rrggbb]" before
+    the name.
+  - Requires J-Base 4.5.0.
 ### 2.1.1
   - A Show Choices, Input Number or Select Item with no Show Text above it no longer flashes an empty message box as it
     closes.

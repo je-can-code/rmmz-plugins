@@ -3,7 +3,7 @@ type: overview
 title: The Plugin Overview
 description: The general overview for what this plugin is about along with the when and how you might use it.
 tags: [apt-typed, overview]
-version: "1.2.1"
+version: "1.2.2"
 ---
 
 # Overview
@@ -29,6 +29,9 @@ assess elements and the means of which an enemy was defeated to determine what "
 
 By default, implicit AP gains are disabled. Update the plugin parameters to enable implicit AP gains. See the
 [next section](#explicit-vs-implicit) for more details.
+
+Typed AP only ever fills sources taught by earning. A source an extension teaches some other way, like a class that
+[sells its skills](../../../class/ext/apt/parameters/buy-class-skills.md), collects plain AP alone.
 
 ## Explicit vs implicit
 

@@ -3,10 +3,15 @@ import AptitudeTeachable from './../_models/AptitudeTeachable.js';
 import ApManager from './../managers/ApManager.js';
 
 /**
- * A window displaying details about a specific aptitude source.
+ * A window displaying details about a specific aptitude source: a header naming it, then the ladder of skills
+ * it teaches.
+ *
+ * The page is drawn whole, in one pass, but the ladder's rows can also be selected. The window is only ever
+ * read in the aptitude scene, which never activates it. A scene that lets the player pick a skill off the
+ * ladder activates it, and gets a cursor over the rows exactly where they were drawn.
  */
 class Window_AptitudeSourceDetails
-  extends Window_Base
+  extends Window_Selectable
 {
   //region properties
   /**
@@ -26,6 +31,12 @@ class Window_AptitudeSourceDetails
    * @type {number}
    */
   _nextY = 0;
+
+  /**
+   * The y position the ladder's first row was drawn at, which is where the cursor finds it too.
+   * @type {number}
+   */
+  _ladderY = 0;
 
   //endregion properties
 
@@ -59,6 +70,9 @@ class Window_AptitudeSourceDetails
 
     // initialize the next y position.
     this._nextY = 0;
+
+    // initialize the ladder's y position.
+    this._ladderY = 0;
   }
 
   //endregion init
@@ -125,7 +139,107 @@ class Window_AptitudeSourceDetails
     this._nextY = y;
   }
 
+  /**
+   * The y position the ladder's first row was drawn at.
+   * @returns {number}
+   */
+  ladderY()
+  {
+    return this._ladderY;
+  }
+
+  /**
+   * Sets the y position the ladder's first row was drawn at.
+   * @param {number} y The y position to set.
+   */
+  setLadderY(y)
+  {
+    this._ladderY = y;
+  }
+
+  /**
+   * Every teachable on the ladder, in the order it is drawn- or none at all, while the window has no source to
+   * show or nobody it would teach.
+   * @returns {AptitudeTeachable[]}
+   */
+  teachables()
+  {
+    // nothing is listed until there is both a source and someone for it to teach.
+    if (!this.source() || !this.actor()) return [];
+
+    return ApManager.teachingsInDrawOrder(this.actor(), this.source());
+  }
+
+  /**
+   * The teachable the cursor is on.
+   * @returns {AptitudeTeachable|null} The highlighted teachable, or null while the cursor is on none.
+   */
+  currentTeachable()
+  {
+    return this.teachables()[this.index()] ?? null;
+  }
+
   //endregion accessors
+
+  //region selection
+  /**
+   * Overrides {@link Window_Selectable#maxItems}.<br/>
+   * Every row on the ladder is an item the cursor can rest on.
+   * @returns {number}
+   */
+  maxItems()
+  {
+    return this.teachables().length;
+  }
+
+  /**
+   * Overrides {@link Window_Selectable#itemHeight}.<br/>
+   * One ladder row tall, the same height the rows are drawn at.
+   * @returns {number}
+   */
+  itemHeight()
+  {
+    return this.lineHeight();
+  }
+
+  /**
+   * Overrides {@link Window_Selectable#itemRect}.<br/>
+   * Places each row beneath everything drawn above the ladder.
+   *
+   * The header and the section title share the page with the rows, so a row's place is only known once the
+   * page above it is drawn. {@link #drawSourceDetails} records where the first row went.
+   * @param {number} index The index of the row.
+   * @returns {Rectangle}
+   */
+  itemRect(index)
+  {
+    // the place the row would take if the ladder started at the top of the page.
+    const rect = super.itemRect(index);
+
+    // pushed down past the header and the section title.
+    rect.y += this.ladderY();
+
+    return rect;
+  }
+
+  /**
+   * Overrides {@link Window_Selectable#paint}.<br/>
+   * Draws the whole page in one pass, rather than item by item.
+   *
+   * The rows are only part of what this window draws, since the header and the section title sit above them.
+   * So the selectable machinery is borrowed for its cursor and its input alone, and the page is drawn by
+   * {@link #drawContent} as it always was.
+   */
+  paint()
+  {
+    // wipe whatever was drawn before.
+    this.clearContent();
+
+    // and draw the page afresh.
+    this.drawContent();
+  }
+
+  //endregion selection
 
   //region draw
   /**
@@ -219,21 +333,24 @@ class Window_AptitudeSourceDetails
    */
   drawSourceDetails()
   {
-    // grab the source data.
-    const source = this.source();
+    // derive the key from the source.
+    const sourceKey = ApManager.deriveKey(this.source());
 
     // establish a y anchor somewhat below the gauges.
     const baseY = this.nextY();
 
-    // header label for the section.
-    this.drawTextEx(`\\I[79]\\C[16]Skills\\C[0]`, this.contentLeft(), baseY, this.contentsWidth());
+    // the line titling the ladder.
+    this.drawSkillsTitle(sourceKey, baseY);
 
     // compute the starting y for rows.
     const updatedY = baseY + this.lineHeight();
     this.setNextY(updatedY);
 
-    // every teachable this source offers, cheapest first, so the next one to learn sits just under what is done.
-    const teachables = ApManager.teachingsByCost(source);
+    // the rows start here, which is where the cursor has to find them.
+    this.setLadderY(updatedY);
+
+    // every teachable this source offers, in the order its ladder reads.
+    const teachables = this.teachables();
 
     // check if we are lacking in teachables.
     if (teachables.length === 0)
@@ -256,9 +373,6 @@ class Window_AptitudeSourceDetails
    */
   drawTeachable(teachable)
   {
-    // grab the actor.
-    const actor = this.actor();
-
     // derive the key from the source.
     const sourceKey = ApManager.deriveKey(this.source());
 
@@ -271,26 +385,52 @@ class Window_AptitudeSourceDetails
     // calculate the left column width for the icon+label.
     const leftW = Math.floor(this.contentsWidth() * 0.60);
 
-    // extract the AP required to learn this skill.
-    const {
-      requiredAp,
-      skillId
-    } = teachable;
-
     // identify the skill.
-    const skill = actor.skill(skillId);
-
-    // determine if the actor is learning this teachable.
-    const learning = actor.getAptitudeLearning(sourceKey, skillId);
-
-    // identify if the learning exists or not.
-    const hasLearning = learning !== null;
+    const skill = this.actor()
+      .skill(teachable.skillId);
 
     // render the learnable skill name.
     this.drawTextEx(`\\I[${skill.iconIndex}]${skill.name}`, x, nextY, leftW);
 
     // give extensions an opportunity to render additional info.
     this.drawExtensionData(teachable, sourceKey, x + leftW, nextY);
+
+    // then how far along the actor is with it, at the right of the row.
+    this.drawTeachableProgress(teachable, sourceKey);
+
+    // and add a line for the next row.
+    this.setNextY(nextY + this.lineHeight());
+  }
+
+  /**
+   * Draws how far along the actor is with a teachable, at the right of its row. That is DONE once it is
+   * learned from this source and KNOWN once it is known for good some other way. Otherwise it is the AP
+   * gathered toward it over the AP it needs, beside a gauge of the same.
+   *
+   * This is how a source that is earned reads. An extension whose acquisition method reads differently
+   * extends this for the sources it claims.
+   * @param {AptitudeTeachable} teachable The teachable whose progress is drawn.
+   * @param {string} sourceKey The stable key of the source being displayed.
+   */
+  drawTeachableProgress(teachable, sourceKey)
+  {
+    // grab the actor.
+    const actor = this.actor();
+
+    // start with the nextY.
+    const nextY = this.nextY();
+
+    // extract the AP required to learn this skill.
+    const {
+      requiredAp,
+      skillId
+    } = teachable;
+
+    // determine if the actor is learning this teachable.
+    const learning = actor.getAptitudeLearning(sourceKey, skillId);
+
+    // identify if the learning exists or not.
+    const hasLearning = learning !== null;
 
     // determine the current AP count for this skill.
     const currentAp = hasLearning
@@ -347,9 +487,6 @@ class Window_AptitudeSourceDetails
       // draw the segmented gauge.
       this.drawTeachableGauge(currentAp, requiredAp);
     }
-
-    // and add a line for the next row.
-    this.setNextY(nextY + this.lineHeight());
   }
 
   /**
@@ -394,6 +531,20 @@ class Window_AptitudeSourceDetails
   drawExtensionData(teachable, sourceKey, x, y)
   {
     // no-op.
+  }
+
+  /**
+   * Draws the line titling the ladder: the word Skills, beside its icon.
+   *
+   * This is how a source that is earned is titled. An extension whose acquisition method reads differently
+   * extends this for the sources it claims- a shop titling its columns, say.
+   * @param {string} sourceKey The stable key of the source being displayed.
+   * @param {number} y The title line's y coordinate.
+   */
+  // eslint-disable-next-line no-unused-vars
+  drawSkillsTitle(sourceKey, y)
+  {
+    this.drawTextEx(`\\I[79]\\C[16]Skills\\C[0]`, this.contentLeft(), y, this.contentsWidth());
   }
 
   //endregion draw

@@ -80,6 +80,22 @@ describe('J-Message Window_Base text codes (direct src import)', () =>
     expect(result).toContain('Magic');
   });
 
+  it('colors each type\'s name with a palette number, the only thing a \\C[n] code reads', () =>
+  {
+    // Arrange- the four type codes, each of which once handed `\C[n]` a hex color it drew as text.
+    const win = new globalThis.Window_Base();
+    const text = [ '\\equipType[1]', '\\weaponType[1]', '\\armorType[1]', '\\skillType[1]' ].join(' ');
+
+    // Act
+    const result = win.convertEscapeCharacters(text);
+
+    // Assert- every name wrapped in its own palette index, and back to normal after.
+    expect(result).toContain('\\C[21]Weapon\\C[0]');
+    expect(result).toContain('\\C[22]Sword\\C[0]');
+    expect(result).toContain('\\C[23]Light\\C[0]');
+    expect(result).toContain('\\C[24]Magic\\C[0]');
+  });
+
   it('supports italics/bold wrapping helpers and toggles font flags', () =>
   {
     // Arrange

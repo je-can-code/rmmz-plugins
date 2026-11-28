@@ -80,6 +80,49 @@ describe('ColorManager (direct src import)', () =>
     });
   });
 
+  describe('skillTypeColorIndex / weaponTypeColorIndex / armorTypeColorIndex / equipTypeColorIndex', () =>
+  {
+    it('skillTypeColorIndex answers palette index 1, the number a \\C[n] text code takes', () =>
+    {
+      // Arrange
+      // Act
+      const colorIndex = globalThis.ColorManager.skillTypeColorIndex(1);
+
+      // Assert
+      expect(colorIndex).toBe(1);
+    });
+
+    it('weaponTypeColorIndex answers palette index 2', () =>
+    {
+      // Arrange
+      // Act
+      const colorIndex = globalThis.ColorManager.weaponTypeColorIndex(1);
+
+      // Assert
+      expect(colorIndex).toBe(2);
+    });
+
+    it('armorTypeColorIndex answers palette index 3', () =>
+    {
+      // Arrange
+      // Act
+      const colorIndex = globalThis.ColorManager.armorTypeColorIndex(1);
+
+      // Assert
+      expect(colorIndex).toBe(3);
+    });
+
+    it('equipTypeColorIndex answers palette index 4', () =>
+    {
+      // Arrange
+      // Act
+      const colorIndex = globalThis.ColorManager.equipTypeColorIndex(1);
+
+      // Assert
+      expect(colorIndex).toBe(4);
+    });
+  });
+
   describe('skillType / weaponType / armorType / equipType', () =>
   {
     it('skillType uses textColor(1)', () =>

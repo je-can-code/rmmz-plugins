@@ -11,6 +11,13 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 2.2.0
+  - Added `ApManager.acquisitionMethod`, which an extension aliases to teach a source some way other than earning. AP
+    only fills the skills of a source taught by earning.
+  - Added `ApManager.learnFromSource`, `isEarnedSource`, `scaledAp` and `teachingsInDrawOrder`.
+  - Updated the source details window to be selectable, drawing each skill's progress and its ladder's title through
+    `drawTeachableProgress` and `drawSkillsTitle`, which extensions extend.
+  - Updated `AptitudeSkill#learnSkill` to take the key of the source the skill was learned from.
 ### 2.1.0
   - Added `<no:ap>`, which stops an enemy granting AP.
 ### 2.0.1
