@@ -11,6 +11,11 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 1.4.0
+  - Added `<named>` for enemies, and the plugin now answers which enemies are mutants: a named always, otherwise any
+    enemy wearing an affix that is not inanimate where it stands. J-OMNI-Quests' mutant hunts ask it.
+  - Added `<mutantDamage:PERCENT>`: a battler deals that much more damage to mutants, every source it carries adding
+    into one bonus. Heals and hits on regular enemies pass through untouched.
 ### 1.3.0
   - Its tags are described in words. J-Passive-Conditional now draws the timed auto-apply lines in the Passives view.
 ### 1.2.2

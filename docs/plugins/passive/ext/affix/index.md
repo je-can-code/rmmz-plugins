@@ -15,6 +15,8 @@
 * [Tier Stripe / Tint](notetags/tier-stripe-tint.md) - The tag setting the color a prefix state tints its map nameplate stripe, and optionally its HUD name row.
 * [Tier Rank (Pip Count)](notetags/tier-rank-pip-count.md) - The tag ranking a prefix state's tier, drawn as that many thin pips on the map nameplate stripe.
 * [Reward Multipliers](notetags/reward-multipliers.md) - The tag multiplying one kind of reward an enemy yields on defeat, set on the enemy or on its states.
+* [Named](notetags/named.md) - The tag marking an enemy as a named, one of a kind, which always counts as a mutant.
+* [Mutant Damage](notetags/mutant-damage.md) - The tag making a battler deal more damage to mutants, the named enemies and any enemy wearing an affix.
 
 # plugin-parameter
 

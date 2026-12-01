@@ -3,7 +3,7 @@ type: overview
 title: The Plugin Overview
 description: The general overview for what this plugin is about along with the when and how you might use it.
 tags: [omni-quest, overview]
-version: "2.0.4"
+version: "2.1.0"
 ---
 
 # Overview
@@ -86,3 +86,17 @@ match your heart's deepest desires for quests, you too can do questopedic things
 TLDR;
 Use my "`rmmz-data-editor`" to actually construct the data, please don't try to hack this together manually by writing
 JSON.
+
+### Mutant hunts
+
+Have you ever wanted a quest to ask for "any of the weird ones" rather than one particular enemy? Well now you can! A
+slay objective usually names one enemy by its `id`. Leave the `id` at `-1` and its `slay` data can hunt mutants instead,
+which J-Passive-Affix decides: a named enemy, or any enemy wearing an affix that is not inanimate.
+
+- `mutant`: hunt mutants of any kind, without narrowing them any further.
+- `minTier`: the lowest stripe tier a slain mutant must wear to count, or `0` for any stripe, or none.
+- `stateIds`: the affix states a slain mutant must wear at least one of, or empty for any affix.
+- `label`: the words shown where a slay naming an enemy would show that enemy's name, like "mutants" or "Elysian foes".
+
+Setting any of the first three makes the slay a mutant hunt, and a kill counts only when every narrowing it sets holds.
+A mutant hunt needs J-Passive-Affix; a slay that names an enemy never asks it, and works without it.

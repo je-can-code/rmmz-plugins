@@ -27,6 +27,7 @@ dependencies:
     base: false
     orderAfter: true
   - key: J-Passive-Affix
+    version: 1.4.0
     base: false
     orderAfter: true
 ---

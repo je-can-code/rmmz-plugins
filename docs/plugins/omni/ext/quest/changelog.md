@@ -11,6 +11,10 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 2.1.0
+  - A slay objective can hunt mutants instead of naming an enemy: `mutant`, narrowed by `minTier` and `stateIds`, and
+    named in the log by `label`. A kill counts when J-Passive-Affix calls the enemy a mutant and every narrowing holds.
+    Mutant hunts need J-Passive-Affix 1.4.0; a slay that names an enemy works without it.
 ### 2.0.4
   - Renamed the declared dependency on J-MessageTextCodes to J-Message, which is what that plugin's file is called now.
 ### 2.0.3

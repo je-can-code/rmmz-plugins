@@ -3,7 +3,7 @@ type: overview
 title: The Plugin Overview
 description: The general overview for what this plugin is about along with the when and how you might use it.
 tags: [camods, overview]
-version: "1.0.0"
+version: "1.1.0"
 ---
 
 # Overview
@@ -27,6 +27,7 @@ Use with caution!
 - additional equip slot for all actors (as accessory)
 - "recover all" recovers TP too
 - random variable assignment for "rare/named enemies" on map transfer
+- the [Named Lure](notetags/named-lure.md): while a battle member carries `<namedLure>`, that roll is always 100
 
 ## CA-unique changes
 
