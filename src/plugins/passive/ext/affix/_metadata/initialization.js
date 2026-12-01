@@ -33,6 +33,7 @@ J.PASSIVE.EXT.AFFIX.Metadata = new JPassiveAffix_PluginMetadata(__PLUGIN_NAME__,
  * A collection of all aliased methods for this plugin.
  */
 J.PASSIVE.EXT.AFFIX.Aliased = {};
+J.PASSIVE.EXT.AFFIX.Aliased.Game_Action = new Map();
 J.PASSIVE.EXT.AFFIX.Aliased.Game_Enemy = new Map();
 J.PASSIVE.EXT.AFFIX.Aliased.JABS_AiManager = new Map();
 J.PASSIVE.EXT.AFFIX.Aliased.JABS_Battler = new Map();
@@ -57,6 +58,42 @@ J.PASSIVE.EXT.AFFIX.RegExp.AffixTier = /<affix-tier:([1-9]\d*)>/i;
 J.PASSIVE.EXT.AFFIX.RegExp.NoRngPassives = /<no-rng-passives>/i;
 J.PASSIVE.EXT.AFFIX.RegExp.NoRngPassivePrefixes = /<no-rng-passive-prefixes>/i;
 J.PASSIVE.EXT.AFFIX.RegExp.NoRngPassiveSuffixes = /<no-rng-passive-suffixes>/i;
+
+/**
+ * Marks an enemy as a named: a one-of-a-kind enemy that is never just a regular one, whether or not it wears an
+ * affix.
+ *
+ * <pre>
+ * Structure:
+ *  <named>
+ *
+ * Example:
+ *  <named>
+ *
+ * Translation:
+ *  This enemy is a named, and so always counts as a mutant.
+ * </pre>
+ * @type {RegExp}
+ */
+J.PASSIVE.EXT.AFFIX.RegExp.Named = /<named>/i;
+
+/**
+ * The bonus damage, as a whole-number percent, that a battler deals to mutants: anything that is not just a regular
+ * enemy. Every source a battler carries adds together into one rate, the way {@code <sdpMultiplier>} does.
+ *
+ * <pre>
+ * Structure:
+ *  <mutantDamage:PERCENT>
+ *
+ * Example:
+ *  <mutantDamage:100>
+ *
+ * Translation:
+ *  Deals +100% damage to mutants, which is double damage.
+ * </pre>
+ * @type {RegExp}
+ */
+J.PASSIVE.EXT.AFFIX.RegExp.MutantDamage = /<mutantDamage: ?([-.\d]+)>/i;
 
 // on enemies and event comments — last tag wins when multiple appear on the event page.
 J.PASSIVE.EXT.AFFIX.RegExp.PassiveAffixPrefixChance = /<passive-affix-prefix-chance:[ ]?([+-]?\d+(?:\.\d+)?)>/i;

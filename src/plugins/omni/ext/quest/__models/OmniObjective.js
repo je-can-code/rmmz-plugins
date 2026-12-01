@@ -183,7 +183,7 @@ class OmniObjective
    *   Indiscriminate: Should be a single string representing what the UI will display for this objective.
    *   Destination: Should be three elements, a string destination, and the x,y coordinates as numbers.
    *   Fetch: Should be the number to fetch, and the thing to fetch the number of.
-   *   Slay: Should be the number to defeat, and the enemy to defeat the number of times.
+   *   Slay: Should be the number to defeat, and the text naming what to defeat that many of.
    *   Quest: Should be the name of the quest or some other clue to fulfill the objective.
    * </pre>
    * @param {number} type The type that aligns with one of {@link OmniObjective.Types}.
@@ -204,7 +204,7 @@ class OmniObjective
         return `Acquire \\*${templateDetails.at(0)}\\* ${templateDetails.at(1)}.`;
 
       case OmniObjective.Types.Slay:
-        return `Defeat \\*${templateDetails.at(0)}\\* \\Enemy[${templateDetails.at(1)}].`;
+        return `Defeat \\*${templateDetails.at(0)}\\* ${templateDetails.at(1)}.`;
 
       case OmniObjective.Types.Quest:
         return `Complete the other quest(s): ${templateDetails.at(0)}.`;

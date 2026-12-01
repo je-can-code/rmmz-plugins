@@ -26,6 +26,9 @@ dependencies:
     version: 2.3.0
     base: false
     orderAfter: true
+  - key: J-Passive-Affix
+    base: false
+    orderAfter: true
 ---
 
 # Dependencies
@@ -60,3 +63,9 @@ is installed.
 
 Supplies the `Input` action registry and `J.ABS.EXT.INPUT.Symbols` that the Open Quest Log shortcut is registered with,
 the `JABS_StandardController` that polls it every frame, and the `Window_JabsRemapActions` rows it is rebound from.
+
+## J-Passive-Affix
+
+Supplies `isMutant()`, `stripeTier()` and `hasAnyAffixState()` on `Game_Enemy`, which a mutant hunt asks of every enemy
+slain while it is active. A mutant hunt is a slay objective that names no enemy and asks for mutants instead, so only a
+game running this plugin can carry one. A slay that names an enemy never asks, and works without it.

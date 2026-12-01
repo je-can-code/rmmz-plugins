@@ -59,6 +59,8 @@ describe('J-Passive-Affix (direct src import)', () =>
     await import('../../../../src/plugins/passive/ext/affix/managers/JABS_AiManager.js');
     await import('../../../../src/plugins/passive/ext/affix/managers/JABS_Battler.js');
     await import('../../../../src/plugins/passive/ext/affix/managers/JABS_Engine.js');
+    await import('../../../../src/plugins/passive/ext/affix/objects/Game_Action.js');
+    await import('../../../../src/plugins/passive/ext/affix/objects/Game_Battler.js');
     await import('../../../../src/plugins/passive/ext/affix/objects/Game_Enemy.js');
     await import('../../../../src/plugins/passive/ext/affix/objects/Game_Event.js');
     await import('../../../../src/plugins/passive/ext/affix/scenes/Scene_Boot.js');
@@ -1738,6 +1740,438 @@ describe('J-Passive-Affix (direct src import)', () =>
         // Assert- both slots land, and the icons still lead with the prefix icon.
         expect(framedTarget.name).toBe('Fierce Slime of Doom');
         expect(framedTarget.nameIconIndices).toEqual([ 5, 6 ]);
+      });
+    });
+  });
+
+  describe('RPG_Enemy#isNamed', () =>
+  {
+    it('reads <named> as a named', () =>
+    {
+      // Arrange
+      const enemy = Object.create(globalThis.RPG_Enemy.prototype);
+      enemy.note = '<level:90>\n<named>';
+
+      // Act & Assert
+      expect(enemy.isNamed).toBe(true);
+    });
+
+    it('does not read a longer tag that only starts with "named" as a named', () =>
+    {
+      // Arrange
+      const enemy = Object.create(globalThis.RPG_Enemy.prototype);
+      enemy.note = '<level:90>\n<namedLure>';
+
+      // Act & Assert
+      expect(enemy.isNamed).toBe(false);
+    });
+  });
+
+  describe('Game_Enemy mutants', () =>
+  {
+    /** An affix-free passive, a prefix at tier 3, and a suffix, keyed by their state ids. */
+    const STATES = {
+      7: { isEnemyPrefix: false, isEnemySuffix: false, affixTier: 0 },
+      303: { isEnemyPrefix: true, isEnemySuffix: false, affixTier: 3 },
+      366: { isEnemyPrefix: false, isEnemySuffix: true, affixTier: 0 },
+    };
+
+    let previousDataStates;
+
+    beforeAll(() =>
+    {
+      // the affix pools are built from $dataStates, the same way boot builds them.
+      previousDataStates = globalThis.$dataStates;
+      const rows = [ null ];
+      Object.entries(STATES).forEach(([ id, state ]) =>
+      {
+        rows[Number(id)] = { id: Number(id), affixWeight: 10, ...state };
+      });
+      globalThis.$dataStates = rows;
+      globalThis.J.PASSIVE.EXT.AFFIX.Metadata.initializeStateAffixWeights();
+    });
+
+    afterAll(() =>
+    {
+      globalThis.$dataStates = previousDataStates;
+    });
+
+    let previousBattlerLookup;
+
+    beforeEach(() =>
+    {
+      // by default nothing is on the map, so an enemy goes by its row; restored by hand after each test.
+      previousBattlerLookup = globalThis.JABS_AiManager.getBattlerByUuid;
+      globalThis.JABS_AiManager.getBattlerByUuid = () => undefined;
+    });
+
+    afterEach(() =>
+    {
+      globalThis.JABS_AiManager.getBattlerByUuid = previousBattlerLookup;
+    });
+
+    /**
+     * Puts the given battlers on the map, keyed by the uuid of the enemy each one belongs to.
+     * @param {Record<string, boolean>} inanimateByUuid Whether each battler is inanimate, by its enemy's uuid.
+     */
+    function placeOnMap(inanimateByUuid)
+    {
+      globalThis.JABS_AiManager.getBattlerByUuid = uuid => (uuid in inanimateByUuid
+        ? { isInanimate: () => inanimateByUuid[uuid] }
+        : undefined);
+    }
+
+    /** Builds a Game_Enemy wearing the given passives, named or not, with its row inanimate or not. */
+    function buildEnemy({ passives = [], named = false, inanimate = false, uuid = 'enemy-a' } = {})
+    {
+      const enemy = Object.create(globalThis.Game_Enemy.prototype);
+      enemy.enemy = () => ({ isNamed: named });
+      enemy.isEnemy = () => true;
+      enemy.isInanimate = () => inanimate;
+      enemy.getUuid = () => uuid;
+      enemy.getPassiveStateIds = () => passives;
+      enemy.state = stateId => STATES[stateId];
+      return enemy;
+    }
+
+    describe('isInanimateOnMap', () =>
+    {
+      it('takes the map event\'s inanimate over a row that says animate', () =>
+      {
+        // Arrange
+        const enemy = buildEnemy({ inanimate: false, uuid: 'enemy-a' });
+        placeOnMap({ 'enemy-a': true });
+
+        // Act & Assert
+        expect(enemy.isInanimateOnMap()).toBe(true);
+      });
+
+      it('takes the map event\'s animate over a row that says inanimate', () =>
+      {
+        // Arrange
+        const enemy = buildEnemy({ inanimate: true, uuid: 'enemy-a' });
+        placeOnMap({ 'enemy-a': false });
+
+        // Act & Assert
+        expect(enemy.isInanimateOnMap()).toBe(false);
+      });
+
+      it('goes by the row when this enemy has no battler, even while another enemy does', () =>
+      {
+        // Arrange- the only battler on the map belongs to someone else, and says the opposite of this row.
+        const enemy = buildEnemy({ inanimate: true, uuid: 'enemy-a' });
+        placeOnMap({ 'enemy-b': false });
+
+        // Act & Assert
+        expect(enemy.isInanimateOnMap()).toBe(true);
+      });
+    });
+
+    describe('isNamed', () =>
+    {
+      it('answers true for an enemy whose row is a named', () =>
+      {
+        // Arrange
+        const enemy = buildEnemy({ named: true });
+
+        // Act & Assert
+        expect(enemy.isNamed()).toBe(true);
+      });
+
+      it('answers false for an enemy whose row is not a named', () =>
+      {
+        // Arrange
+        const enemy = buildEnemy({ named: false });
+
+        // Act & Assert
+        expect(enemy.isNamed()).toBe(false);
+      });
+    });
+
+    describe('stripeTier', () =>
+    {
+      it('reads the tier off the prefix the enemy wears', () =>
+      {
+        // Arrange- the suffix and the plain passive come first, so only the prefix can be the answer.
+        const enemy = buildEnemy({ passives: [ 7, 366, 303 ] });
+
+        // Act & Assert
+        expect(enemy.stripeTier()).toBe(3);
+      });
+
+      it('sits at 0 for an enemy wearing no prefix', () =>
+      {
+        // Arrange
+        const enemy = buildEnemy({ passives: [ 7, 366 ] });
+
+        // Act & Assert
+        expect(enemy.stripeTier()).toBe(0);
+      });
+    });
+
+    describe('hasAnyAffixState', () =>
+    {
+      it('answers true when the enemy wears one of the listed states', () =>
+      {
+        // Arrange
+        const enemy = buildEnemy({ passives: [ 7, 366 ] });
+
+        // Act & Assert
+        expect(enemy.hasAnyAffixState([ 366, 367 ])).toBe(true);
+      });
+
+      it('answers false when the enemy wears only states that are not listed', () =>
+      {
+        // Arrange- 303 is an affix too, just not one of the listed ones.
+        const enemy = buildEnemy({ passives: [ 7, 303 ] });
+
+        // Act & Assert
+        expect(enemy.hasAnyAffixState([ 366, 367 ])).toBe(false);
+      });
+    });
+
+    describe('hasAnyAffix', () =>
+    {
+      it('answers true for an enemy wearing a prefix', () =>
+      {
+        // Arrange
+        const enemy = buildEnemy({ passives: [ 7, 303 ] });
+
+        // Act & Assert
+        expect(enemy.hasAnyAffix()).toBe(true);
+      });
+
+      it('answers true for an enemy wearing only a suffix', () =>
+      {
+        // Arrange
+        const enemy = buildEnemy({ passives: [ 7, 366 ] });
+
+        // Act & Assert
+        expect(enemy.hasAnyAffix()).toBe(true);
+      });
+
+      it('answers false for an enemy wearing only passives that are not affixes', () =>
+      {
+        // Arrange
+        const enemy = buildEnemy({ passives: [ 7 ] });
+
+        // Act & Assert
+        expect(enemy.hasAnyAffix()).toBe(false);
+      });
+    });
+
+    describe('isMutant', () =>
+    {
+      it('counts a named as a mutant even when it is inanimate and wears no affix', () =>
+      {
+        // Arrange
+        const enemy = buildEnemy({ named: true, inanimate: true, passives: [ 7 ] });
+
+        // Act & Assert
+        expect(enemy.isMutant()).toBe(true);
+      });
+
+      it('never counts an inanimate enemy that is not a named, even one wearing an affix', () =>
+      {
+        // Arrange
+        const enemy = buildEnemy({ inanimate: true, passives: [ 303 ] });
+
+        // Act & Assert
+        expect(enemy.isMutant()).toBe(false);
+      });
+
+      it('never counts an affixed enemy its map event makes inanimate, though its row says animate', () =>
+      {
+        // Arrange
+        const enemy = buildEnemy({ inanimate: false, passives: [ 303 ], uuid: 'enemy-a' });
+        placeOnMap({ 'enemy-a': true });
+
+        // Act & Assert
+        expect(enemy.isMutant()).toBe(false);
+      });
+
+      it('counts an animate enemy wearing an affix as a mutant', () =>
+      {
+        // Arrange
+        const enemy = buildEnemy({ passives: [ 7, 366 ] });
+
+        // Act & Assert
+        expect(enemy.isMutant()).toBe(true);
+      });
+
+      it('does not count an animate enemy wearing no affix', () =>
+      {
+        // Arrange
+        const enemy = buildEnemy({ passives: [ 7 ] });
+
+        // Act & Assert
+        expect(enemy.isMutant()).toBe(false);
+      });
+    });
+  });
+
+  describe('Mutantocide: bonus damage against mutants', () =>
+  {
+    /**
+     * Builds an attacker whose sources carry the given notes, one source per note.
+     * @param {string[]} notes The note on each source the attacker carries.
+     * @returns {Game_Actor}
+     */
+    function attackerCarrying(...notes)
+    {
+      const attacker = Object.create(globalThis.Game_Actor.prototype);
+      attacker.getAllNotes = () => notes.map(note => ({ note }));
+      return attacker;
+    }
+
+    /**
+     * Builds an enemy target that either is or is not a mutant.
+     * @param {boolean} isMutant Whether the enemy counts as a mutant.
+     * @returns {object}
+     */
+    function enemyTarget(isMutant)
+    {
+      return { isMutant: () => isMutant };
+    }
+
+    /**
+     * Builds an action swung by the given attacker.
+     * @param {Game_Actor} attacker The battler swinging.
+     * @returns {Game_Action}
+     */
+    function actionBy(attacker)
+    {
+      const action = Object.create(globalThis.Game_Action.prototype);
+      action.subject = () => attacker;
+      return action;
+    }
+
+    describe('Game_Battler#isMutant', () =>
+    {
+      it('answers false for a battler that is not an enemy, such as an actor', () =>
+      {
+        // Arrange- a real actor, so the answer comes up the prototype chain rather than from a stub.
+        const actor = Object.create(globalThis.Game_Actor.prototype);
+
+        // Act & Assert
+        expect(actor.isMutant()).toBe(false);
+      });
+    });
+
+    describe('mutantDamageBonus', () =>
+    {
+      it('adds up every bonus across all of the battler\'s sources, and nothing that only looks like one', () =>
+      {
+        // Arrange- the near-miss siblings are a longer tag that starts the same way, and an unrelated percent tag.
+        const attacker = attackerCarrying(
+          '<mutantDamage:50>',
+          '<mutantDamage:25>\n<mutantDamageTaken:900>',
+          '<sdpMultiplier:300>');
+
+        // Act
+        const result = attacker.mutantDamageBonus();
+
+        // Assert
+        expect(result).toBe(75);
+      });
+    });
+
+    describe('mutantDamageMultiplierAgainst', () =>
+    {
+      it('takes the whole bonus against a mutant', () =>
+      {
+        // Arrange
+        const attacker = attackerCarrying('<mutantDamage:150>');
+
+        // Act
+        const result = attacker.mutantDamageMultiplierAgainst(enemyTarget(true));
+
+        // Assert
+        expect(result).toBe(2.5);
+      });
+
+      it('takes nothing extra against a target that is not a mutant', () =>
+      {
+        // Arrange- the attacker carries a bonus, so only the target can be why it goes unused.
+        const attacker = attackerCarrying('<mutantDamage:150>');
+
+        // Act
+        const result = attacker.mutantDamageMultiplierAgainst(enemyTarget(false));
+
+        // Assert
+        expect(result).toBe(1);
+      });
+    });
+
+    describe('applyMutantDamageBonus', () =>
+    {
+      it('scales harm against a mutant and rounds it back to a whole number', () =>
+      {
+        // Arrange- 33 at +50% is 49.5, which must not leak a fraction into the damage.
+        const action = actionBy(attackerCarrying('<mutantDamage:50>'));
+
+        // Act
+        const result = action.applyMutantDamageBonus(33, enemyTarget(true));
+
+        // Assert
+        expect(result).toBe(50);
+      });
+
+      it('passes a hit the bonus has no say in through exactly as it came, fraction and all', () =>
+      {
+        // Arrange- the attacker carries a bonus, but the target is a regular enemy.
+        const action = actionBy(attackerCarrying('<mutantDamage:50>'));
+
+        // Act
+        const result = action.applyMutantDamageBonus(33.3, enemyTarget(false));
+
+        // Assert
+        expect(result).toBe(33.3);
+      });
+
+      it('never scales a heal, even one landing on a mutant from a battler carrying a bonus', () =>
+      {
+        // Arrange- everything else here would double it, so only the heal itself can leave it alone.
+        const action = actionBy(attackerCarrying('<mutantDamage:100>'));
+
+        // Act
+        const result = action.applyMutantDamageBonus(-40, enemyTarget(true));
+
+        // Assert
+        expect(result).toBe(-40);
+      });
+    });
+
+    describe('makeDamageValue', () =>
+    {
+      let previousMakeDamageValue;
+
+      beforeEach(() =>
+      {
+        // each test stands in for the rest of the damage roll beneath this alias; restored by hand after each test.
+        previousMakeDamageValue = globalThis.J.PASSIVE.EXT.AFFIX.Aliased.Game_Action.get('makeDamageValue');
+      });
+
+      afterEach(() =>
+      {
+        globalThis.J.PASSIVE.EXT.AFFIX.Aliased.Game_Action.set('makeDamageValue', previousMakeDamageValue);
+      });
+
+      it('applies the bonus on top of the damage the rest of the roll produced', () =>
+      {
+        // Arrange
+        const action = actionBy(attackerCarrying('<mutantDamage:100>'));
+        const target = enemyTarget(true);
+        const restOfTheRoll = vi.fn(() => 40);
+        globalThis.J.PASSIVE.EXT.AFFIX.Aliased.Game_Action.set('makeDamageValue', restOfTheRoll);
+
+        // Act
+        const result = action.makeDamageValue(target, true);
+
+        // Assert
+        expect(result).toBe(80);
+        expect(restOfTheRoll).toHaveBeenCalledWith(target, true);
+        expect(restOfTheRoll.mock.contexts[0]).toBe(action);
       });
     });
   });

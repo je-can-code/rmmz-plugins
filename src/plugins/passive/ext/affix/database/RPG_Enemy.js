@@ -39,6 +39,20 @@ Object.defineProperty(
 );
 
 /**
+ * Whether or not this enemy is a named, marked by {@link J.PASSIVE.EXT.AFFIX.RegExp.Named}.<br/>
+ * A named is never a regular enemy, so it counts as a mutant even without an affix and even when it is inanimate.
+ * @type {boolean}
+ */
+Object.defineProperty(
+  RPG_Enemy.prototype, 'isNamed', {
+    get()
+    {
+      return RPGManager.checkForBooleanFromNoteByRegex(this, J.PASSIVE.EXT.AFFIX.RegExp.Named);
+    }
+  },
+);
+
+/**
  * Optional override for the passive prefix affix roll percent ({@code 0}–{@code 100}) from this enemy's note.
  * @type {number|null}
  */

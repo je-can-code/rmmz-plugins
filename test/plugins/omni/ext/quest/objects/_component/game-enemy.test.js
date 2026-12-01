@@ -49,18 +49,18 @@ describe('Game_Enemy ext/quest augments (direct src import)', () =>
       expect(() => enemy.onDeath()).not.toThrow();
     });
 
-    it('skips an objective targeting a different enemy id', () =>
+    it('asks each objective about this very enemy, and skips one that is not after it', () =>
     {
       // Arrange
       const enemy = new globalThis.Game_Enemy();
-      enemy.enemyId.mockReturnValue(5);
-      const objective = { slayData: () => [ 99 ], incrementSlayTargetEnemyAmount: vi.fn() };
+      const objective = { isSlayTarget: vi.fn().mockReturnValue(false), incrementSlayTargetEnemyAmount: vi.fn() };
       FakeQuestManager.getValidSlayObjectives.mockReturnValue([ objective ]);
 
       // Act
       enemy.onDeath();
 
       // Assert
+      expect(objective.isSlayTarget).toHaveBeenCalledWith(enemy);
       expect(objective.incrementSlayTargetEnemyAmount).not.toHaveBeenCalled();
     });
 
@@ -68,9 +68,8 @@ describe('Game_Enemy ext/quest augments (direct src import)', () =>
     {
       // Arrange
       const enemy = new globalThis.Game_Enemy();
-      enemy.enemyId.mockReturnValue(5);
       const objective = {
-        slayData: () => [ 5 ],
+        isSlayTarget: vi.fn().mockReturnValue(true),
         incrementSlayTargetEnemyAmount: vi.fn(),
         hasSlainEnoughEnemies: vi.fn().mockReturnValue(false),
       };
@@ -88,11 +87,10 @@ describe('Game_Enemy ext/quest augments (direct src import)', () =>
     {
       // Arrange
       const enemy = new globalThis.Game_Enemy();
-      enemy.enemyId.mockReturnValue(5);
       const objective = {
         id: 2,
         questKey: 'quest-1',
-        slayData: () => [ 5 ],
+        isSlayTarget: vi.fn().mockReturnValue(true),
         incrementSlayTargetEnemyAmount: vi.fn(),
         hasSlainEnoughEnemies: vi.fn().mockReturnValue(true),
       };

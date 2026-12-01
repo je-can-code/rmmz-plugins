@@ -654,7 +654,7 @@ class TrackedOmniObjective
           ? notEnoughColor
           : enoughColor;
         const targetEnemyText = `\\C[${slayColor}]${this.currentEnemyAmount()} / ${this.targetEnemyAmount()}\\C[0]`;
-        return OmniObjective.FulfillmentTemplate(this.type(), [ targetEnemyText, this.targetEnemyId() ]);
+        return OmniObjective.FulfillmentTemplate(this.type(), [ targetEnemyText, this.slayTargetText() ]);
   
       case OmniObjective.Types.Quest:
         const questNames = this.targetQuestKeys()
@@ -852,16 +852,6 @@ class TrackedOmniObjective
   
   //region slay data
   /**
-   * The data points associated with slay-related objectives.
-   * @returns {[number,number]}
-   */
-  slayData()
-  {
-    return [
-      this.targetEnemyId(), this.targetEnemyAmount() ];
-  }
-  
-  /**
    * Increments the counter for how many of the required enemies the player has slain.
    */
   incrementSlayTargetEnemyAmount()
@@ -882,9 +872,63 @@ class TrackedOmniObjective
   {
     // non-fetch objectives can never fetch enough items.
     if (this.type() !== OmniObjective.Types.Slay) return false;
-  
+
     // return the evaluation.
     return this.currentEnemyAmount() >= this.targetEnemyAmount();
+  }
+
+  /**
+   * Whether or not slaying the given enemy counts toward this objective.<br/>
+   * A slay naming an enemy counts that enemy and nothing else. Any other slay is a mutant hunt, read straight from
+   * this objective's data rather than tracked, since nothing about it changes as the hunt goes on. A mutant hunt only
+   * ever counts mutants, and every narrowing it sets, a minimum stripe tier or a list of affixes, must hold as well.
+   * What a mutant is, and what stripe or affixes an enemy wears, is J-Passive-Affix's to say, so only a game running it
+   * can carry a mutant hunt.
+   * @param {Game_Enemy} enemy The enemy that was slain.
+   * @returns {boolean}
+   */
+  isSlayTarget(enemy)
+  {
+    // a slay naming an enemy counts only that enemy.
+    if (this.targetEnemyId() > 0) return enemy.enemyId() === this.targetEnemyId();
+
+    // grab what this mutant hunt is after.
+    const {
+      minTier,
+      mutant,
+      stateIds
+    } = this.objectiveMetadata().fulfillment.slay;
+
+    // a slay that names no enemy and asks for nothing hunts nothing at all.
+    const isMutantHunt = mutant === true || minTier > 0 || stateIds.length > 0;
+    if (isMutantHunt === false) return false;
+
+    // a mutant hunt never counts anything that is just a regular enemy.
+    if (enemy.isMutant() === false) return false;
+
+    // a minimum tier asks for a stripe at least that strong; with none set, every stripe clears 0.
+    if (enemy.stripeTier() < minTier) return false;
+
+    // a list of affixes asks for at least one of them.
+    if (stateIds.length > 0 && enemy.hasAnyAffixState(stateIds) === false) return false;
+
+    // the mutant meets everything the hunt asks for.
+    return true;
+  }
+
+  /**
+   * The text naming what this slay objective is after.<br/>
+   * A slay naming an enemy shows that enemy's name, and a mutant hunt shows the label its data gives it, since there
+   * is no one enemy to name.
+   * @returns {string}
+   */
+  slayTargetText()
+  {
+    // a slay naming an enemy shows that enemy's name.
+    if (this.targetEnemyId() > 0) return `\\Enemy[${this.targetEnemyId()}]`;
+
+    // a mutant hunt shows its own label.
+    return this.objectiveMetadata().fulfillment.slay.label;
   }
   //endregion slay data
   

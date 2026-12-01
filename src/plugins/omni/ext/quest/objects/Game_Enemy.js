@@ -30,11 +30,8 @@ Game_Enemy.prototype.processSlayQuestsCheck = function()
   // iterate over each of the destination objectives.
   activeSlayObjectives.forEach(objective =>
   {
-    // extract the target enemyId from the objective.
-    const [ enemyId, ] = objective.slayData();
-
-    // if this isn't the right enemy, then it doesn't count.
-    if (this.enemyId() !== enemyId) return;
+    // if this objective isn't after this enemy, then it doesn't count.
+    if (objective.isSlayTarget(this) === false) return;
 
     // increment the slay counter.
     objective.incrementSlayTargetEnemyAmount();

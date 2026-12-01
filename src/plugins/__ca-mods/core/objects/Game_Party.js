@@ -50,4 +50,17 @@ Game_Party.prototype.isLeaderActor = function(actorId)
   return this.leader()
     .actorId() === actorId;
 };
+
+/**
+ * Whether or not anyone out on the field with the party carries a lure for the named.<br/>
+ * Only battle members count, the ones actually out there with the leader: a lure left on someone sitting in reserve
+ * draws nothing out. One member carrying it is enough for the whole party.
+ * @returns {boolean}
+ */
+Game_Party.prototype.hasNamedLure = function()
+{
+  // one member out on the field carrying a lure is enough.
+  return this.battleMembers()
+    .some(member => member.hasNamedLure());
+};
 //endregion Game_Party

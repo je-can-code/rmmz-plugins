@@ -1,5 +1,5 @@
 //region plugins/omni/ext/quest/__models/_component/omni-fulfillment-data.test.js
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import DestinationData from '../../../../../../../src/plugins/omni/ext/quest/__models/fulfillment/DestinationData.js';
 import FetchData from '../../../../../../../src/plugins/omni/ext/quest/__models/fulfillment/FetchData.js';
@@ -10,6 +10,16 @@ import OmniFulfillmentData from '../../../../../../../src/plugins/omni/ext/quest
 
 describe('OmniFulfillmentData (omni ext/quest, direct src import)', () =>
 {
+  beforeAll(() =>
+  {
+    // SlayData's label defaults to String.empty, the J-Base sentinel polyfill normally installed by
+    // _base/_metadata/initialization.js.
+    if (Object.getOwnPropertyDescriptor(String, 'empty') === undefined)
+    {
+      Object.defineProperty(String, 'empty', { value: '', writable: false });
+    }
+  });
+
   it('defaults every sub-type when no arguments are provided', () =>
   {
     const data = new OmniFulfillmentData();
@@ -22,7 +32,7 @@ describe('OmniFulfillmentData (omni ext/quest, direct src import)', () =>
     expect(data.fetch).toEqual({ type: -1, id: -1, amount: 0 });
     expect(data.slay).toBeInstanceOf(SlayData);
     // SlayData likewise has no constructor of its own- this is just its class fields' own defaults.
-    expect(data.slay).toEqual({ id: -1, amount: 0 });
+    expect(data.slay).toEqual({ id: -1, amount: 0, minTier: 0, mutant: false, stateIds: [], label: '' });
     expect(data.quest).toBeInstanceOf(QuestData);
     expect(data.quest).toEqual({ keys: [] });
   });
