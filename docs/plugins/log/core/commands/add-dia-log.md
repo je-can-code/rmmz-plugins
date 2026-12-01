@@ -15,6 +15,7 @@ command:
       default: Hello World!
     - key: faceName
       type: file
+      dir: img/faces
       text: Face Filename
       desc: The filename for the face to use; use empty string for no face.
       default: ''

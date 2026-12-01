@@ -100,9 +100,9 @@ describe('OmniObjective (omni ext/quest, direct src import)', () =>
       expect(text).toBe('Acquire \\*3 / 5\\* \\Item[7].');
     });
 
-    it('renders the slay template with quantity and enemy id', () =>
+    it('renders the slay template with quantity and the text naming what to defeat', () =>
     {
-      const text = OmniObjective.FulfillmentTemplate(OmniObjective.Types.Slay, [ '1 / 2', 12 ]);
+      const text = OmniObjective.FulfillmentTemplate(OmniObjective.Types.Slay, [ '1 / 2', '\\Enemy[12]' ]);
 
       expect(text).toBe('Defeat \\*1 / 2\\* \\Enemy[12].');
     });

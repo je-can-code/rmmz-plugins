@@ -31,4 +31,27 @@ J.CAMods.Aliased.Game_BattlerBase = new Map();
 J.CAMods.Aliased.Game_Map = new Map();
 J.CAMods.Aliased.Game_Party = new Map();
 J.CAMods.Aliased.Scene_Boot = new Map();
+
+/**
+ * All regular expressions used by this plugin.
+ */
+J.CAMods.RegExp = {};
+
+/**
+ * Marks a source that lures the named out. While anyone out on the field with the party carries one, every chance a
+ * named has to show up on a map is a sure thing instead.
+ *
+ * <pre>
+ * Structure:
+ *  <namedLure>
+ *
+ * Example:
+ *  <namedLure>
+ *
+ * Translation:
+ *  While carried, every named that can show up on a map does.
+ * </pre>
+ * @type {RegExp}
+ */
+J.CAMods.RegExp.NamedLure = /<namedLure>/i;
 //endregion initialization

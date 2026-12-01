@@ -693,21 +693,138 @@ describe('TrackedOmniObjective (omni ext/quest, direct src import)', () =>
     });
   });
 
-  describe('slayData()', () =>
+  describe('isSlayTarget()', () =>
   {
-    it('pairs the wanted enemy with how many of it are wanted', () =>
+    /**
+     * Builds a slay objective from the given slay fields, over the defaults a fresh {@link SlayData} carries.
+     * @param {object} fields The slay fields to set.
+     * @returns {TrackedOmniObjective}
+     */
+    function buildSlay(fields)
+    {
+      const slay = Object.assign(new SlayData(), { amount: 3 }, fields);
+      return buildTracked(OmniObjective.Types.Slay, new OmniFulfillmentData(undefined, undefined, undefined, slay));
+    }
+
+    /**
+     * Builds a slain enemy that answers the mutant questions J-Passive-Affix would.
+     * @param {object} options The enemy's id, whether it is a mutant, its stripe tier, and the affixes it wears.
+     * @returns {object}
+     */
+    function buildEnemy({ enemyId = 40, mutant = true, stripeTier = 0, wornStateIds = [] } = {})
+    {
+      return {
+        enemyId: () => enemyId,
+        isMutant: () => mutant,
+        stripeTier: () => stripeTier,
+        hasAnyAffixState: stateIds => wornStateIds.some(stateId => stateIds.includes(stateId)),
+      };
+    }
+
+    it('counts the enemy a slay names', () =>
     {
       // Arrange
-      const slay = Object.assign(new SlayData(), { id: 15, amount: 3 });
+      const tracked = buildSlay({ id: 15 });
+
+      // Act & Assert
+      expect(tracked.isSlayTarget(buildEnemy({ enemyId: 15 }))).toBe(true);
+    });
+
+    it('does not count any other enemy for a slay that names one, mutant or not', () =>
+    {
+      // Arrange
+      const tracked = buildSlay({ id: 15 });
+
+      // Act & Assert
+      expect(tracked.isSlayTarget(buildEnemy({ enemyId: 16, mutant: true, stripeTier: 5 }))).toBe(false);
+    });
+
+    it('counts nothing for a slay that names no enemy and asks for nothing, not even a mutant', () =>
+    {
+      // Arrange
+      const tracked = buildSlay({ id: -1 });
+
+      // Act & Assert
+      expect(tracked.isSlayTarget(buildEnemy({ mutant: true, stripeTier: 5, wornStateIds: [ 366 ] }))).toBe(false);
+    });
+
+    it('does not count a regular enemy for a mutant hunt', () =>
+    {
+      // Arrange
+      const tracked = buildSlay({ id: -1, mutant: true });
+
+      // Act & Assert
+      expect(tracked.isSlayTarget(buildEnemy({ mutant: false }))).toBe(false);
+    });
+
+    it('counts any mutant for a hunt that asks only for mutants', () =>
+    {
+      // Arrange
+      const tracked = buildSlay({ id: -1, mutant: true });
+
+      // Act & Assert
+      expect(tracked.isSlayTarget(buildEnemy({ mutant: true }))).toBe(true);
+    });
+
+    it('does not count a mutant whose stripe falls one tier short of the minimum', () =>
+    {
+      // Arrange
+      const tracked = buildSlay({ id: -1, minTier: 2 });
+
+      // Act & Assert
+      expect(tracked.isSlayTarget(buildEnemy({ stripeTier: 1 }))).toBe(false);
+    });
+
+    it('counts a mutant whose stripe meets the minimum exactly', () =>
+    {
+      // Arrange
+      const tracked = buildSlay({ id: -1, minTier: 2 });
+
+      // Act & Assert
+      expect(tracked.isSlayTarget(buildEnemy({ stripeTier: 2 }))).toBe(true);
+    });
+
+    it('counts a mutant wearing one of the listed affixes', () =>
+    {
+      // Arrange
+      const tracked = buildSlay({ id: -1, stateIds: [ 366, 367 ] });
+
+      // Act & Assert
+      expect(tracked.isSlayTarget(buildEnemy({ wornStateIds: [ 303, 366 ] }))).toBe(true);
+    });
+
+    it('does not count a mutant wearing only affixes that are not listed', () =>
+    {
+      // Arrange- 368 sits right beside the listed affixes, and 303 is an affix too.
+      const tracked = buildSlay({ id: -1, stateIds: [ 366, 367 ] });
+
+      // Act & Assert
+      expect(tracked.isSlayTarget(buildEnemy({ wornStateIds: [ 303, 368 ] }))).toBe(false);
+    });
+  });
+
+  describe('slayTargetText()', () =>
+  {
+    it('names the enemy a slay names', () =>
+    {
+      // Arrange
+      const slay = Object.assign(new SlayData(), { id: 15, amount: 3, label: 'striped enemies' });
       const tracked = buildTracked(OmniObjective.Types.Slay, new OmniFulfillmentData(undefined, undefined, undefined,
         slay));
 
-      // Act
-      const data = tracked.slayData();
+      // Act & Assert
+      expect(tracked.slayTargetText()).toBe('\\Enemy[15]');
+    });
 
-      // Assert
-      expect(data)
-        .toEqual([ 15, 3 ]);
+    it('shows a mutant hunt by its label', () =>
+    {
+      // Arrange
+      const slay = Object.assign(new SlayData(), { id: -1, amount: 3, mutant: true, label: 'mutants' });
+      const tracked = buildTracked(OmniObjective.Types.Slay, new OmniFulfillmentData(undefined, undefined, undefined,
+        slay));
+
+      // Act & Assert
+      expect(tracked.slayTargetText()).toBe('mutants');
     });
   });
 
@@ -894,6 +1011,26 @@ describe('TrackedOmniObjective (omni ext/quest, direct src import)', () =>
       // Assert
       expect(text)
         .toContain('\\C[24]3 / 3\\C[0]');
+    });
+
+    it('states a mutant hunt by its label rather than an enemy name', () =>
+    {
+      // Arrange
+      const slay = Object.assign(new SlayData(), {
+        id: -1,
+        amount: 3,
+        minTier: 1,
+        label: 'striped enemies',
+      });
+      const tracked = buildTracked(OmniObjective.Types.Slay, new OmniFulfillmentData(undefined, undefined, undefined,
+        slay));
+
+      // Act
+      const text = tracked.fulfillmentText();
+
+      // Assert
+      expect(text)
+        .toBe('Defeat \\*\\C[25]0 / 3\\C[0]\\* striped enemies.');
     });
 
     it('states a quest objective as the quests it is waiting on, by name', () =>

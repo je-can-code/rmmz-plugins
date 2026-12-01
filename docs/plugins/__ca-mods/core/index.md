@@ -6,6 +6,10 @@
 
 * [Dependencies](dependencies.md) - The list of dependencies- required and optional- for this plugin.
 
+# notetag
+
+* [Named Lure](notetags/named-lure.md) - The tag drawing out every named enemy that can show up, by fixing each map's rare and named roll at 100.
+
 # changelog
 
 * [Changelog](changelog.md) - The list of all version updates this plugin has gone through and major change points.

@@ -1537,6 +1537,56 @@ Prevents rolling prefixes for this enemy, but suffixes may still roll.
 
 ---
 
+### `<named>`
+
+**Applies to:**
+Enemies
+
+**When:**
+whenever something asks whether an enemy is a mutant, such as a quest's mutant hunt
+
+**Effect:**
+Marks the enemy as a named: one of a kind, never just a regular enemy. A named always counts as a mutant, even
+when it wears no affix and even when it is inanimate. Any other enemy counts as a mutant only when it wears an
+affix, a prefix or a suffix, and is not inanimate, so grass, ore and hazards stay out of the hunt.
+
+```
+<named>
+```
+This enemy is a named, and counts as a mutant no matter what it wears.
+
+**See also:** `<enemy-prefix>`/`<enemy-suffix>`, `<mutantDamage>`, `<namedLure>` (J-CAMods)
+
+---
+
+### `<mutantDamage:PERCENT>`
+
+**Applies to:**
+Actors, Classes, Weapons, Armors, States, Skills, Enemies: anything a battler's notes are read from
+
+**When:**
+damage roll, after every other part of the hit has been worked out
+
+**Formula context:**
+not a formula. PERCENT is a whole-number percent added on top of the hit; negatives and decimals are allowed.
+
+**Effect:**
+The battler deals PERCENT more damage to mutants (see `<named>` for what counts as one). Every source the
+attacker carries adds together into one bonus, so two `<mutantDamage:50>` sources make +100%. It wraps the
+finished hit, so it scales elemental rates, critical, variance and guard alike, and the result is rounded back
+to a whole number. Heals are never scaled, and a hit against a regular enemy, or from a battler carrying no
+bonus, passes through untouched.
+
+```
+<mutantDamage:100>
+```
+On an accessory: whoever wears it deals double damage to mutants.
+
+**See also:** `<named>`, `<slayer:[ELEMENT_ID, PERCENT]>` (J-Elementalistics: the same idea keyed on an
+elemental family instead)
+
+---
+
 ### `<passive-affix-prefix-chance:PERCENT>` / `<passive-affix-suffix-chance:PERCENT>`
 
 **Applies to:**
@@ -6012,24 +6062,27 @@ While afflicted, this battler's outgoing healing is only 50% effective.
 Chef Adventure-exclusive code modifications against core scripts and other J-plugins. Not a
 publicly supported plugin — unversioned, can change without notice.
 
-### `<damageFlat:VALUE>` / `<damagePerc:VALUE>`
+### `<namedLure>`
 
 **Applies to:**
-Maps (the map's own note field)
+Actors, Classes, Weapons, Armors, States, Skills: anything a battler's notes are read from
 
 **When:**
-the actor steps while on this map (extends the native "basic floor damage" hook)
+map setup, when each map rolls its chance for the rare and named enemies (variable 13)
 
 **Effect:**
-a minimal tag-driven damage-floor system. `damageFlat` deals a flat HP amount per step;
-`damagePerc` deals a percent of the actor's max HP per step. Multiple tags of the same kind on
-one map note all sum together.
+While any battle member carries it, every map rolls 100 instead of a random 1 to 100, which clears every threshold a
+named's chance page waits on, so every named that can show up does. Only the roll is a sure thing: a named still waits
+on anything else its event asks for, like a story switch or the time of day. Only battle members count, so a lure left
+on someone sitting in reserve draws nothing out. The roll happens as a map sets up, so putting one on mid-map takes
+effect at the next transfer.
 
 ```
-<damageFlat:10>
-<damagePerc:5>
+<namedLure>
 ```
-Stepping anywhere on this map deals 10 flat HP damage plus 5% of the actor's max HP, every step.
+On an accessory: while anyone in the active party wears it, every named shows up wherever it can.
+
+**See also:** `<named>` (J-Passive-Affix)
 
 ---
 

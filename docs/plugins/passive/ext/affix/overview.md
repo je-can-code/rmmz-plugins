@@ -3,7 +3,7 @@ type: overview
 title: The Plugin Overview
 description: The general overview for what this plugin is about along with the when and how you might use it.
 tags: [passive-affix, overview]
-version: "1.3.0"
+version: "1.4.0"
 ---
 
 # Overview
@@ -57,6 +57,18 @@ until that switch is ON.
   encounter, and those are applied whether the switch is on or off.
 - The switch is read when a battler spawns. Enemies already standing on the map when the switch flips keep whatever they
   rolled, so put the story event somewhere the player leaves the map afterward.
+
+## Mutants and named enemies
+
+Have you ever wanted the odd ones out to be something the rest of the game can ask about? Well now you can! This plugin
+answers whether an enemy is a mutant, which is anything that is not just a regular enemy:
+
+- A [named](notetags/named.md) enemy always is, one of a kind even when it wears nothing and even when it is inanimate.
+- Any other enemy is once it wears an affix, a prefix or a suffix, which covers every striped enemy.
+- An inanimate enemy never is unless it is named, so grass, trees, ore and hazards stay out of it even when they wear one.
+
+J-OMNI-Quests asks it for its mutant hunts, and [Mutant Damage](notetags/mutant-damage.md) asks it to decide whose hits
+grow.
 
 ## Plugin parameters
 

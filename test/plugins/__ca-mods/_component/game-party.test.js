@@ -78,5 +78,40 @@ describe('CAMods Game_Party (real engine direct import)', () =>
       expect(party.isLeaderActor(2)).toBe(false);
     });
   });
+
+  describe('hasNamedLure', () =>
+  {
+    it('is true when any battle member carries a lure, even one who is not first', () =>
+    {
+      // Arrange
+      const party = Object.create(globalThis.Game_Party.prototype);
+      const plain = { hasNamedLure: () => false };
+      const luring = { hasNamedLure: () => true };
+      party.battleMembers = () => [ plain, luring ];
+
+      // Act
+      const result = party.hasNamedLure();
+
+      // Assert
+      expect(result).toBe(true);
+    });
+
+    it('is false when only a member sitting in reserve carries a lure', () =>
+    {
+      // Arrange- the lure is in the party, just not out on the field.
+      const party = Object.create(globalThis.Game_Party.prototype);
+      const plain = { hasNamedLure: () => false };
+      const reserveLuring = { hasNamedLure: () => true };
+      party.battleMembers = () => [ plain ];
+      party.members = () => [ plain, reserveLuring ];
+      party.allMembers = () => [ plain, reserveLuring ];
+
+      // Act
+      const result = party.hasNamedLure();
+
+      // Assert
+      expect(result).toBe(false);
+    });
+  });
 });
 //endregion plugins/__ca-mods/_component/game-party.test.js
