@@ -177,10 +177,10 @@ Winning does not end the encounter. Whatever waits on the switch still runs `end
 fight.
 
 A fight never outlives its map or its game, so nothing needs an `end-encounter` when a fight is left unfinished.
-Leaving the map ends it the way `end-encounter` would: its bodies were that map's events and stay behind with it, and
-a tint it laid over the screen is handed back. A new game or a loaded save forgets it outright, since everything it
-touched belonged to the game that ended. Either way, a party that wipes or walks out mid-fight never carries its boss
-along.
+Leaving the map ends it the way `end-encounter` would: its bodies were that map's events and stay behind with it, a
+tint it laid over the screen is handed back, and its `end` reactions answer. A new game or a loaded save forgets it
+outright, `end` reactions and all, since everything it touched belonged to the game that ended. Either way, a party that
+wipes or walks out mid-fight never carries its boss along.
 
 A switch the game does not have stops the fight from starting. RPG Maker quietly ignores a switch it does not have, so
 without that check the boss would fall and the story would wait on it forever.
@@ -254,14 +254,32 @@ Routines are what a fight keeps doing. Reactions are what it does once, in answe
 - `health` answers every participant listed in `participants` standing at or below `below` percent of its health. List
   nobody to watch the boss. A body that has fallen, or left the map, is past every turning point it had, so a boss
   felled from above the percent in one blow never answers it.
+- `end` answers the fight being over, won or not: `end-encounter`, or the party leaving the map. A new game or a loaded
+  save forgets a fight without answering it, since every switch it would set belongs to the game that ended.
 
 Each reaction fires once per fight, and a fight started again starts with every reaction unspent. Like routines,
 reactions wait while an event is running or a message is on screen.
 
+An `end` reaction can only turn switches on and off. A fight that ends because the party left its map is answered once
+the next map is already in place, so anything else, such as a line said or a hazard woken, would land in a room the fight
+was never in. A switch belongs to no map. Paired with a `start` reaction, it holds a switch on for exactly as long as the
+fight runs, whether the story ends it or the party walks out:
+
+```json
+"reactions": [
+  { "key": "hold", "on": "start", "steps": [ { "verb": "turnOnSwitch", "switch": 26 } ] },
+  { "key": "release", "on": "end", "steps": [ { "verb": "turnOffSwitch", "switch": 26 } ] }
+]
+```
+
+Starting a fight while another is still running does not answer the first one's `end`, so end one fight before
+starting the next.
+
 A reaction to a moment no fight has, a `fallen` reaction listing nobody, a `health` reaction waiting for 0% or 100% or
-anything past them, or a `fallen` or `health` reaction listing a participant the encounter does not have, stops the
-fight from starting. A misspelled name would otherwise wait for a body that never falls. A `start` reaction waits on
-nobody, so whatever it lists is never read.
+anything past them, a `fallen` or `health` reaction listing a participant the encounter does not have, or an `end`
+reaction with any step besides `turnOnSwitch` and `turnOffSwitch`, stops the fight from starting. A misspelled name
+would otherwise wait for a body that never falls. A `start` or `end` reaction waits on nobody, so whatever it lists is
+never read.
 
 ### Steps
 
@@ -286,6 +304,8 @@ Routines and reactions are both made of steps, and each step names a `verb`:
 | `log` | Writes a line to the dialogue log on the map, without holding the fight | `lines`, `face`, `faceIndex` |
 | `summon` | Brings a participant held back to be summoned onto its own tile | `participant`, `animation` |
 | `jump` | Has a participant leap onto a tile | `x`, `y`, `participant` |
+| `turnOnSwitch` | Turns a switch on | `switch` |
+| `turnOffSwitch` | Turns a switch off | `switch` |
 
 `participant` names who a step acts on. Leave it out to act on the first participant, the boss. A step acting on a
 participant with no body on the map, such as one that has already fallen or has yet to be summoned, is skipped.
@@ -294,7 +314,8 @@ Steps run in order. Each firing of a reaction and each run of a routine plays in
 by side the way separate events would: a boss blinking around the room on one routine does not hold up the spawner on
 another, or the turning point its health just passed. Within a lane, steps with nothing to wait on all play in the same
 frame, and a `dialogue`, `blink`, `jump` or `wait` step holds every step behind it until it is over. A boss that says
-something and then lashes out does it in that order. Once a fight is won, nothing still playing in it plays on.
+something and then lashes out does it in that order. Once a fight is won, nothing still playing in it plays on, though
+its `end` reactions still answer when it ends.
 
 `spawn` copies its body from the enemy clone map exactly the way a participant does: from the slot matching `enemyId`,
 or from `template` when it names one, and plays `animation` over it as it arrives when it names one. What a fight
@@ -329,6 +350,10 @@ on it at `faceIndex`. A line in the log is chatter - a shriek mid-barrage, a wor
 fight plays on while it is read, which is the whole difference between it and `dialogue`. The log belongs to J-Log;
 without it, a `log` step writes nowhere.
 
+`turnOnSwitch` and `turnOffSwitch` turn the switch named by `switch` on or off. A switch is how a fight tells the world
+outside it what is going on - a door the story keeps shut while the fight runs, say - without the door ever needing to
+know the fight exists. They are the only steps an `end` reaction may hold.
+
 `tint` takes a screen tone of red, green and blue from -255 to 255 and gray from 0 to 255, and `seconds` for how long
 it takes to settle. The first tint of a fight remembers the tint the screen was headed for, and ending the fight puts
 that back. It is the destination it remembers, not the colour on screen: partway through a fade that colour is one
@@ -347,8 +372,8 @@ seal meant to last until a reaction lifts it wants `<indefiniteState>` on the st
 single page, so nothing that refreshes the map puts its old look back.
 
 A step naming a participant or routine the encounter does not have stops the fight from starting, and so does a `tint`
-that is not four numbers, a `dialogue` or `log` with no lines, or a `blink` or `face` that is not one of the four
-facings. The skill, state, enemy or animation a step uses is checked through its `expect`, below. A verb nothing
+that is not four numbers, a `dialogue` or `log` with no lines, a `blink` or `face` that is not one of the four facings,
+or a `turnOnSwitch` or `turnOffSwitch` naming a switch the game does not have. The skill, state, enemy or animation a step uses is checked through its `expect`, below. A verb nothing
 implements fails the moment it is performed.
 
 ### Cast time

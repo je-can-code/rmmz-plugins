@@ -39,6 +39,10 @@ describe('J-ABS-Boss JabsBossManager (unit, all downstream dependencies mocked)'
   const HALL_MAP_ID = 501;
   const DEFEAT_SWITCH_ID = 24;
   const LAST_SWITCH_ID = 400;
+  const HOLD_SWITCH_ID = 26;
+  const GATE_SWITCH_ID = 31;
+  const LEVER_SWITCH_ID = 32;
+  const BELL_SWITCH_ID = 33;
   const HAZARD_ENEMY_ID = 511;
   const HAZARD_NAME = 'Ignihazard';
   const HAZARD_TEMPLATE_ID = 605;
@@ -160,6 +164,7 @@ describe('J-ABS-Boss JabsBossManager (unit, all downstream dependencies mocked)'
     participantKey: '',
     skillId: 0,
     stateId: 0,
+    switchId: 0,
     expect: '',
     cast: true,
     characterName: '',
@@ -283,6 +288,21 @@ describe('J-ABS-Boss JabsBossManager (unit, all downstream dependencies mocked)'
    */
   const jumpStep = (participantKey = '') =>
     new JabsBossStep('jump', stepDetails({ participantKey, x: PLATFORM_X, y: PLATFORM_Y }));
+
+  /**
+   * Builds a step that turns the given switch on.
+   * @param {number} switchId The switch it turns on.
+   * @returns {JabsBossStep}
+   */
+  const turnOnSwitchStep = (switchId = HOLD_SWITCH_ID) => new JabsBossStep('turnOnSwitch', stepDetails({ switchId }));
+
+  /**
+   * Builds a step that turns the given switch off.
+   * @param {number} switchId The switch it turns off.
+   * @returns {JabsBossStep}
+   */
+  const turnOffSwitchStep = (switchId = HOLD_SWITCH_ID) =>
+    new JabsBossStep('turnOffSwitch', stepDetails({ switchId }));
 
   /**
    * Builds a step that puts the test state on a participant.
@@ -442,6 +462,13 @@ describe('J-ABS-Boss JabsBossManager (unit, all downstream dependencies mocked)'
    * @returns {JabsBossReaction}
    */
   const onStart = steps => new JabsBossReaction('opening', 'start', [], steps);
+
+  /**
+   * Builds a reaction to the fight ending.
+   * @param {JabsBossStep[]} steps What it does as the fight ends.
+   * @returns {JabsBossReaction}
+   */
+  const onEnd = steps => new JabsBossReaction('closing', 'end', [], steps);
 
   /**
    * Builds a reaction to participants being worn down to a percent of their health.
@@ -967,6 +994,25 @@ describe('J-ABS-Boss JabsBossManager (unit, all downstream dependencies mocked)'
       // Act & Assert
       expect(act).toThrow(/names routine \[ rokcs ], but the encounter has no routine by that name/);
     });
+
+    it('throws before spawning anything when a step turns on a switch past the last one the game has', () =>
+    {
+      // Arrange
+      const act = startingWithSteps([ turnOnSwitchStep(LAST_SWITCH_ID + 1) ]);
+
+      // Act & Assert
+      expect(act).toThrow(/reaction \[ opening ] turns on switch \[ 401 ], but the game only has switches 1-400/);
+      expect($jabsEngine.addEnemyToMap).not.toHaveBeenCalled();
+    });
+
+    it('throws when a step turns off no switch at all', () =>
+    {
+      // Arrange- zero is how a fight says it has no defeat switch, but a step turning one off has to name one.
+      const act = startingWithSteps([ turnOffSwitchStep(0) ]);
+
+      // Act & Assert
+      expect(act).toThrow(/reaction \[ opening ] turns off switch \[ 0 ], but the game only has switches 1-400/);
+    });
   });
 
   describe('reaction validation', () =>
@@ -1007,6 +1053,29 @@ describe('J-ABS-Boss JabsBossManager (unit, all downstream dependencies mocked)'
 
       // Assert
       expect(act).toThrow(/reaction \[ fell ] names participant \[ twni ]/);
+    });
+
+    it('throws before spawning anything when an end reaction does anything but turn switches', () =>
+    {
+      // Arrange- a switch step beside the stray, so a check turning the whole reaction away would name it too.
+      const closing = onEnd([ turnOffSwitchStep(), addStateStep('twin') ]);
+      JabsBossManager.registerEncounters([ buildTwinEncounter([ closing ]) ]);
+
+      // Act
+      const act = () => JabsBossManager.startEncounter('twins');
+
+      // Assert
+      expect(act).toThrow(/reaction \[ closing ] answers the fight ending with \[ addState ], but a fight that has ended/);
+      expect($jabsEngine.addEnemyToMap).not.toHaveBeenCalled();
+    });
+
+    it('accepts an end reaction that turns switches both on and off', () =>
+    {
+      // Arrange & Act
+      startTwins([ onEnd([ turnOnSwitchStep(GATE_SWITCH_ID), turnOffSwitchStep(HOLD_SWITCH_ID) ]) ]);
+
+      // Assert- the fight running is what proves both kinds of switch step were let through.
+      expect(JabsBossManager.hasActiveEncounter()).toBe(true);
     });
   });
 
@@ -1065,6 +1134,133 @@ describe('J-ABS-Boss JabsBossManager (unit, all downstream dependencies mocked)'
 
       // Assert
       expect(mayorBattler.getBattler().removeState).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('end reactions', () =>
+  {
+    it('answers the fight ending when the story ends it', () =>
+    {
+      // Arrange
+      startTwins([ onEnd([ turnOffSwitchStep(HOLD_SWITCH_ID) ]) ]);
+
+      // Act
+      JabsBossManager.endEncounter();
+
+      // Assert- the ending's switch is the only one set over the whole fight, so nothing answered it as it began.
+      expect($gameSwitches.setValue.mock.calls).toEqual([ [ HOLD_SWITCH_ID, false ] ]);
+    });
+
+    it('answers only the ending as the fight ends, leaving the reactions to every other moment alone', () =>
+    {
+      // Arrange- nobody has fallen and the boss is untouched, so only an ending answered too widely could set the
+      // fallen or health reaction's switch, or set the opening's switch a second time.
+      startTwins([
+        onStart([ turnOnSwitchStep(GATE_SWITCH_ID) ]),
+        onFallen([ 'twin' ], [ turnOnSwitchStep(LEVER_SWITCH_ID) ]),
+        onHealth(50, [ turnOnSwitchStep(BELL_SWITCH_ID) ]),
+        onEnd([ turnOffSwitchStep(HOLD_SWITCH_ID) ]),
+      ]);
+      $gameSwitches.setValue.mockClear();
+
+      // Act
+      JabsBossManager.endEncounter();
+
+      // Assert
+      expect($gameSwitches.setValue.mock.calls).toEqual([ [ HOLD_SWITCH_ID, false ] ]);
+    });
+
+    it('answers the ending of a fight already won', () =>
+    {
+      // Arrange- both bodies have fallen, and the fight has told the story it was won.
+      const { mayorBody, twinBody } = startTwins([ onEnd([ turnOffSwitchStep(HOLD_SWITCH_ID) ]) ]);
+      mayorBody.isErased.mockReturnValue(true);
+      twinBody.isErased.mockReturnValue(true);
+      JabsBossManager.update();
+      const wonBeforeEnding = JabsBossManager.isBossDefeated();
+      $gameSwitches.setValue.mockClear();
+
+      // Act
+      JabsBossManager.endEncounter();
+
+      // Assert
+      expect(wonBeforeEnding).toBe(true);
+      expect($gameSwitches.setValue.mock.calls).toEqual([ [ HOLD_SWITCH_ID, false ] ]);
+    });
+
+    it('answers a fight ending only once, however many times it is ended', () =>
+    {
+      // Arrange- the story ends the fight, and the map changing straight after ends whatever is running again.
+      startTwins([ onEnd([ turnOffSwitchStep(HOLD_SWITCH_ID) ]) ]);
+      JabsBossManager.endEncounter();
+
+      // Act
+      JabsBossManager.endEncounter();
+
+      // Assert- the first ending answered, and the second found no fight left to answer for.
+      expect($gameSwitches.setValue).toHaveBeenCalledTimes(1);
+    });
+
+    it('is never answered while the fight is still running', () =>
+    {
+      // Arrange- the twin falling is due this frame, which proves the fight is watching its reactions. The ending
+      // names nobody, the very shape a reaction to bodies falling would count as due from the first frame.
+      const { twinBody } = startTwins([
+        onEnd([ turnOffSwitchStep(HOLD_SWITCH_ID) ]),
+        onFallen([ 'twin' ], [ turnOnSwitchStep(GATE_SWITCH_ID) ]),
+      ]);
+      twinBody.isErased.mockReturnValue(true);
+
+      // Act
+      JabsBossManager.update();
+
+      // Assert
+      expect($gameSwitches.setValue).toHaveBeenCalledWith(GATE_SWITCH_ID, true);
+      expect($gameSwitches.setValue).not.toHaveBeenCalledWith(HOLD_SWITCH_ID, false);
+    });
+
+    it('is never answered for a fight thrown away with its game', () =>
+    {
+      // Arrange- a new game or a loaded save is replacing the game this fight was in.
+      startTwins([ onEnd([ turnOffSwitchStep(HOLD_SWITCH_ID) ]) ]);
+      const runningBeforeDiscarding = JabsBossManager.hasActiveEncounter();
+
+      // Act
+      JabsBossManager.discardEncounter();
+
+      // Assert- the fight was running, and is gone without touching the switch its ending would have set.
+      expect(runningBeforeDiscarding).toBe(true);
+      expect($gameSwitches.setValue).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('switch steps', () =>
+  {
+    it('turns the switch it names on', () =>
+    {
+      // Arrange & Act
+      startTwins([ onStart([ turnOnSwitchStep(HOLD_SWITCH_ID) ]) ]);
+
+      // Assert
+      expect($gameSwitches.setValue.mock.calls).toEqual([ [ HOLD_SWITCH_ID, true ] ]);
+    });
+
+    it('turns the switch it names off', () =>
+    {
+      // Arrange & Act
+      startTwins([ onStart([ turnOffSwitchStep(HOLD_SWITCH_ID) ]) ]);
+
+      // Assert
+      expect($gameSwitches.setValue.mock.calls).toEqual([ [ HOLD_SWITCH_ID, false ] ]);
+    });
+
+    it('turns on the last switch the game has', () =>
+    {
+      // Arrange & Act- the last switch is the very edge of the game's list, and still on it.
+      startTwins([ onStart([ turnOnSwitchStep(LAST_SWITCH_ID) ]) ]);
+
+      // Assert
+      expect($gameSwitches.setValue.mock.calls).toEqual([ [ LAST_SWITCH_ID, true ] ]);
     });
   });
 

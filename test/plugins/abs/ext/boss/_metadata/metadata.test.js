@@ -362,6 +362,7 @@ describe('J-ABS-Boss metadata (constructed through the real PluginMetadata)', ()
         participant: 'golem',
         skill: 2584,
         state: 2072,
+        switch: 26,
         expect: 'Sealed',
         cast: false,
         image: '$m_elemental-earthie',
@@ -389,6 +390,7 @@ describe('J-ABS-Boss metadata (constructed through the real PluginMetadata)', ()
       expect(step.participantKey()).toBe('golem');
       expect(step.skillId()).toBe(2584);
       expect(step.stateId()).toBe(2072);
+      expect(step.switchId()).toBe(26);
       expect(step.expect()).toBe('Sealed');
       expect(step.isCast()).toBe(false);
       expect(step.characterName()).toBe('$m_elemental-earthie');
@@ -418,6 +420,7 @@ describe('J-ABS-Boss metadata (constructed through the real PluginMetadata)', ()
       expect(step.participantKey()).toBe('');
       expect(step.skillId()).toBe(0);
       expect(step.stateId()).toBe(0);
+      expect(step.switchId()).toBe(0);
       expect(step.expect()).toBe('');
       expect(step.characterName()).toBe('');
       expect(step.characterIndex()).toBe(0);

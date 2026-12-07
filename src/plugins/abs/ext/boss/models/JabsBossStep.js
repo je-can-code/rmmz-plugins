@@ -18,6 +18,7 @@ class JabsBossStep
    * @property {string} participantKey The participant the step acts on, or empty for the primary.
    * @property {number} skillId The skill a forced skill performs.
    * @property {number} stateId The state added to or removed from the participant.
+   * @property {number} switchId The switch a switch step turns on or off.
    * @property {string} expect The name the referenced skill, state, enemy or animation carried when authored.
    * @property {boolean} cast Whether a forced skill observes its own cast time.
    * @property {string} characterName The character sheet a participant changes into.
@@ -65,6 +66,12 @@ class JabsBossStep
    * @type {number}
    */
   #stateId = 0;
+
+  /**
+   * The id of the switch this step turns on or off.
+   * @type {number}
+   */
+  #switchId = 0;
 
   /**
    * The name the skill, state, enemy or animation this step references had when it was authored, used to
@@ -190,6 +197,7 @@ class JabsBossStep
     this.#participantKey = details.participantKey;
     this.#skillId = details.skillId;
     this.#stateId = details.stateId;
+    this.#switchId = details.switchId;
     this.#expect = details.expect;
     this.#cast = details.cast;
     this.#characterName = details.characterName;
@@ -243,6 +251,15 @@ class JabsBossStep
   stateId()
   {
     return this.#stateId;
+  }
+
+  /**
+   * Gets the id of the switch this step turns on or off.
+   * @returns {number}
+   */
+  switchId()
+  {
+    return this.#switchId;
   }
 
   /**

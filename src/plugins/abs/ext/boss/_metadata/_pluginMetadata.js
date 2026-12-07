@@ -172,8 +172,8 @@ class J_BossPluginMetadata
   }
 
   /**
-   * Reads what a step acts on and refers to: its participant, the skill, state or routine it names, and the
-   * time it works across.
+   * Reads what a step acts on and refers to: its participant, the skill, state, switch or routine it names, and
+   * the time it works across.
    * @param {any} rawStep The unparsed step from configuration.
    * @returns {Object} Those fields of the step's details.
    */
@@ -184,6 +184,9 @@ class J_BossPluginMetadata
       participantKey: rawStep.participant ?? String.empty,
       skillId: rawStep.skill ?? 0,
       stateId: rawStep.state ?? 0,
+
+      // zero is no switch at all, which starting the fight refuses for a step that turns one on or off.
+      switchId: rawStep.switch ?? 0,
 
       // an author who records no name gets no drift tripwire, which is their choice to make.
       expect: rawStep.expect ?? String.empty,
