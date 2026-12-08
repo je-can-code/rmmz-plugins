@@ -2750,6 +2750,8 @@ describe('JABS_AiManager (unit, all downstream dependencies mocked)', () =>
         setDecidedAction: vi.fn(),
         setWaitCountdown: vi.fn(),
         showAnimation: vi.fn(),
+        observeRepositioning: vi.fn(),
+        hasStalledRepositioning: () => false,
         ...overrides,
       });
     }
@@ -3061,6 +3063,42 @@ describe('JABS_AiManager (unit, all downstream dependencies mocked)', () =>
         const action = buildAction({ isSupportAction: () => false });
         JABS_AiManager.performExecutionAnimation(battler, action);
         expect(battler.showAnimation).toHaveBeenCalledWith(22);
+      });
+    });
+
+    describe('settleStalledRepositioning()', () =>
+    {
+      it('drops the action and decides again when the target is still out of reach', () =>
+      {
+        // Arrange
+        const battler = buildPhase2Battler({
+          decidedAction: buildAction({ getProximity: () => 3 }),
+          distanceToCurrentTarget: () => 5,
+        });
+
+        // Act
+        JABS_AiManager.settleStalledRepositioning(battler);
+
+        // Assert
+        expect(battler.setDecidedAction).toHaveBeenCalledWith(null);
+        expect(battler.setWaitCountdown).toHaveBeenCalledWith(20);
+        expect(battler.setInPosition).not.toHaveBeenCalled();
+      });
+
+      it('fires from where it stands when the target is already in reach', () =>
+      {
+        // Arrange
+        const battler = buildPhase2Battler({
+          decidedAction: buildAction({ getProximity: () => 3 }),
+          distanceToCurrentTarget: () => 1,
+        });
+
+        // Act
+        JABS_AiManager.settleStalledRepositioning(battler);
+
+        // Assert
+        expect(battler.setInPosition).toHaveBeenCalledWith(true);
+        expect(battler.setDecidedAction).not.toHaveBeenCalled();
       });
     });
 
@@ -3418,6 +3456,7 @@ describe('JABS_AiManager (unit, all downstream dependencies mocked)', () =>
         // Assert
         expect(battler.smartMoveTowardTarget).not.toHaveBeenCalled();
         expect(battler.setInPosition).not.toHaveBeenCalled();
+        expect(battler.observeRepositioning).not.toHaveBeenCalled();
       });
 
       it('moves closer when not yet within proximity', () =>
@@ -3430,6 +3469,27 @@ describe('JABS_AiManager (unit, all downstream dependencies mocked)', () =>
         });
         JABS_AiManager.decideAiPhase2Movement(battler);
         expect(battler.smartMoveTowardTarget).toHaveBeenCalled();
+        expect(battler.observeRepositioning).toHaveBeenCalled();
+      });
+
+      it('settles instead of stepping once the steps it asked for have stalled', () =>
+      {
+        // Arrange
+        // the target is out of reach, so without the stall this battler would walk toward it.
+        const battler = buildPhase2Battler({
+          isActionDecided: () => true,
+          isInPosition: () => false,
+          decidedAction: buildAction({ getProximity: () => 1 }),
+          distanceToCurrentTarget: () => 5,
+          hasStalledRepositioning: () => true,
+        });
+
+        // Act
+        JABS_AiManager.decideAiPhase2Movement(battler);
+
+        // Assert
+        expect(battler.setDecidedAction).toHaveBeenCalledWith(null);
+        expect(battler.smartMoveTowardTarget).not.toHaveBeenCalled();
       });
 
       it('aligns on axis when within proximity but not axis-aligned', () =>

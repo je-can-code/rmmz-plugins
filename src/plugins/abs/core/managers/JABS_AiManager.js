@@ -1978,13 +1978,28 @@ class JABS_AiManager
 
   /**
    * The battler attempts to move into a position where they can execute
-   * their decided skill and land a hit.
+   * their decided skill and land a hit.<br/>
+   * A battler whose steps have stopped landing settles for what it can do from where it stands instead; see
+   * {@link #settleStalledRepositioning}.
    * @param {JABS_Battler} battler The battler trying to get into position.
    */
   static decideAiPhase2Movement(battler)
   {
     // check if we can actually perform phase 2 movement.
     if (!this.canPerformPhase2Movement(battler)) return;
+
+    // measure whether the steps this battler has been asking for are landing.
+    battler.observeRepositioning();
+
+    // a battler whose steps stopped landing stops asking for them.
+    if (battler.hasStalledRepositioning())
+    {
+      // settle for what it can do from where it stands.
+      this.settleStalledRepositioning(battler);
+
+      // stop processing.
+      return;
+    }
 
     // check if we need to move closer.
     if (this.needsToMoveCloser(battler))
@@ -2004,6 +2019,32 @@ class JABS_AiManager
       // flag this battler as in-position to execute.
       battler.setInPosition(true);
     }
+  }
+
+  /**
+   * Settles a battler whose steps toward position have stopped landing, rather than handing it the same step again.
+   *
+   * Nothing else in phase 2 notices a step that never lands: a battler pressed against its target's own body, or
+   * asking for a step something else refuses, would otherwise ask again on every frame for as long as its target stands
+   * still. What it settles for depends on what the step was for. A target still out of the decided action's reach
+   * cannot be hit from here, so the battler drops the action and decides again, and the next decision may well be
+   * one that reaches. A target already in reach only needed the battler to line up with it, so the battler fires
+   * from where it stands, the same as it does when the side-step it wanted is blocked outright.
+   * @param {JABS_Battler} battler The battler whose repositioning has stalled.
+   */
+  static settleStalledRepositioning(battler)
+  {
+    // a target out of reach cannot be hit from here, so drop the action and decide again.
+    if (this.needsToMoveCloser(battler))
+    {
+      this.cancelActionSetup(battler);
+
+      // stop processing.
+      return;
+    }
+
+    // a target in reach is fired at from where the battler stands.
+    battler.setInPosition(true);
   }
 
   /**

@@ -11,6 +11,7 @@ import JABS_EnemyAI from './JABS_EnemyAI.js';
 import JABS_GlobalCooldown from './JABS_GlobalCooldown.js';
 import JABS_GuardData from './JABS_GuardData.js';
 import JABS_Location from './JABS_Location.js';
+import JABS_RepositionStall from './JABS_RepositionStall.js';
 import JABS_SkillSlot from './JABS_SkillSlot.js';
 import JABS_TeamRules from './../managers/JABS_TeamRules.js';
 import JABS_Timer from './JABS_Timer.js';
@@ -1260,6 +1261,13 @@ class JABS_Battler
     this._decidedAction = null;
 
     /**
+     * How this battler is faring at the steps it asks for while getting into position for its decided action.
+     * Only utilized by AI.
+     * @type {JABS_RepositionStall}
+     */
+    this._repositionStall = new JABS_RepositionStall();
+
+    /**
      * A queue of actions pending execution from a designated leader.
      * @type {number|null}
      */
@@ -2038,6 +2046,52 @@ class JABS_Battler
   setInPosition(inPosition = true)
   {
     this._inPosition = inPosition;
+  };
+
+  /**
+   * Gets how this battler is faring at the steps it asks for while getting into position for its decided action.
+   * @returns {JABS_RepositionStall} The tracker for this battler's current attempt.
+   */
+  getRepositionStall()
+  {
+    return this._repositionStall;
+  };
+
+  /**
+   * Records how this frame's repositioning went, for the decided action this battler is getting into position for.
+   *
+   * A battler held still on purpose is not failing to step. Mid-dodge, or behind its guard, the movers refuse
+   * every step it asks for by design, so those frames count for nothing either way. A step counts once it has
+   * carried the battler a few frames of its own walking distance from where it last stood, so the bar scales with
+   * how fast the battler walks: a shuffle forward and back stays inside it at any speed, and a real walk clears it.
+   */
+  observeRepositioning()
+  {
+    // a battler held still on purpose is not failing to step.
+    if (this.isDodging() || this.guarding()) return;
+
+    // the attempt belongs to the action this battler decided on.
+    const [ action, ] = this.getDecidedAction();
+
+    // a step has to carry this battler a few frames of its own walking distance to count.
+    const character = this.getCharacter();
+    const progressDistance = character.distancePerFrame() * J.ABS.Metadata.AiRepositionProgressSteps;
+
+    // record where this battler stands now.
+    this.getRepositionStall()
+      .observe(action, character.x, character.y, progressDistance);
+  };
+
+  /**
+   * Whether this battler has spent long enough asking for steps that never land to stop asking for them.
+   * @returns {boolean} True if the battler should settle for what it can do from where it stands, false otherwise.
+   */
+  hasStalledRepositioning()
+  {
+    const stallFrames = J.ABS.Metadata.AiRepositionStallFrames;
+
+    return this.getRepositionStall()
+      .isStalled(stallFrames);
   };
 
   /**
@@ -7505,9 +7559,11 @@ class JABS_Battler
 
   /**
    * Applies a single slip/regen tick for one state. Called by the owning {@link JABS_State}
-   * whenever its own dynamically-resolved tick counter elapses- there is no longer a shared
-   * battler-wide divisor, so a state ticking faster than another deals/heals proportionally more
-   * over time. That's the intended power lever of a faster tick speed.
+   * whenever its own dynamically-resolved tick counter elapses. Every state counts its own ticks,
+   * so a state ticking faster than another deals/heals proportionally more over time- that's the
+   * intended power lever of a faster tick speed.<br/>
+   * Every stack the state holds ticks along with it, so one tick lands the state's slip once per
+   * stack; see {@link #stackedSlipResources}.
    * @param {RPG_State} state The state whose slip tags should be applied for this tick.
    */
   processStateTick(state)
@@ -7515,17 +7571,37 @@ class JABS_Battler
     // if we cannot process the state tick, do not.
     if (this.canProcessStateTick() === false) return;
 
-    // default the regenerations to the battler's innate regens.
-    const slipResources = [ this.stateSlipHp(state), this.stateSlipMp(state), this.stateSlipTp(state) ];
-
     // grab the state tracker from the engine.
     const battlerUuid = this.getBattler()
       .getUuid();
 
     const jabsState = $jabsEngine.getJabsStateByUuidAndStateId(battlerUuid, state.id);
 
+    // the hp, mp and tp this tick moves, with every stack of the state counted.
+    const slipResources = this.stackedSlipResources(state, jabsState);
+
     // iterate the resources to apply slip to.
     slipResources.forEach((slipAmount, index) => this.processSlipEffect(slipAmount, index, jabsState), this);
+  }
+
+  /**
+   * The hp, mp and tp that one tick of a state moves, in that order.<br/>
+   * A state's slip tags describe a single stack, and every stack the state holds ticks on its own, so
+   * the tick lands that slip once per stack: a regen of 50 a tick heals 350 at seven stacks, and a bleed
+   * of 10 a tick takes 250 at twenty-five. A state that never stacks holds one stack, so it ticks its
+   * slip exactly as written.
+   * @param {RPG_State} state The state whose slip tags are read.
+   * @param {JABS_State} jabsState The tracked state holding how many stacks are applied.
+   * @returns {[number, number, number]}
+   */
+  stackedSlipResources(state, jabsState)
+  {
+    // what a single stack of this state moves each tick.
+    const perStackResources = [ this.stateSlipHp(state), this.stateSlipMp(state), this.stateSlipTp(state) ];
+
+    // every stack moves it once.
+    const { stackCount } = jabsState;
+    return perStackResources.map(slipAmount => slipAmount * stackCount);
   }
 
   /**

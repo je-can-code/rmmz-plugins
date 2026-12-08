@@ -16,6 +16,10 @@ pulled toward the caster. Unlike gap close, this is NOT key-gated- it behaves li
 A boss fight participant resists knockback in full, so it is never pulled. A pull that moves its target counts as a
 knockback, and announces itself the same way, so `onKnockback` rules fire on it.
 
+The pull stops flush against the caster's body as it actually stands. A caster with a custom hitbox is measured by the
+rectangle it describes, standing up from its feet, so a big caster pulls its target all the way in to where its body
+really ends rather than stopping at a radius sized by its longest side.
+
 ## NOTE ABOUT GAP CLOSING
 
 If a skill carries both a pull-forward tag and a gap-close tag, the target is pulled first, then the caster gap-closes

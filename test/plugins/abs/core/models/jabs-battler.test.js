@@ -195,6 +195,16 @@ describe('JABS_Battler (unit, all downstream dependencies mocked)', () =>
         }
       },
     }));
+    vi.doMock('../../../../../src/plugins/abs/core/models/JABS_RepositionStall.js', () => ({
+      default: class
+      {
+        constructor()
+        {
+          this.observe = vi.fn();
+          this.isStalled = vi.fn(() => false);
+        }
+      },
+    }));
     vi.doMock('../../../../../src/plugins/abs/core/models/JABS_SkillSlot.js', () => ({ default: class {} }));
     vi.doMock('../../../../../src/plugins/abs/core/managers/JABS_TeamRules.js', () => ({
       default: class
@@ -1340,6 +1350,100 @@ describe('JABS_Battler (unit, all downstream dependencies mocked)', () =>
       jabsBattler.setInPosition(false);
 
       expect(jabsBattler.isInPosition()).toBe(false);
+    });
+  });
+
+  describe('repositioning stall tracking', () =>
+  {
+    /**
+     * Builds a battler that has decided an action and is standing somewhere its steps can be measured from, so the
+     * only thing deciding whether a frame is recorded is whatever the case under test changes.
+     * @param {object} action The primary decided action.
+     * @returns {JABS_Battler} The battler, its dodge and guard both down.
+     */
+    function buildRepositioningBattler(action)
+    {
+      const event = buildEvent({ x: 3.5, y: 7.25, distancePerFrame: () => 0.0625 });
+      const jabsBattler = buildBattler({ event });
+      jabsBattler.setDecidedAction([ action, {} ]);
+      jabsBattler.isDodging = () => false;
+      jabsBattler.guarding = () => false;
+      return jabsBattler;
+    }
+
+    it('records the decided action, where the battler stands, and a reach of four frames of its walking', () =>
+    {
+      // Arrange
+      J.ABS.Metadata.AiRepositionProgressSteps = 4;
+      const action = {};
+      const jabsBattler = buildRepositioningBattler(action);
+
+      // Act
+      jabsBattler.observeRepositioning();
+
+      // Assert
+      // four frames at a sixteenth of a tile a frame is a quarter of a tile.
+      expect(jabsBattler.getRepositionStall().observe).toHaveBeenCalledWith(action, 3.5, 7.25, 0.25);
+    });
+
+    it('records nothing for a frame spent mid-dodge', () =>
+    {
+      // Arrange
+      J.ABS.Metadata.AiRepositionProgressSteps = 4;
+      const jabsBattler = buildRepositioningBattler({});
+      jabsBattler.isDodging = () => true;
+
+      // Act
+      jabsBattler.observeRepositioning();
+
+      // Assert
+      expect(jabsBattler.getRepositionStall().observe).not.toHaveBeenCalled();
+    });
+
+    it('records nothing for a frame spent behind its guard', () =>
+    {
+      // Arrange
+      J.ABS.Metadata.AiRepositionProgressSteps = 4;
+      const jabsBattler = buildRepositioningBattler({});
+      jabsBattler.guarding = () => true;
+
+      // Act
+      jabsBattler.observeRepositioning();
+
+      // Assert
+      expect(jabsBattler.getRepositionStall().observe).not.toHaveBeenCalled();
+    });
+
+    it('asks its tracker whether the configured patience has run out, and answers with what it says', () =>
+    {
+      // Arrange
+      J.ABS.Metadata.AiRepositionStallFrames = 30;
+      const jabsBattler = buildBattler();
+      const stall = jabsBattler.getRepositionStall();
+      stall.isStalled = vi.fn(() => true);
+
+      // Act
+      const result = jabsBattler.hasStalledRepositioning();
+
+      // Assert
+      expect(result).toBe(true);
+      expect(stall.isStalled).toHaveBeenCalledWith(30);
+    });
+
+    it('gives every battler a tracker of its own', () =>
+    {
+      // Arrange
+      const firstBattler = buildBattler();
+      const secondBattler = buildBattler();
+
+      // Act
+      const firstStall = firstBattler.getRepositionStall();
+      const secondStall = secondBattler.getRepositionStall();
+
+      // Assert
+      // one battler's stalled steps must never become another's.
+      expect(firstStall).not.toBe(secondStall);
+      expect(firstStall.observe).toEqual(expect.any(Function));
     });
   });
 
@@ -9557,13 +9661,14 @@ describe('JABS_Battler (unit, all downstream dependencies mocked)', () =>
   {
     /**
      * Builds a fake tracked {@link JABS_State} for the engine lookup to hand back mid-tick.
-     * Defaults to no amplification sources so existing rec-only assertions stay unaffected;
-     * override `source`/`sourceSkill` per-test to exercise amp behavior.
+     * Defaults to a single stack and no amplification sources so existing rec-only assertions stay
+     * unaffected; override `stackCount` or `source`/`sourceSkill` per-test to exercise stacking or amps.
      */
     function buildJabsState(overrides = {})
     {
       return Object.assign({
         stateId: 1,
+        stackCount: 1,
         source: { getAllNotes: () => [], getUuid: () => 'source-uuid' },
         sourceSkill: null,
       }, overrides);
@@ -9703,6 +9808,30 @@ describe('JABS_Battler (unit, all downstream dependencies mocked)', () =>
       jabsBattler.processStateTick({ id: 7 });
 
       expect(jabsBattler.onSlipRegenTick).toHaveBeenCalledWith(-5, 0, 7);
+    });
+
+    it('lands every resource once per stack the state holds, and pops the stacked total', () =>
+    {
+      // Arrange
+      const jabsBattler = buildBattler();
+      jabsBattler.getBattler = () => ({
+        isDead: () => false, rec: 1, getUuid: () => 'uuid', setLastHitSource: vi.fn(), isImmuneToDamage: () => false,
+      });
+      jabsBattler.stateSlipHp = () => 50;
+      jabsBattler.stateSlipMp = () => -10;
+      jabsBattler.stateSlipTp = () => 3;
+      jabsBattler.applySlipEffect = vi.fn();
+      jabsBattler.onSlipRegenTick = vi.fn();
+      globalThis.$jabsEngine.getJabsStateByUuidAndStateId = vi.fn(() => buildJabsState({ stackCount: 7 }));
+
+      // Act
+      jabsBattler.processStateTick({ id: 1 });
+
+      // Assert
+      expect(jabsBattler.applySlipEffect).toHaveBeenCalledWith(350, 0);
+      expect(jabsBattler.applySlipEffect).toHaveBeenCalledWith(-70, 1);
+      expect(jabsBattler.applySlipEffect).toHaveBeenCalledWith(21, 2);
+      expect(jabsBattler.onSlipRegenTick).toHaveBeenCalledWith(-350, 0, 1);
     });
 
     it('amplifies a healing slip value by the combined battler-wide and skill-scoped HoT amp rate', () =>

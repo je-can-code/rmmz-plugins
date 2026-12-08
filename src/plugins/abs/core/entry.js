@@ -26,6 +26,7 @@ import './models/JABS_Location.js';
 import './models/JABS_LocationBuilder.js';
 import './models/JABS_LootDrop.js';
 import './models/JABS_OnChanceEffect.js';
+import './models/JABS_RepositionStall.js';
 import './models/JABS_RespawnRecord.js';
 import './models/JABS_SkillSlot.js';
 import './models/JABS_SkillExecution.js';

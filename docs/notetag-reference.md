@@ -2660,7 +2660,11 @@ and — for `<direct>` skills — the search radius used to lock onto a target. 
 Omitting the tag entirely is the opposite of `<proximity:0>`: it states no requirement, so the skill
 is castable from any distance. Note the asymmetry — an explicit `0` is the tightest bound there is
 and no caster ever satisfies it, because a battler can never share a tile with its target. An AI
-holding a skill bounded that way approaches its target forever and never fires.
+holding a skill bounded that way walks up to its target and never fires it.
+
+An AI battler walking into reach gives up once its steps stop landing for half a second (its
+target's own body in the way, a step something refuses): still out of reach, it drops the skill and decides again.
+One already in reach and only lining up a line, wall or narrow arc fires from where it stands.
 
 ```
 <proximity:3>
@@ -3934,14 +3938,16 @@ keeps a thrust action even while two-handed).
 ### `<knockbackResist:VAL>` / `<proximityKnockback:[RADIUS, PCT]>` / `<knockbackAmp:PCT>` / `<thisKnockbackAmp:PCT>`
 
 **Applies to:**
-Weapons, Armors (knockbackResist); Actors, Classes, Enemies, Weapons, Armors, States
-(proximityKnockback, knockbackAmp); Skills, Items (thisKnockbackAmp)
+Actors, Classes, Enemies, Weapons, Armors, States (knockbackResist, proximityKnockback, knockbackAmp);
+Skills, Items (thisKnockbackAmp)
 
 **When:**
 receiving knockback (resist) / dealing knockback (the other three)
 
 **Effect:**
-`knockbackResist` cancels VAL tiles of any incoming knockback. The other three all amplify
+`knockbackResist` cancels VAL percent of any incoming knockback, summed across everything the
+battler carries; a total of 100 or more makes the battler immune, so it does not even hop in place,
+and a J-ABS-Tools `<pullForward>` pull answers to the same resistance. The other three all amplify
 outgoing knockback and sum into one combined percent before being applied as a single multiplier:
 `proximityKnockback` scales by PCT percent per opposing battler found within RADIUS tiles,
 evaluated fresh against the live battlefield each hit (allies within RADIUS don't count);
@@ -4481,13 +4487,19 @@ slip damage-over-time/regen. VAL is applied in full on every tick — there is n
 in full each tick. Positive VAL = gain (regen/meditation); negative VAL = loss (poison/exhaustion).
 Because the full VAL lands every tick, speeding up the tick interval (see `<tickSpeedPercent>`
 below) is what makes a slip effect deal more total damage/healing over time — there is no
-rescaling to compensate.
+rescaling to compensate. VAL describes one stack: a state holding several stacks lands VAL once
+per stack on every tick.
 
 ```
 <hpFlat:-100>
 <mpPercent:50>
 ```
 Loses 100 HP and 50% max MP on every tick this state is active.
+
+```
+<hpFlat:50>
+```
+At seven stacks, heals 350 HP on every tick.
 
 **See also:** `<hpFormula>`, `<thisTickSpeed>`, `<tickSpeedPercent>`, `<dotAmpRate>`
 
@@ -4507,10 +4519,11 @@ the state object itself.
 while the state is active, on the state's tick interval
 
 **Effect:**
-formula-based slip damage/regen, applied in full every tick, same as FLAT/PERCENT above. **Sign is
-inverted from FLAT/PERCENT**: write this like a normal damage formula (positive = harm) — the
-engine negates the result internally, so a positive formula becomes a loss and a negative formula
-becomes a gain.
+formula-based slip damage/regen, applied in full every tick and once per stack, same as
+FLAT/PERCENT above: the formula is worked out once per tick and multiplied by the stack count, so it
+never counts stacks itself. **Sign is inverted from FLAT/PERCENT**: write this like a normal damage
+formula (positive = harm) — the engine negates the result internally, so a positive formula becomes
+a loss and a negative formula becomes a gain.
 
 ```
 <tpFormula:[-(a.atk * 2)]>
@@ -5838,19 +5851,23 @@ a gap close resolves
 
 **Effect:**
 `gapCloseMode` controls HOW the caster travels: `blink` (instant), `jump` (arcing hop, default),
-or `travel` (tile-by-tile, respecting collision en route). `gapClosePosition` controls WHERE the
-caster lands relative to the target: `infront` (adjacent, facing target), `behind` (adjacent, far
-side), or `same` (directly on the target's tile, default). `respectTerrain` cancels the gap close
-entirely if the caster can't legally reach the computed destination — without it, gap close
-bypasses terrain checks like all modes normally do.
+or `travel` (a flat glide along the ground, a jump without the arc). `gapClosePosition` controls WHERE the
+caster lands relative to the target: `infront` (flush against the closest edge between the caster and
+the target, so a caster already touching it hops in place), `behind` (flush against the far edge, along
+the line through the target), or `same` (directly on the target's tile, default). Both edges are the
+target's real body, a custom hitbox's rectangle included. A landing sunk in a wall, inside another body,
+or cut off from the target by a wall slides around the target to the nearest spot that fits, or hops in
+place when none does. `respectTerrain` cancels the gap close entirely if the caster can't legally reach
+the computed destination — without it, the trip crosses terrain freely like all modes normally do, and only
+the landing is checked.
 
 ```
 <gapCloseMode:travel>
 <gapClosePosition:infront>
 <respectTerrain>
 ```
-The caster walks tile-by-tile to land in front of the target, and the gap close is cancelled
-outright if that tile is unreachable.
+The caster glides along the ground to land in front of the target, and the gap close is cancelled
+outright if no walkable path reaches that spot.
 
 ---
 
@@ -5886,8 +5903,10 @@ this skill lands a hit
 **Effect:**
 pulls the target MAGNITUDE tiles toward the caster — the inverse of gap close. NOT key-gated;
 behaves like reverse knockback, so any target without enough `<knockbackResist>` to fully negate
-it gets pulled. If a skill also carries a gap-close tag, the target is pulled first, then the
-caster gap-closes to wherever the target ends up, so the two meet partway.
+it gets pulled. The pull stops flush against the caster's real body, so a big caster with a custom
+hitbox pulls all the way in to where its body actually ends. If a skill also carries a gap-close tag,
+the target is pulled first, then the caster gap-closes to wherever the target ends up, so the two
+meet partway.
 
 ```
 <pullForward:3>

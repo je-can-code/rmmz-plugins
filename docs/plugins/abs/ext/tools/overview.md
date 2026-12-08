@@ -18,7 +18,7 @@ TODO:
 
 - gloves for carrying events.
 
-This plugin requires [JABS](../../core/overview.md).
+This plugin requires [JABS](../../core/overview.md) and [J-Pixelistics](../../../pixel/core/overview.md).
 
 ## Grab and throw
 

@@ -67,8 +67,8 @@ J.ABS.EXT.TOOLS.RegExp = {
 /**
  * All types of gap close modes that are available to pick from.
  * The mode is the means of which the battler will travel the to the destination.
- * All modes bypass terrain.
- * If they should not bypass terrain, consider eventing instead.
+ * Every mode crosses terrain on the way, and only where the battler lands is checked.
+ * A gap close that must respect terrain the whole way carries <respectTerrain> instead.
  */
 J.ABS.EXT.TOOLS.GapCloseModes = {
   /**
