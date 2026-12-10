@@ -3312,7 +3312,7 @@ Successfully evading rolls a 100% chance to grant this battler a self-buff state
 
 **When:**
 any on-chance roll involving this battler (hit, crit, state application and removal, parry, glance,
-procs)
+procs), and harm from the ground it stands on (region hazards and harmful region states)
 
 **Formula context:**
 `a` = the battler being evaluated, `b` = 0, `v` = `$gameVariables._data`.
@@ -3329,7 +3329,10 @@ user's opponents is harm, and anything else it aims is help; when no action aims
 inflicted payload, a spreading state, a state applied as another expires, a state an evasion applies),
 the state decides: one carrying `<type:negative>` is harm, and any other is help. The `this*`
 variants are skill-scoped, stacking on top of the battler-wide total while that skill is in use; a
-roll made with no skill in hand reads the battler-wide totals alone.
+roll made with no skill in hand reads the battler-wide totals alone. Another battler's roll aimed at
+this one never reads its luck, but harm from the ground does: a region hazard or harmful region state
+has no fate of its own, so each lucky roll its victim carries is one more roll it has to pass, each
+curse one more chance for it to land, and it lands at most once a tick.
 
 ```
 <luckyRolls:[Math.floor(a.luk / 20)]>
@@ -3349,12 +3352,15 @@ and ailment aimed at it two more chances to land.
 Actors, Classes, Enemies, Weapons, Armors, States
 
 **When:**
-any on-chance roll where this battler is the roller
+any on-chance roll where this battler is the roller, and harm from the ground it stands on
 
 **Effect:**
 boolean bypass flags rather than reroll counts — short-circuit the entire roll contest instead
 of adding dice. `veryLucky` always succeeds; `veryCursed` always fails. Checked before reroll math
-runs; if both are present on the same battler, lucky wins the tie (avoid stacking both).
+runs; if both are present on the same battler, lucky wins the tie (avoid stacking both). Against harm
+from the ground (region hazards, harmful region states), `veryLucky` shakes off anything short of
+certain and `veryCursed` takes anything with a chance at all; harm at 100% always lands and at 0%
+never does, whatever either flag says.
 
 ```
 <veryLucky>
@@ -7717,7 +7723,9 @@ CHANCE percent chance per tick to execute SKILL_ID as a real J-ABS map action, u
 battler built from CASTER_ENEMY_ID for stats/elements. IS_FRIENDLY (`true`/`false`, lowercase)
 sets whether the dummy is hostile or friendly to the target's team. All five fields are required
 — none can be omitted. Duplicate tags for the same region stack as independent execution attempts
-(not a combined roll).
+(not a combined roll). A hostile tag is harm from the ground, resisted by the walker's fate alone:
+each curse is one more chance to land, each lucky roll one more roll to pass, and 100% always lands.
+A friendly tag is the walker's own roll.
 
 ```
 <regionSkill:[1, 12, 100, 3, false]>
@@ -7742,12 +7750,14 @@ standing on REGION_ID
 
 **Effect:**
 attempts to apply STATE_ID with CHANCE percent chance (default 100 if omitted), optionally
-playing ANIMATION_ID on success (default none if omitted). A region's state is one the battler
-standing there gives itself, so it rolls CHANCE through J-ABS's state application roll (see J-ABS's
-`<stateTypeResist>`) as both the roller and the recipient: its own State Rate and `<stateTypeResist>`
-weigh on the chance (a weakness raises it just as a resistance lowers it), it holds no LUK edge over
-itself, and its fate counts once. A region carries no skill, so only its battler-wide lucky and
-cursed rolls go in, along with its `<veryLucky>`, `<veryCursed>`, Accumulate Mode and Encore. Every
+playing ANIMATION_ID on success (default none if omitted). CHANCE meets the standing battler's own
+State Rate and `<stateTypeResist>` for the state (a weakness raises it just as a resistance lowers
+it), with no LUK edge over itself, and the battler's battler-wide fate decides the rest. A harmful
+state (`<type:negative>`) is harm from the ground: each curse is one more chance to land, each lucky
+roll one more roll to pass, `<veryLucky>` shakes it off below 100% and `<veryCursed>` takes it above
+0%, a resisted chance of 100% always lands, and it lands at most once a tick. A helpful state is one
+the battler gives itself: its luck, curse, `<veryLucky>`, `<veryCursed>`, Accumulate Mode and Encore
+all count as on its own rolls. A state carrying `<immuneToFate>` gets one plain roll either way. Every
 landing adds the state through J-ABS like any other application: the battler's immunities are
 checked on each one, and a state it already carries is reapplied by that state's own reapply
 strategy (refresh, extend or stack, see `<stackType>`). Duplicate tags for the same region (even the

@@ -10,10 +10,11 @@ import {
 } from '../../../_component/fixtures/install-regions-host-globals.js';
 
 /**
- * A region's state is one the battler standing there gives itself, so the walker is both the roller and the
- * recipient of J-ABS's shared state roll: the tag's chance meets the walker's own resistances, its fate counts once,
- * and it holds no luck over itself. The map parsing, the region lookup and the shared roll are all the real ones; only
- * the dice at the very end are recorded instead of thrown.
+ * A region's state meets the walker's own resistances, and the walker's fate decides the rest: a helpful state is one
+ * the walker gives itself, its fate counted once, while a harmful state is harm from the ground, which the walker's
+ * fate resists, every curse a chance for it to land and every lucky roll a roll it has to pass. The map parsing, the
+ * region lookup and the shared roll are all the real ones; only the dice at the very end are recorded instead of
+ * thrown.
  */
 describe('J-Regions-States roll threading (direct src import)', () =>
 {
@@ -22,6 +23,12 @@ describe('J-Regions-States roll threading (direct src import)', () =>
    * @type {Function}
    */
   let originalResolveProcCount;
+
+  /**
+   * J-Base's own dice, put back after every test for the same reason.
+   * @type {Function}
+   */
+  let originalChanceIn100;
 
   beforeAll(async () =>
   {
@@ -48,14 +55,16 @@ describe('J-Regions-States roll threading (direct src import)', () =>
   beforeEach(() =>
   {
     originalResolveProcCount = globalThis.RPGManager.resolveProcCount;
+    originalChanceIn100 = globalThis.RPGManager.chanceIn100;
   });
 
   afterEach(() =>
   {
     globalThis.RPGManager.resolveProcCount = originalResolveProcCount;
+    globalThis.RPGManager.chanceIn100 = originalChanceIn100;
   });
 
-  it('rolls each tag as a state the walker gives itself, against its own resistances and with its fate once', () =>
+  it('rolls harm as the ground\'s and help as the walker\'s own, each against the walker\'s own resistances', () =>
   {
     // Arrange: region 7 carries two tags. State 12 at 40% meets the walker's State Rate of 0.5 and a
     // <stateTypeResist:[cc, 25]> of 0.75 for it, while state 13 at 80% meets no resistance at all- so a roll that
@@ -68,7 +77,7 @@ describe('J-Regions-States roll threading (direct src import)', () =>
 
     // the walker's luck is far from nothing and its battler-wide fate differs from anything a skill would add, so a
     // roll that held luck over itself or read a skill's rolls shows in what reaches the dice. One state reads as harm
-    // and the other as help, so a curse weighed a second time as the recipient shows on either side of the roll.
+    // and the other as help, so fate weighed on the wrong side shows on either roll.
     const battler = buildFateBattlerStub({
       luk: 110,
       stateRate: stateId => (stateId === 12
@@ -95,26 +104,27 @@ describe('J-Regions-States roll threading (direct src import)', () =>
     character.regionId = () => 7;
     character.requestAnimation = () => {};
 
-    // the dice are J-Base's and covered there; a count of zero keeps either roll from applying anything.
+    // the dice are J-Base's and covered there; a count of zero and a missed roll keep either state from applying.
     const resolveProcCount = vi.fn(() => 0);
     globalThis.RPGManager.resolveProcCount = resolveProcCount;
+    const chanceIn100 = vi.fn(() => false);
+    globalThis.RPGManager.chanceIn100 = chanceIn100;
 
     // Act
     character.applyRegionStates();
 
-    // Assert: 40 x 0.5 x 0.75 rounds to 15 while 80 meets nothing, and each is the walker's one chance plus its four
-    // lucky rolls, then its two curses.
-    expect(resolveProcCount.mock.calls)
-      .toEqual([
-        [ battler, 15, 5, 2 ],
-        [ battler, 80, 5, 2 ],
-      ]);
+    // Assert: 40 x 0.5 x 0.75 rounds to 15 for the harm, rolled once against the walker's fate as its resistance: one
+    // chance plus its two curses, then its four lucky rolls as hurdles.
+    expect(chanceIn100.mock.calls)
+      .toEqual([ [ 15, 3, 4 ] ]);
 
-    // the walker's own fate overrides, Accumulate Mode and Encore count the landings, not a lookalike's.
-    const [ [ firstPositiveRoller ], [ secondPositiveRoller ] ] = resolveProcCount.mock.calls;
-    expect(firstPositiveRoller)
-      .toBe(battler);
-    expect(secondPositiveRoller)
+    // 80 meets nothing for the help, the walker's own roll: one chance plus its four lucky rolls, then its two curses.
+    expect(resolveProcCount.mock.calls)
+      .toEqual([ [ battler, 80, 5, 2 ] ]);
+
+    // the walker's own fate overrides, Accumulate Mode and Encore count the help's landings, not a lookalike's.
+    const [ [ positiveRoller ] ] = resolveProcCount.mock.calls;
+    expect(positiveRoller)
       .toBe(battler);
   });
 });

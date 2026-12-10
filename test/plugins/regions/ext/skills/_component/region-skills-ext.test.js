@@ -1,6 +1,7 @@
 //region plugins/regions/ext/skills/_component/region-skills-ext.test.js
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { buildFateBattlerStub } from '../../../../_base/core/_component/fixtures/install-jabs-fate.js';
 import {
   installRegionsSkillsStackHostGlobals,
   setPluginContextToJBase,
@@ -111,14 +112,7 @@ describe('J-Regions-Skills Game_Map / Game_Character (direct src import)', () =>
         },
         getBattler()
         {
-          return {
-            getPositiveRollsForSkill: () => 0,
-            getNegativeRollsForSkill: () => 0,
-            isVeryLucky: () => false,
-            isVeryCursed: () => false,
-            isAccumulating: () => false,
-            getEncoreRepeats: () => 0,
-          };
+          return buildFateBattlerStub();
         },
       };
 
@@ -170,14 +164,7 @@ describe('J-Regions-Skills Game_Map / Game_Character (direct src import)', () =>
         },
         getBattler()
         {
-          return {
-            getPositiveRollsForSkill: () => 0,
-            getNegativeRollsForSkill: () => 0,
-            isVeryLucky: () => false,
-            isVeryCursed: () => false,
-            isAccumulating: () => false,
-            getEncoreRepeats: () => 0,
-          };
+          return buildFateBattlerStub();
         },
       };
 

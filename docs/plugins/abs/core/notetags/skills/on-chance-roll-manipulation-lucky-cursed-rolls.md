@@ -19,6 +19,8 @@ Formula context: `a` = the battler being evaluated, `b` = 0, `v` = `$gameVariabl
 
 Battler-wide good fate, summed from all note sources. Each lucky roll is one more chance on this battler's own rolls:
 landing a hit, applying a state, scoring a crit, proccing a bonus-hit or retaliate check, parrying or glancing a hit.
+Another battler's roll aimed at it never reads its luck, but harm from the ground does: see
+[On the Ground](#on-the-ground).
 
 ### This Lucky Rolls
 
@@ -49,6 +51,28 @@ have to pass more hurdles, and anyone it swings at gets more chances to parry or
 
 Boolean bypass flags rather than reroll counts.
 These short-circuit the roll contest entirely instead of adding more dice to it.
+
+### On the Ground
+
+A region's hazard (`<regionSkill>` with IS_FRIENDLY `false`) and a harmful state a region applies (`<regionAddState>`
+with a state carrying `<type:negative>`) are harm from the ground. The ground has no fate of its own, so the fate of
+the battler standing on it is all that weighs, as its own resistance to the harm:
+
+- every cursed roll it carries is one more chance for the harm to land, so it has to survive each of them;
+- every lucky roll it carries is one more roll the harm has to pass as well;
+- `<veryLucky>` shakes off any harm short of certain, and `<veryCursed>` leaves it nothing to shake it off with; lucky
+  wins when it carries both;
+- the harm lands at most once a tick, since Accumulate Mode and Encore repeat a battler's own landings, never harm
+  aimed at it.
+
+Fate only weighs where there is something left to resist. Harm at 100% always lands and harm at 0% never does, with no
+roll and no flag either way. For a region's state that is the chance after the battler's own State Rate and
+`<stateTypeResist>`, so a weakness can make a state certain and a full resistance can make it nothing. A state
+carrying `<immuneToFate>` sets all of this aside for one plain roll.
+
+Help from the ground, a friendly region skill or a helpful region state, is a boon the battler reaches for, so it is the
+battler's own roll: its luck adds chances, its curse adds hurdles, and its `<veryLucky>`, `<veryCursed>`, Accumulate
+Mode and Encore all apply.
 
 ## NOTE ABOUT STACKING BOTH FLAGS
 
@@ -83,10 +107,12 @@ Where FORMULA resolves to the number of curses to lay on the battler.
 `<thisCursedRolls:[FORMULA]>`
 
 `<veryLucky>`
-This battler's on-chance rolls always succeed when it is the roller.
+This battler's on-chance rolls always succeed when it is the roller, and harm from the ground short of certain never
+lands on it.
 
 `<veryCursed>`
-This battler's on-chance rolls always fail when it is the roller.
+This battler's on-chance rolls always fail when it is the roller, and harm from the ground with any chance at all
+always lands on it.
 
 ## TAG EXAMPLES
 
@@ -104,7 +130,7 @@ One more hurdle on this skill's own rolls, and one more chance to parry or glanc
 total.
 
 `<veryLucky>`
-This battler's on-chance rolls always succeed when it is the roller.
+This battler's on-chance rolls always succeed when it is the roller, and a 99% poison tile never poisons it.
 
 `<veryCursed>`
-This battler's on-chance rolls always fail when it is the roller.
+This battler's on-chance rolls always fail when it is the roller, and a 1% poison tile always poisons it.

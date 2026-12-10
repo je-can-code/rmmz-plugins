@@ -747,5 +747,222 @@ describe('JABS_Fate (direct src import)', () =>
       diceSpy.mockRestore();
     });
   });
+
+  describe('ground rolls', () =>
+  {
+    /**
+     * A battler standing on the ground with 2 battler-wide lucky rolls and 3 curses, and skill-scoped totals that differ
+     * from both, so a ground roll that read the skill-scoped pair shows in what reaches the dice.
+     * @param {object} [overrides] Members to replace on the stand-in.
+     * @returns {object}
+     */
+    function buildWalker(overrides = {})
+    {
+      return buildFateBattlerStub({
+        getPositiveRolls: () => 2,
+        getNegativeRolls: () => 3,
+        getPositiveRollsForSkill: () => 7,
+        getNegativeRollsForSkill: () => 9,
+        ...overrides,
+      });
+    }
+
+    /**
+     * A battler standing on a region who resists every state by half through State Rate and by a quarter through its
+     * type, so a 40% chance becomes 40 x 0.5 x 0.75 = 15 with no luck held over itself. It carries 2 lucky rolls and 3
+     * curses, and reads every state the way it is told to.
+     * @param {boolean} isNegativeType Whether it reads the state as harm.
+     * @param {boolean} isImmuneToFate Whether it reads the state as immune to fate.
+     * @param {object} [overrides] Members to replace on the stand-in.
+     * @returns {object}
+     */
+    function buildResistantWalker(isNegativeType, isImmuneToFate, overrides = {})
+    {
+      return buildResistantRecipient({
+        getPositiveRolls: () => 2,
+        getNegativeRolls: () => 3,
+        state: () => ({ isNegativeType: () => isNegativeType, isImmuneToFate: () => isImmuneToFate }),
+        ...overrides,
+      });
+    }
+
+    describe('groundHarmRolls', () =>
+    {
+      it('turns every curse into a chance for the harm to land and every lucky roll into a roll it has to pass', () =>
+      {
+        // Arrange
+        const walker = buildWalker();
+
+        // Act
+        const rolls = JABS_Fate.groundHarmRolls(walker);
+
+        // Assert- 1 + 3 curses, then 2 lucky rolls, from the battler-wide totals alone.
+        expect(rolls).toEqual([ 4, 2 ]);
+      });
+    });
+
+    describe('resolveGroundHarmProcCount', () =>
+    {
+      it('lands nothing at a chance of nothing, however cursed the battler', () =>
+      {
+        // Arrange- an absolute curse lands anything with a chance at all.
+        const walker = buildWalker({ isVeryCursed: () => true });
+
+        // Act
+        const procCount = JABS_Fate.resolveGroundHarmProcCount(walker, 0);
+
+        // Assert
+        expect(procCount).toBe(0);
+      });
+
+      it('lands a certainty with no roll, however lucky the battler', () =>
+      {
+        // Arrange- an absolute blessing shakes off anything short of certain.
+        const chanceSpy = vi.spyOn(globalThis.RPGManager, 'chanceIn100');
+        const walker = buildWalker({ isVeryLucky: () => true });
+
+        // Act
+        const procCount = JABS_Fate.resolveGroundHarmProcCount(walker, 100);
+
+        // Assert
+        expect(procCount).toBe(1);
+        expect(chanceSpy).not.toHaveBeenCalled();
+        chanceSpy.mockRestore();
+      });
+
+      it('lets a very lucky battler shake off anything short of certain, even while very cursed', () =>
+      {
+        // Arrange- 99 is one short of certain, and luck wins over a curse carried beside it.
+        const walker = buildWalker({
+          isVeryLucky: () => true,
+          isVeryCursed: () => true,
+        });
+
+        // Act
+        const procCount = JABS_Fate.resolveGroundHarmProcCount(walker, 99);
+
+        // Assert
+        expect(procCount).toBe(0);
+      });
+
+      it('lands anything with a chance at all on a very cursed battler', () =>
+      {
+        // Arrange- 1 is the smallest chance there is.
+        const chanceSpy = vi.spyOn(globalThis.RPGManager, 'chanceIn100');
+        const walker = buildWalker({ isVeryCursed: () => true });
+
+        // Act
+        const procCount = JABS_Fate.resolveGroundHarmProcCount(walker, 1);
+
+        // Assert
+        expect(procCount).toBe(1);
+        expect(chanceSpy).not.toHaveBeenCalled();
+        chanceSpy.mockRestore();
+      });
+
+      it('rolls once with the battler\'s fate as its resistance, landing once when the roll lands', () =>
+      {
+        // Arrange- Accumulate Mode and Encore would each have counted more than one landing.
+        const chanceSpy = vi.spyOn(globalThis.RPGManager, 'chanceIn100')
+          .mockReturnValue(true);
+        const walker = buildWalker({
+          isAccumulating: () => true,
+          getEncoreRepeats: () => 2,
+        });
+
+        // Act
+        const procCount = JABS_Fate.resolveGroundHarmProcCount(walker, 40);
+
+        // Assert- 1 + 3 curses as chances, then 2 lucky rolls as hurdles.
+        expect(chanceSpy).toHaveBeenCalledWith(40, 4, 2);
+        expect(procCount).toBe(1);
+        chanceSpy.mockRestore();
+      });
+
+      it('lands nothing when the roll misses', () =>
+      {
+        // Arrange
+        const chanceSpy = vi.spyOn(globalThis.RPGManager, 'chanceIn100')
+          .mockReturnValue(false);
+        const walker = buildWalker();
+
+        // Act
+        const procCount = JABS_Fate.resolveGroundHarmProcCount(walker, 40);
+
+        // Assert
+        expect(chanceSpy).toHaveBeenCalledTimes(1);
+        expect(procCount).toBe(0);
+        chanceSpy.mockRestore();
+      });
+    });
+
+    describe('resolveGroundStateProcCount', () =>
+    {
+      it('rolls a helpful state as one the battler gives itself, its fate counted once', () =>
+      {
+        // Arrange
+        const procSpy = vi.spyOn(globalThis.RPGManager, 'resolveProcCount')
+          .mockReturnValue(2);
+        const walker = buildResistantWalker(false, false);
+
+        // Act
+        const procCount = JABS_Fate.resolveGroundStateProcCount(walker, CC_STATE_ID, 40);
+
+        // Assert- 15 after its resistances; 1 + 2 lucky rolls as chances, then its 3 curses; it counts the landings.
+        expect(procSpy).toHaveBeenCalledWith(walker, 15, 3, 3);
+        expect(procCount).toBe(2);
+        procSpy.mockRestore();
+      });
+
+      it('rolls a harmful state immune to fate on one plain roll, whatever fate the battler carries', () =>
+      {
+        // Arrange- the battler's <veryCursed> would land any harm from the ground with a chance at all, were fate to
+        // weigh; the die lands one past the 15 its resistances leave.
+        const chanceSpy = vi.spyOn(globalThis.RPGManager, 'chanceIn100');
+        const diceSpy = stubDice([ 16 ]);
+        const walker = buildResistantWalker(true, true, { isVeryCursed: () => true });
+
+        // Act
+        const procCount = JABS_Fate.resolveGroundStateProcCount(walker, NEGATIVE_STATE_ID, 40);
+
+        // Assert- one plain roll at 15, with no chances or hurdles, which the 16 misses.
+        expect(chanceSpy).toHaveBeenCalledWith(15);
+        expect(procCount).toBe(0);
+        chanceSpy.mockRestore();
+        diceSpy.mockRestore();
+      });
+
+      it('rolls any other harmful state as harm from the ground, against the battler\'s resisted chance', () =>
+      {
+        // Arrange
+        const chanceSpy = vi.spyOn(globalThis.RPGManager, 'chanceIn100')
+          .mockReturnValue(true);
+        const walker = buildResistantWalker(true, false);
+
+        // Act
+        const procCount = JABS_Fate.resolveGroundStateProcCount(walker, NEGATIVE_STATE_ID, 40);
+
+        // Assert- 15 with no luck held over itself; 1 + 3 curses as chances, then 2 lucky rolls as hurdles.
+        expect(chanceSpy).toHaveBeenCalledWith(15, 4, 2);
+        expect(procCount).toBe(1);
+        chanceSpy.mockRestore();
+      });
+
+      it('lands no harmful state the battler resists to nothing, however cursed', () =>
+      {
+        // Arrange- a State Rate of nothing leaves a 0% chance, which even an absolute curse cannot land.
+        const walker = buildResistantWalker(true, false, {
+          stateRate: () => 0,
+          isVeryCursed: () => true,
+        });
+
+        // Act
+        const procCount = JABS_Fate.resolveGroundStateProcCount(walker, NEGATIVE_STATE_ID, 40);
+
+        // Assert
+        expect(procCount).toBe(0);
+      });
+    });
+  });
 });
 //endregion plugins/abs/core/managers/jabs-fate.test.js

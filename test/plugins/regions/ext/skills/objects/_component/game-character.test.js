@@ -1,6 +1,7 @@
 //region plugins/regions/ext/skills/objects/_component/game-character.test.js
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { buildFateBattlerStub } from '../../../../../_base/core/_component/fixtures/install-jabs-fate.js';
 import {
   installRegionsSkillsStackHostGlobals,
   setPluginContextToJBase,
@@ -31,14 +32,11 @@ describe('J-Regions-Skills Game_Character', () =>
   let procCount;
 
   /**
-   * Builds the battler standing on the region - both the roller and the recipient of the roll.
+   * Builds the battler standing on the region - the recipient of every roll, and the roller of a friendly one.
    * @returns {object} The JABS battler stand-in.
    */
   const buildJabsBattler = () => ({
-    getBattler: () => ({
-      getPositiveRollsForSkill: () => 0,
-      getNegativeRollsForSkill: () => 0,
-    }),
+    getBattler: () => buildFateBattlerStub(),
     getTeam: () => 1,
     getX: () => 4,
     getY: () => 5,
@@ -438,6 +436,59 @@ describe('J-Regions-Skills Game_Character', () =>
     });
   });
   //endregion the cast itself
+
+  //region whose roll it is
+  describe('resolveRegionSkillProcCount()', () =>
+  {
+    it('rolls a hostile region as harm from the ground, resisted by the walker alone', () =>
+    {
+      // Arrange: the walker's own roll is what a friendly region would have asked for instead.
+      const walker = buildFateBattlerStub();
+      const resolveProcCount = vi.fn(() => 4);
+      globalThis.RPGManager.resolveProcCount = resolveProcCount;
+      const groundRoll = vi.spyOn(globalThis.JABS_Fate, 'resolveGroundHarmProcCount')
+        .mockReturnValue(1);
+      const character = buildCharacter();
+      const regionSkillData = { skillId: 2, chance: 60, casterId: 7, isFriendly: false };
+
+      // Act
+      const count = character.resolveRegionSkillProcCount(regionSkillData, walker);
+
+      // Assert
+      expect(groundRoll)
+        .toHaveBeenCalledWith(walker, 60);
+      expect(resolveProcCount)
+        .not.toHaveBeenCalled();
+      expect(count)
+        .toBe(1);
+
+      groundRoll.mockRestore();
+    });
+
+    it('rolls a friendly region as the walker\'s own roll, its fate counted once', () =>
+    {
+      // Arrange: the walker's battler-wide curse differs from its skill-scoped one, so a roll that read both shows.
+      const walker = buildFateBattlerStub({
+        getPositiveRollsForSkill: () => 2,
+        getNegativeRollsForSkill: () => 1,
+        getNegativeRolls: () => 3,
+      });
+      const resolveProcCount = vi.fn(() => 4);
+      globalThis.RPGManager.resolveProcCount = resolveProcCount;
+      const character = buildCharacter();
+      const regionSkillData = { skillId: 2, chance: 60, casterId: 7, isFriendly: true };
+
+      // Act
+      const count = character.resolveRegionSkillProcCount(regionSkillData, walker);
+
+      // Assert
+      expect(resolveProcCount)
+        .toHaveBeenCalledWith(walker, 60, 3, 1);
+      expect(count)
+        .toBe(4);
+    });
+  });
+  //endregion whose roll it is
 
   //region reading the map
   describe('getRegionSkillsByCurrentRegionId()', () =>
