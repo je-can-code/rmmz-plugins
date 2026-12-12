@@ -31,6 +31,7 @@ describe('J-ABS Game_Event (unit, all downstream dependencies mocked)', () =>
           EnemyId: /enemyId:(\d+)/i,
           EnemyIds: /enemyIds:(\[.+])/i,
           TeamId: /teamId:(\d+)/i,
+          IgnoreTeams: /ignoreTeams:(\[.+])/i,
           Sight: /sight:(\d+)/i,
           AlertedSightBoost: /alertedSightBoost:(\d+)/i,
           Pursuit: /pursuit:(\d+)/i,
@@ -188,6 +189,7 @@ describe('J-ABS Game_Event (unit, all downstream dependencies mocked)', () =>
   {
     return {
       teamId: () => 9,
+      ignoredTeamIds: () => [ 7 ],
       ai: () => 'default-ai',
       jabsBattlerRole: 'default-role',
       sightRange: () => 5,
@@ -805,20 +807,24 @@ describe('J-ABS Game_Event (unit, all downstream dependencies mocked)', () =>
       const built = event.getBattlerCoreData();
       expect(built.battlerId).toEqual(5);
       expect(built.teamId).toEqual(9);
+      expect(built.ignoredTeamIds).toEqual([ 7 ]);
       expect(built.battlerAi).toEqual('default-ai');
       expect(built.sightRange).toEqual(5);
     });
 
     it('applies event-page overrides on top of database defaults', () =>
     {
+      globalThis.JsonMapper.parseObject.mockReturnValue([ 5, 6 ]);
       const event = buildEvent({
-        getValidCommentCommands: () => buildCommentCommands([ 'enemyId:5', 'teamId:3', 'sight:20' ]),
+        getValidCommentCommands: () => buildCommentCommands([ 'enemyId:5', 'teamId:3', 'ignoreTeams:[5, 6]', 'sight:20' ]),
       });
 
       event.parseEnemyComments();
 
       const built = event.getBattlerCoreData();
       expect(built.teamId).toEqual(3);
+      expect(built.ignoredTeamIds).toEqual([ 5, 6 ]);
+      expect(globalThis.JsonMapper.parseObject).toHaveBeenLastCalledWith('[5, 6]');
       expect(built.sightRange).toEqual(20);
     });
 
@@ -864,6 +870,37 @@ describe('J-ABS Game_Event (unit, all downstream dependencies mocked)', () =>
     });
   });
   //endregion parseEnemyComments / canParseEnemyComments
+
+  describe('getIgnoredTeamIdsOverrides()', () =>
+  {
+    it('returns null when no comment names ignored teams', () =>
+    {
+      // Arrange - a sibling team tag that must not be mistaken for the list.
+      const event = buildEvent({ getValidCommentCommands: () => buildCommentCommands([ 'teamId:3' ]) });
+
+      // Act
+      const result = event.getIgnoredTeamIdsOverrides();
+
+      // Assert
+      expect(result).toBeNull();
+    });
+
+    it('parses the team ids from a matching comment', () =>
+    {
+      // Arrange - an unrelated comment rides along, and must not disturb the list.
+      globalThis.JsonMapper.parseObject.mockReturnValue([ 3, 4 ]);
+      const event = buildEvent({
+        getValidCommentCommands: () => buildCommentCommands([ 'teamId:3', 'ignoreTeams:[3, 4]' ]),
+      });
+
+      // Act
+      const result = event.getIgnoredTeamIdsOverrides();
+
+      // Assert
+      expect(result).toEqual([ 3, 4 ]);
+      expect(globalThis.JsonMapper.parseObject).toHaveBeenLastCalledWith('[3, 4]');
+    });
+  });
 
   //region numeric overrides
   describe.each([

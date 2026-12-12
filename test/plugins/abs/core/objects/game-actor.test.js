@@ -34,6 +34,7 @@ describe('J-ABS Game_Actor (unit, all downstream dependencies mocked)', () =>
           NoAutoAssign: /noAutoAssign/i,
           UpgradeOnlySkill: /upgradeOnlySkill/i,
           BlacklistAutoAssignSkillType: /noAutoAssignType/i,
+          IgnoreTeams: /ignoreTeams/i,
         },
       },
     };
@@ -42,6 +43,7 @@ describe('J-ABS Game_Actor (unit, all downstream dependencies mocked)', () =>
       getNumberFromNoteByRegex: vi.fn(() => null),
       checkForBooleanFromNoteByRegex: vi.fn(() => false),
       getNumbersFromNoteByRegex: vi.fn(() => []),
+      getArrayFromNotesByRegex: vi.fn(() => null),
     };
 
     globalThis.JABS_Button = { Mainhand: 'mainhand', Offhand: 'offhand' };
@@ -1051,6 +1053,35 @@ describe('J-ABS Game_Actor (unit, all downstream dependencies mocked)', () =>
     it('teamId() delegates to JABS_Battler.allyTeamId()', () =>
     {
       expect(buildActor().teamId()).toEqual(0);
+    });
+
+    it('ignoredTeamIds() takes the class\'s ignored teams when the class names any', () =>
+    {
+      // Arrange - the actor names other teams, which the class has to win over.
+      const classData = { id: 7 };
+      globalThis.RPGManager.getArrayFromNotesByRegex.mockReturnValue([ 3 ]);
+      const actor = buildActor({ currentClass: () => classData, actor: () => ({ jabsIgnoredTeamIds: [ 9 ] }) });
+
+      // Act
+      const result = actor.ignoredTeamIds();
+
+      // Assert
+      expect(result).toEqual([ 3 ]);
+      expect(globalThis.RPGManager.getArrayFromNotesByRegex)
+        .toHaveBeenCalledWith(classData, globalThis.J.ABS.RegExp.IgnoreTeams, true);
+    });
+
+    it('ignoredTeamIds() falls back to the actor\'s own notes when the class names none', () =>
+    {
+      // Arrange
+      globalThis.RPGManager.getArrayFromNotesByRegex.mockReturnValue(null);
+      const actor = buildActor({ actor: () => ({ jabsIgnoredTeamIds: [ 4 ] }) });
+
+      // Act
+      const result = actor.ignoredTeamIds();
+
+      // Assert
+      expect(result).toEqual([ 4 ]);
     });
   });
 

@@ -73,10 +73,32 @@ JABS_Battler.prototype.shouldAllyEngage = function(target, distance)
   if (this.isAlerted()) return true;
 
   // the leader is already trading blows with something that fights back.
-  if (this.isLeaderFighting()) return true;
+  if (this.isLeaderFightWorthJoining()) return true;
 
   // otherwise it comes down to whether the party's stance goes in first.
   return $gameParty.getPartyStanceType().engagesFirst;
+};
+
+/**
+ * Determines whether the leader is in a fight this ally would join of its own accord.
+ *
+ * A leader swatting at something this ally ignores is not a fight to this ally, so it does not pull it
+ * into combat with whatever else is in sight. An order to charge is different: that is the player asking
+ * for help with what the leader is fighting, so {@link #findChargeTarget} consults the leader's fight
+ * directly and goes after it regardless.
+ * @returns {boolean} True if the leader is fighting something this ally is not ignoring, false otherwise.
+ */
+JABS_Battler.prototype.isLeaderFightWorthJoining = function()
+{
+  // a leader who is not fighting has no fight to join.
+  if (this.isLeaderFighting() === false) return false;
+
+  // what the leader last struck, which a fighting leader always has; player1 is the leader in JABS.
+  const leaderTarget = $jabsEngine.getPlayer1()
+    .lastHit();
+
+  // a fight with something this ally ignores is not this ally's fight.
+  return this.isIgnoring(leaderTarget) === false;
 };
 
 /**

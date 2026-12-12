@@ -1015,6 +1015,25 @@ J.ABS.RegExp = {
    */
   EnemyWeightOverride: /<enemy-weight-override:[ ]?(\[\d+,[ ]?\d+])>/i,
   TeamId: /<teamId:[ ]?(\d+)>/i,
+
+  /**
+   * The teams this battler pays no mind to when choosing what to fight. A battler on one of them is left
+   * alone until it strikes this battler or the leader; hits still land both ways, so only the choosing
+   * changes. Read from an actor's class or own notes, or an enemy's notes and event page comments.
+   *
+   * <pre>
+   * Structure:
+   *  <ignoreTeams:[TEAMS]>
+   *
+   * Example:
+   *  <ignoreTeams:[3]>
+   *
+   * Translation:
+   *  Nothing on team 3 is picked as a target, until that very battler has struck this one or the leader.
+   * </pre>
+   * @type {RegExp}
+   */
+  IgnoreTeams: /<ignoreTeams:[ ]?(\[\d+(?:,[ ]?\d+)*])>/i,
   Sight: /<sight:[ ]?((0|([1-9][0-9]*))(\.[0-9]+)?)>/i,
   Pursuit: /<pursuit:[ ]?((0|([1-9][0-9]*))(\.[0-9]+)?)>/i,
   GuardRange: /<guardRange:[ ]?((0|([1-9][0-9]*))(\.[0-9]+)?)>/i,

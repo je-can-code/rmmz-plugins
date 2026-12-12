@@ -25,6 +25,13 @@ class JABS_BattlerCoreDataBuilder
   #teamId = JABS_Battler.enemyTeamId();
 
   /**
+   * The team ids this battler ignores when choosing a target.
+   * @type {number[]}
+   * @private
+   */
+  #ignoredTeamIds = [];
+
+  /**
    * The AI of this battler.
    * @type {JABS_AI}
    * @private
@@ -152,6 +159,7 @@ class JABS_BattlerCoreDataBuilder
       // configure core battler data.
       battlerId: this.#battlerId,
       teamId: this.#teamId,
+      ignoredTeamIds: this.#ignoredTeamIds,
       battlerAI: this.#battlerAi,
       battlerRole: this.#battlerRole,
 
@@ -191,6 +199,7 @@ class JABS_BattlerCoreDataBuilder
   {
     this.#battlerId = battler.battlerId();
     this.#teamId = battler.teamId();
+    this.#ignoredTeamIds = battler.ignoredTeamIds();
     this.#battlerAi = battler.ai();
 
     this.#sightRange = battler.sightRange();
@@ -267,6 +276,17 @@ class JABS_BattlerCoreDataBuilder
   setTeamId(teamId)
   {
     this.#teamId = teamId;
+    return this;
+  }
+
+  /**
+   * Sets the team ids this battler ignores when choosing a target.
+   * @param {number[]} ignoredTeamIds The ids of the teams this battler leaves alone until struck.
+   * @returns {this} This builder for fluent-building.
+   */
+  setIgnoredTeamIds(ignoredTeamIds)
+  {
+    this.#ignoredTeamIds = ignoredTeamIds;
     return this;
   }
 

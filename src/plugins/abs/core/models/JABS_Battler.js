@@ -246,6 +246,16 @@ class JABS_Battler
   }
 
   /**
+   * Gets the ignored team ids.
+   * @returns {number[]} The ignoredTeamIds.
+   */
+  ignoredTeamIds()
+  {
+    // hand back the ignored team ids.
+    return this._ignoredTeamIds;
+  }
+
+  /**
    * Gets the inanimate.
    * @returns {boolean} The inanimate.
    */
@@ -433,6 +443,16 @@ class JABS_Battler
   {
     // assign the last hit countdown.
     this._lastHitCountdown = newLastHitCountdown;
+  }
+
+  /**
+   * Gets the struck uuids.
+   * @returns {Set<string>} The struckUuids.
+   */
+  struckUuids()
+  {
+    // hand back the struck uuids.
+    return this._struckUuids;
   }
 
   /**
@@ -869,6 +889,13 @@ class JABS_Battler
     this._team = battlerCoreData.team();
 
     /**
+     * The teams this battler leaves alone when choosing a target, until one of their number strikes it
+     * or the leader. See {@link #isIgnoring}.
+     * @type {number[]}
+     */
+    this._ignoredTeamIds = battlerCoreData.ignoredTeamIds();
+
+    /**
      * The distance this battler requires before it will engage with a non-allied target.
      * @type {number}
      */
@@ -1218,6 +1245,14 @@ class JABS_Battler
      * @type {JABS_Battler}
      */
     this._lastHit = null;
+
+    /**
+     * The uuids of every battler this battler has landed a hit on, for as long as it lives.<br/>
+     * The last hit only ever holds the latest; this holds them all and forgets nothing, which is how a
+     * battler that ignores this one's team learns it has been provoked. See {@link #isIgnoring}.
+     * @type {Set<string>}
+     */
+    this._struckUuids = new Set();
 
     /**
      * The targeted `JABS_Battler` that this battler is aiming to support.
@@ -1954,6 +1989,30 @@ class JABS_Battler
   };
 
   /**
+   * Determines whether this battler is ignoring another when choosing a target.
+   *
+   * A battler on a team this one was told to ignore is left alone, however opposed the teams may be,
+   * until that very battler strikes this one or the leader. A strike is never forgotten, so a battler
+   * that has provoked this one stays a fair target for the rest of its life. Ignoring decides only what
+   * gets chosen: hits still land both ways.
+   * @param {JABS_Battler} battler The battler that may be ignored.
+   * @returns {boolean} True if this battler is ignoring that one, false otherwise.
+   */
+  isIgnoring(battler)
+  {
+    // only a team this battler was told to ignore is ignored at all.
+    const ignoredTeamIds = this.ignoredTeamIds();
+    if (ignoredTeamIds.includes(battler.getTeam()) === false) return false;
+
+    // a battler that struck this one has earned its attention.
+    if (battler.hasStruck(this)) return false;
+
+    // so has one that struck the leader; player1 is the leader in JABS.
+    const leader = $jabsEngine.getPlayer1();
+    return battler.hasStruck(leader) === false;
+  };
+
+  /**
    * Gets this battler's team id.
    * @returns {number}
    */
@@ -2411,6 +2470,28 @@ class JABS_Battler
     // for the player, so storing null there is what removes it.
     this.setBattlerLastHit(null);
     this.setLastBattlerHitCountdown(0);
+  };
+
+  /**
+   * Remembers that this battler has landed a hit on another, for the rest of this battler's life.
+   * @param {JABS_Battler} battler The battler that was struck.
+   */
+  recordStruckBattler(battler)
+  {
+    // the record is keyed by uuid, which outlives any one engagement.
+    this.struckUuids()
+      .add(battler.getUuid());
+  };
+
+  /**
+   * Determines whether this battler has ever landed a hit on another.
+   * @param {JABS_Battler} battler The battler that may have been struck.
+   * @returns {boolean} True if this battler has struck that one, false otherwise.
+   */
+  hasStruck(battler)
+  {
+    return this.struckUuids()
+      .has(battler.getUuid());
   };
 
   /**

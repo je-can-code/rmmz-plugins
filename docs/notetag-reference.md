@@ -2321,6 +2321,28 @@ This battler is assigned to team 2 (inanimate by default convention).
 
 ---
 
+### `<ignoreTeams:[TEAMS]>`
+
+**Applies to:**
+Actors, Classes, Enemy events, Enemies (database default)
+
+**When:**
+always
+
+**Effect:**
+this battler's AI leaves anything on the listed teams alone when choosing a target or a threat, until
+that very battler strikes it or the party leader; a strike is remembered for the rest of the striker's
+life. Hits still land both ways, and ignored battlers still count wherever foes are only tallied, such
+as a "foes nearby" passive. On an actor, a tag on the class wins over the actor's own. An ally ordered
+to charge still goes after whatever the leader is fighting.
+
+```
+<ignoreTeams:[3]>
+```
+This battler never picks a fight with anything on team 3, unless that very battler hits it or the leader.
+
+---
+
 ### `<jabsConfig:noIdle|canIdle|noHpBar|showHpBar|hideStates|showStates|noName|showName|invincible|notInvincible|inanimate|notInanimate>`
 
 **Applies to:**

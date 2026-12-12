@@ -221,6 +221,16 @@ Game_Enemy.prototype.teamId = function()
 };
 
 /**
+ * Gets the team ids this enemy ignores when choosing a target, from their notes.
+ * This will be overwritten by values provided from an event.
+ * @returns {number[]}
+ */
+Game_Enemy.prototype.ignoredTeamIds = function()
+{
+  return this.databaseData().jabsIgnoredTeamIds;
+};
+
+/**
  * Gets the enemy's ai from their notes.
  * This will be overwritten by values provided from an event.
  * @returns {JABS_EnemyAI}

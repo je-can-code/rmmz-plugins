@@ -327,7 +327,10 @@ class JABS_AiManager
   static getClosestOpposingBattler(selectedBattler)
   {
     // grab all opposing battlers within the selected battlers sight.
-    const battlers = this.getOpposingBattlersWithinRange(selectedBattler, selectedBattler.getSightRadius());
+    const battlersInSight = this.getOpposingBattlersWithinRange(selectedBattler, selectedBattler.getSightRadius());
+
+    // anything the selected battler is ignoring is not a foe worth choosing.
+    const battlers = this.#filterBattlersByAttention(battlersInSight, selectedBattler);
 
     // if we have no visible opposing battlers, then there is no closest.
     if (!battlers.length) return null;
@@ -446,6 +449,20 @@ class JABS_AiManager
 
     // return the battlers filtered by team opposition of the selected battler.
     return battlers.filter(filtering);
+  }
+
+  /**
+   * Filters out the battlers the selected battler is ignoring.<br/>
+   * This is applied where a target or a threat is chosen, rather than to every search for opponents, so
+   * an ignored battler still counts wherever opponents are merely tallied, such as a passive that reads
+   * how many foes stand nearby. See {@link JABS_Battler#isIgnoring}.
+   * @param {JABS_Battler[]} battlers The opposing battlers to be filtered.
+   * @param {JABS_Battler} selectedBattler The battler choosing among them.
+   * @returns {JABS_Battler[]} The filtered list of only battlers the selected battler is not ignoring.
+   */
+  static #filterBattlersByAttention(battlers, selectedBattler)
+  {
+    return battlers.filter(battler => selectedBattler.isIgnoring(battler) === false);
   }
 
   /**
@@ -2498,7 +2515,10 @@ class JABS_AiManager
   static findDefensiveThreatBattler(selfBattler)
   {
     const radius = J.ABS.Metadata.AiDefensiveThreatRadiusTiles;
-    const candidates = JABS_AiManager.getOpposingBattlersWithinRange(selfBattler, radius);
+    const opponents = JABS_AiManager.getOpposingBattlersWithinRange(selfBattler, radius);
+
+    // a battler the defender is ignoring is no threat until it strikes.
+    const candidates = JABS_AiManager.#filterBattlersByAttention(opponents, selfBattler);
 
     if (!candidates.length)
     {

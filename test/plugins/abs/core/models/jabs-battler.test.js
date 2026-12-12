@@ -1,5 +1,5 @@
 //region plugins/abs/core/models/jabs-battler.test.js
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * JABS_Battler.js is the per-battler map-combat model every JABS_Engine interaction operates on.
@@ -138,6 +138,7 @@ describe('JABS_Battler (unit, all downstream dependencies mocked)', () =>
           const built = {
             battlerId: () => battlerId,
             team: () => 0,
+            ignoredTeamIds: () => [],
             sightRange: () => 4,
             alertedSightBoost: () => 2,
             pursuitRange: () => 6,
@@ -275,6 +276,7 @@ describe('JABS_Battler (unit, all downstream dependencies mocked)', () =>
     return Object.assign({
       battlerId: () => 1,
       team: () => 0,
+      ignoredTeamIds: () => [],
       sightRange: () => 4,
       alertedSightBoost: () => 2,
       pursuitRange: () => 6,
@@ -335,6 +337,7 @@ describe('JABS_Battler (unit, all downstream dependencies mocked)', () =>
       const coreData = buildCoreData({
         battlerId: () => 42,
         team: () => 1,
+        ignoredTeamIds: () => [ 3, 4 ],
         sightRange: () => 5,
         alertedSightBoost: () => 3,
         pursuitRange: () => 7,
@@ -352,6 +355,7 @@ describe('JABS_Battler (unit, all downstream dependencies mocked)', () =>
 
       expect(jabsBattler.getBattlerId()).toBe(42);
       expect(jabsBattler.getTeam()).toBe(1);
+      expect(jabsBattler.ignoredTeamIds()).toEqual([ 3, 4 ]);
       expect(jabsBattler.getSightRadius()).toBe(5);
       expect(jabsBattler.getPursuitRadius()).toBe(7);
       expect(jabsBattler.getAlertDuration()).toBe(120);
@@ -360,6 +364,108 @@ describe('JABS_Battler (unit, all downstream dependencies mocked)', () =>
       expect(jabsBattler.showBattlerName()).toBe(false);
       expect(jabsBattler.isInvincible()).toBe(true);
       expect(jabsBattler.isInanimate()).toBe(true);
+    });
+  });
+
+  describe('recordStruckBattler() / hasStruck()', () =>
+  {
+    it('remembers every battler it has struck, not only the latest', () =>
+    {
+      // Arrange - a third battler that was never struck has to stay unremembered.
+      const attacker = buildBattler();
+      const first = buildBattler({ battler: buildGameBattler({ getUuid: () => 'first' }) });
+      const second = buildBattler({ battler: buildGameBattler({ getUuid: () => 'second' }) });
+      const bystander = buildBattler({ battler: buildGameBattler({ getUuid: () => 'bystander' }) });
+
+      // Act
+      attacker.recordStruckBattler(first);
+      attacker.recordStruckBattler(second);
+
+      // Assert
+      expect(attacker.hasStruck(first)).toBe(true);
+      expect(attacker.hasStruck(second)).toBe(true);
+      expect(attacker.hasStruck(bystander)).toBe(false);
+    });
+  });
+
+  describe('isIgnoring()', () =>
+  {
+    let originalJabsEngine;
+    let leader;
+
+    beforeEach(() =>
+    {
+      originalJabsEngine = globalThis.$jabsEngine;
+      leader = buildBattler({ battler: buildGameBattler({ getUuid: () => 'leader' }) });
+      globalThis.$jabsEngine = { getPlayer1: () => leader };
+    });
+
+    afterEach(() =>
+    {
+      globalThis.$jabsEngine = originalJabsEngine;
+    });
+
+    /**
+     * An ally told to ignore teams 3 and 5, so a candidate on team 4 sits between them.
+     * @returns {JABS_Battler}
+     */
+    const buildIgnoringAlly = () => buildBattler({
+      battler: buildGameBattler({ getUuid: () => 'ally' }),
+      coreData: buildCoreData({ team: () => 0, ignoredTeamIds: () => [ 3, 5 ] }),
+    });
+
+    /**
+     * A candidate standing on the given team.
+     * @param {number} team The candidate's team.
+     * @returns {JABS_Battler}
+     */
+    const buildCandidate = team => buildBattler({
+      battler: buildGameBattler({ getUuid: () => `candidate-${team}` }),
+      coreData: buildCoreData({ team: () => team }),
+    });
+
+    it('pays attention to a battler on a team it was not told to ignore', () =>
+    {
+      // Arrange - team 4 sits between the ignored 3 and 5, and has struck nobody.
+      const ally = buildIgnoringAlly();
+      const candidate = buildCandidate(4);
+
+      // Act & Assert
+      expect(ally.isIgnoring(candidate)).toBe(false);
+    });
+
+    it('pays attention to a battler on an ignored team that struck it', () =>
+    {
+      // Arrange - it never struck the leader, so only the strike on this ally explains it.
+      const ally = buildIgnoringAlly();
+      const candidate = buildCandidate(3);
+      candidate.recordStruckBattler(ally);
+
+      // Act & Assert
+      expect(ally.isIgnoring(candidate)).toBe(false);
+    });
+
+    it('pays attention to a battler on an ignored team that struck the leader', () =>
+    {
+      // Arrange - it never struck this ally, so only the strike on the leader explains it.
+      const ally = buildIgnoringAlly();
+      const candidate = buildCandidate(5);
+      candidate.recordStruckBattler(leader);
+
+      // Act & Assert
+      expect(ally.isIgnoring(candidate)).toBe(false);
+    });
+
+    it('ignores a battler on an ignored team that has struck neither it nor the leader', () =>
+    {
+      // Arrange - a strike on some other battler is not a strike on this ally or the leader.
+      const ally = buildIgnoringAlly();
+      const candidate = buildCandidate(3);
+      const bystander = buildCandidate(4);
+      candidate.recordStruckBattler(bystander);
+
+      // Act & Assert
+      expect(ally.isIgnoring(candidate)).toBe(true);
     });
   });
 

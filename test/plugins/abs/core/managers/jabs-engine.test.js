@@ -4748,6 +4748,7 @@ describe('JABS_Engine (unit, all downstream dependencies mocked)', () =>
       return Object.assign({
         getTeam: () => 'caster-team',
         setBattlerLastHit: vi.fn(),
+        recordStruckBattler: vi.fn(),
         enterCombat: vi.fn(),
       }, overrides);
     }
@@ -4874,10 +4875,11 @@ describe('JABS_Engine (unit, all downstream dependencies mocked)', () =>
       engine.processOnHitEffects(action, target);
 
       expect(caster.setBattlerLastHit).not.toHaveBeenCalled();
+      expect(caster.recordStruckBattler).not.toHaveBeenCalled();
       JABS_TeamRules.isOpposed = vi.fn(() => true);
     });
 
-    it('marks the target as the caster\'s last hit when opposed', () =>
+    it('marks the target as the caster\'s last hit, and remembers striking it, when opposed', () =>
     {
       const engine = buildEngine();
       const caster = buildCaster();
@@ -4887,6 +4889,7 @@ describe('JABS_Engine (unit, all downstream dependencies mocked)', () =>
       engine.processOnHitEffects(action, target);
 
       expect(caster.setBattlerLastHit).toHaveBeenCalledWith(target);
+      expect(caster.recordStruckBattler).toHaveBeenCalledWith(target);
     });
 
     it('enters both battlers into combat on a real, non-healing hit against an animate target', () =>

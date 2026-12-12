@@ -177,7 +177,7 @@ describe('J-ABS-AllyAI JABS_Battler (unit, all downstream dependencies mocked)',
       isPullingBack: () => false,
       inSightRange: () => true,
       isAlerted: () => false,
-      isLeaderFighting: () => false,
+      isLeaderFightWorthJoining: () => false,
     }, overrides));
 
     it('never engages when the ally mode is do-nothing', () =>
@@ -234,10 +234,10 @@ describe('J-ABS-AllyAI JABS_Battler (unit, all downstream dependencies mocked)',
       expect(battler.shouldAllyEngage({ isInanimate: () => false }, 5)).toBe(true);
     });
 
-    it('engages when the leader is fighting, whatever the stance', () =>
+    it('engages when the leader is in a fight worth joining, whatever the stance', () =>
     {
       // Arrange
-      const battler = buildWillingAlly({ isLeaderFighting: () => true });
+      const battler = buildWillingAlly({ isLeaderFightWorthJoining: () => true });
 
       // Act & Assert
       expect(battler.shouldAllyEngage({ isInanimate: () => false }, 5)).toBe(true);
@@ -305,6 +305,52 @@ describe('J-ABS-AllyAI JABS_Battler (unit, all downstream dependencies mocked)',
 
       // Act & Assert
       expect(battler.isLeaderFighting()).toBe(true);
+    });
+  });
+
+  describe('isLeaderFightWorthJoining', () =>
+  {
+    it('has no fight to join when the leader is not fighting', () =>
+    {
+      // Arrange - nothing is ignored, so only the leader's idleness can explain the refusal.
+      const battler = buildBattler({ isLeaderFighting: () => false, isIgnoring: vi.fn(() => false) });
+
+      // Act
+      const result = battler.isLeaderFightWorthJoining();
+
+      // Assert
+      expect(result).toBe(false);
+      expect(battler.isIgnoring).not.toHaveBeenCalled();
+    });
+
+    it('stays out of a fight with something this ally ignores', () =>
+    {
+      // Arrange
+      const butterfly = buildFoe();
+      globalThis.$jabsEngine.getPlayer1.mockReturnValue({ lastHit: () => butterfly });
+      const battler = buildBattler({ isLeaderFighting: () => true, isIgnoring: vi.fn(() => true) });
+
+      // Act
+      const result = battler.isLeaderFightWorthJoining();
+
+      // Assert
+      expect(result).toBe(false);
+      expect(battler.isIgnoring).toHaveBeenCalledWith(butterfly);
+    });
+
+    it('joins a fight with something this ally does not ignore', () =>
+    {
+      // Arrange
+      const slime = buildFoe();
+      globalThis.$jabsEngine.getPlayer1.mockReturnValue({ lastHit: () => slime });
+      const battler = buildBattler({ isLeaderFighting: () => true, isIgnoring: vi.fn(() => false) });
+
+      // Act
+      const result = battler.isLeaderFightWorthJoining();
+
+      // Assert
+      expect(result).toBe(true);
+      expect(battler.isIgnoring).toHaveBeenCalledWith(slime);
     });
   });
 

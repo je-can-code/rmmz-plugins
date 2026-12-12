@@ -548,6 +548,16 @@ Game_Battler.prototype.teamId = function()
 };
 
 /**
+ * All battlers pay attention to every team they oppose by default.
+ * The team ids returned here are the ones this battler leaves alone when choosing a target.
+ * @returns {number[]}
+ */
+Game_Battler.prototype.ignoredTeamIds = function()
+{
+  return [];
+};
+
+/**
  * All battlers have a default AI.
  * @returns {JABS_EnemyAI}
  */

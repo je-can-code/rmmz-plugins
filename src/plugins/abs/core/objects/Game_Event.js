@@ -448,7 +448,8 @@ Game_Event.prototype.parseEnemyComments = function()
 
   // determine the event-page overrides for the various core battler data.
   let teamId = this.getTeamIdOverrides() ?? enemyBattler.teamId();
-  const ai = this.getBattlerAiOverrides() ?? enemyBattler.ai();
+  const ignoredTeamIds = this.getIgnoredTeamIdsOverrides() ?? enemyBattler.ignoredTeamIds();
+  const ai =this.getBattlerAiOverrides() ?? enemyBattler.ai();
   const battlerRole = this.getBattlerRoleOverrides() ?? enemyBattler.jabsBattlerRole;
   const sightRange = this.getSightRangeOverrides() ?? enemyBattler.sightRange();
   const alertedSightBoost = this.getAlertedSightBoostOverrides() ?? enemyBattler.alertedSightBoost();
@@ -481,6 +482,7 @@ Game_Event.prototype.parseEnemyComments = function()
     .setBattlerAi(ai)
     .setBattlerRole(battlerRole)
     .setTeamId(teamId)
+    .setIgnoredTeamIds(ignoredTeamIds)
     .setSightRange(sightRange)
     .setAlertedSightBoost(alertedSightBoost)
     .setPursuitRange(pursuitRange)
@@ -621,6 +623,36 @@ Game_Event.prototype.getTeamIdOverrides = function()
 
   // return what we found.
   return teamId;
+};
+
+/**
+ * Parses out the team ids this battler ignores when choosing a target from a list of event commands.
+ * @returns {number[]|null} The found team ids, or null if not found.
+ */
+Game_Event.prototype.getIgnoredTeamIdsOverrides = function()
+{
+  // no override by default; the caller falls back to the enemy database's own ignored teams.
+  let ignoredTeamIds = null;
+
+  // check all the valid event commands to see if we have an override for ignored teams.
+  this.getValidCommentCommands()
+    .forEach(command =>
+    {
+      // shorthand the comment into a variable.
+      const [ comment, ] = command.parameters;
+
+      // check if the comment matches the regex.
+      const regexResult = J.ABS.RegExp.IgnoreTeams.exec(comment);
+
+      // if the comment didn't match, then don't try to parse it.
+      if (!regexResult) return;
+
+      // parse the list out of the regex capture group.
+      ignoredTeamIds = JsonMapper.parseObject(regexResult[1]);
+    });
+
+  // return what we found.
+  return ignoredTeamIds;
 };
 
 /**

@@ -13,6 +13,19 @@ Object.defineProperty(RPG_BaseBattler.prototype, 'jabsTeamId', {
     return RPGManager.getNumberFromNoteByRegex(this, J.ABS.RegExp.TeamId, true);
   },
 });
+
+/**
+ * The JABS team ids this battler ignores when choosing a target.
+ * A battler on one of these teams is left alone until it strikes this battler or the leader.
+ * An untagged battler ignores no team at all.
+ * @type {number[]}
+ */
+Object.defineProperty(RPG_BaseBattler.prototype, 'jabsIgnoredTeamIds', {
+  get: function()
+  {
+    return RPGManager.getArrayFromNotesByRegex(this, J.ABS.RegExp.IgnoreTeams);
+  },
+});
 //endregion teamId
 
 //region prepare time

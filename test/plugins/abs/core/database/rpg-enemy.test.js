@@ -29,7 +29,7 @@ describe('J-ABS RPG_BaseBattler jabs* properties (unit, all downstream dependenc
       'AiRoleSentinel', 'ConfigCanIdle', 'ConfigNoIdle', 'ConfigShowHpBar', 'ConfigShowStates',
       'ConfigHideStates', 'ConfigNoHpBar', 'ConfigShowName', 'ConfigNoName', 'ConfigInvincible',
       'ConfigNotInvincible', 'ConfigInanimate', 'ConfigNotInanimate', 'Respawn', 'NoRespawn',
-      'RespawnAnimation', 'NoRewardPoints', 'NoExp', 'NoGold',
+      'RespawnAnimation', 'NoRewardPoints', 'NoExp', 'NoGold', 'IgnoreTeams',
     ];
     const RegExp_ = {};
     regexKeys.forEach(key => { RegExp_[key] = new globalThis.RegExp(key); });
@@ -103,6 +103,23 @@ describe('J-ABS RPG_BaseBattler jabs* properties (unit, all downstream dependenc
     });
   });
   //endregion numeric note-value properties
+
+  describe('jabsIgnoredTeamIds', () =>
+  {
+    it('delegates to RPGManager.getArrayFromNotesByRegex without nullIfEmpty, so an untagged battler ignores no team', () =>
+    {
+      // Arrange
+      globalThis.RPGManager.getArrayFromNotesByRegex.mockReturnValue([ 3, 4 ]);
+
+      // Act
+      const result = battler.jabsIgnoredTeamIds;
+
+      // Assert
+      expect(result).toEqual([ 3, 4 ]);
+      expect(globalThis.RPGManager.getArrayFromNotesByRegex)
+        .toHaveBeenCalledWith(battler, globalThis.J.ABS.RegExp.IgnoreTeams);
+    });
+  });
 
   describe('jabsEnemyWeight', () =>
   {

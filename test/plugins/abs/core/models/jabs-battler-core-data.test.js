@@ -40,6 +40,7 @@ describe('JABS_BattlerCoreData (direct src import)', () =>
     return {
       battlerId: 5,
       teamId: 1,
+      ignoredTeamIds: [ 3, 4 ],
       battlerAI: { code: 'ai' },
       battlerRole: new JABS_BattlerRole(),
       sightRange: 4,
@@ -69,6 +70,7 @@ describe('JABS_BattlerCoreData (direct src import)', () =>
     // Assert
     expect(data.battlerId()).toBe(5);
     expect(data.team()).toBe(1);
+    expect(data.ignoredTeamIds()).toEqual([ 3, 4 ]);
     expect(data.ai()).toBe(params.battlerAI);
     expect(data.battlerRole()).toBe(params.battlerRole);
     expect(data.sightRange()).toBe(4);
@@ -83,6 +85,18 @@ describe('JABS_BattlerCoreData (direct src import)', () =>
     expect(data.showBattlerName()).toBe(true);
     expect(data.isInvincible()).toBe(false);
     expect(data.isInanimate()).toBe(false);
+  });
+
+  it('defaults ignoredTeamIds to no teams when omitted', () =>
+  {
+    // Arrange
+    const params = buildParams({ ignoredTeamIds: undefined });
+
+    // Act
+    const data = new JABS_BattlerCoreData(params);
+
+    // Assert
+    expect(data.ignoredTeamIds()).toEqual([]);
   });
 
   it('defaults battlerRole to a fresh JABS_BattlerRole when omitted', () =>

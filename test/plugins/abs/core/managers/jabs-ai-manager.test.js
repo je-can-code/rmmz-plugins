@@ -52,6 +52,7 @@ describe('JABS_AiManager (unit, all downstream dependencies mocked)', () =>
   {
     return {
       uuid: 'battler-uuid',
+      isIgnoring: () => false,
       getUuid()
       {
         return this.uuid;
@@ -788,6 +789,27 @@ describe('JABS_AiManager (unit, all downstream dependencies mocked)', () =>
       });
 
       expect(JABS_AiManager.getClosestOpposingBattler(selected)).toEqual(near);
+    });
+
+    it('passes over a nearer opponent the selected battler is ignoring for a farther one it is not', () =>
+    {
+      // Arrange - the butterfly is the nearer of the two, so only the ignore can explain choosing the wolf.
+      const butterfly = buildBattler({ uuid: 'butterfly', getTeam: () => 1 });
+      const wolf = buildBattler({ uuid: 'wolf', getTeam: () => 1 });
+      JABS_AiManager.addOrUpdateBattlers([ butterfly, wolf ]);
+      const selected = buildBattler({
+        uuid: 'selected',
+        getTeam: () => 0,
+        getSightRadius: () => 10,
+        distanceToDesignatedTarget: (target) => (target.uuid === 'butterfly' ? 1 : 5),
+        isIgnoring: (battler) => battler.uuid === 'butterfly',
+      });
+
+      // Act
+      const closest = JABS_AiManager.getClosestOpposingBattler(selected);
+
+      // Assert
+      expect(closest).toBe(wolf);
     });
   });
 
@@ -4278,6 +4300,24 @@ describe('JABS_AiManager (unit, all downstream dependencies mocked)', () =>
         });
 
         expect(JABS_AiManager.findDefensiveThreatBattler(selfBattler)).toBe(measurable);
+      });
+
+      it('passes over a candidate the defender is ignoring', () =>
+      {
+        // Arrange - the ignored candidate is the nearer one, so only the ignore can explain skipping it.
+        const ignored = buildBattler({ uuid: 'ignored' });
+        const threat = buildBattler({ uuid: 'threat' });
+        JABS_AiManager.getOpposingBattlersWithinRange = () => [ ignored, threat ];
+        const selfBattler = buildGuardBattler({
+          distanceToDesignatedTarget: candidate => (candidate === ignored ? 1 : 3),
+          isIgnoring: candidate => candidate === ignored,
+        });
+
+        // Act
+        const result = JABS_AiManager.findDefensiveThreatBattler(selfBattler);
+
+        // Assert
+        expect(result).toBe(threat);
       });
 
       it('picks the closest candidate by distance', () =>

@@ -995,6 +995,25 @@ Game_Actor.prototype.teamId = function()
 };
 
 /**
+ * Gets the team ids this actor ignores when choosing a target while an ally.
+ * The class speaks first and the actor second, the same precedence as this actor's other JABS
+ * parameters, such as sight and pursuit.
+ * @returns {number[]}
+ */
+Game_Actor.prototype.ignoredTeamIds = function()
+{
+  // grab the class data from the actor.
+  const classData = this.currentClass();
+
+  // a class that names ignored teams decides for every actor in it.
+  const classTeamIds = RPGManager.getArrayFromNotesByRegex(classData, J.ABS.RegExp.IgnoreTeams, true);
+  if (classTeamIds !== null) return classTeamIds;
+
+  // otherwise the actor's own notes decide, which name no teams when untagged.
+  return this.actor().jabsIgnoredTeamIds;
+};
+
+/**
  * Checks if this actor has anything that is preventing party cycling.
  * @returns {boolean} True if party cycling is blocked, false otherwise.
  */
