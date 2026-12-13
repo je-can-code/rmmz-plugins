@@ -194,12 +194,14 @@ class JABS_EnemyAI
    */
   hasNothingButBasicAttack(user, availableSkills)
   {
-    // the skills an ordinary decision could land on, ready or not.
-    const ordinarySkills = this.filterFollowUpOnlySkills(user, availableSkills);
-
-    // the basic attack is in every pool, so only something besides it counts as a skill of the battler's own.
+    // the basic attack is in every pool, so only something besides it counts as a skill of the battler's own. it comes
+    // out before anything is looked up, since a battler given no basic attack carries 0 there, which names no skill.
     const basicAttackSkillId = user.getEnemyBasicAttack();
-    return ordinarySkills.every(skillId => skillId === basicAttackSkillId);
+    const ownSkills = availableSkills.filter(skillId => skillId !== basicAttackSkillId);
+
+    // of those, only the skills an ordinary decision could land on count, ready or not.
+    const ordinarySkills = this.filterFollowUpOnlySkills(user, ownSkills);
+    return ordinarySkills.length === 0;
   }
 
   /**

@@ -484,6 +484,21 @@ describe('JABS_EnemyAI (unit, all downstream dependencies mocked)', () =>
       // Assert
       expect(result).toEqual(false);
     });
+
+    it('sets a basic attack of 0 aside before any skill is looked up', () =>
+    {
+      // Arrange- a battler given no basic attack carries 0, and looking 0 up as a skill finds nothing to read.
+      const ai = new JABS_EnemyAI();
+      const user = buildBattler({ getEnemyBasicAttack: () => 0 });
+      const filterSpy = vi.spyOn(ai, 'filterFollowUpOnlySkills');
+
+      // Act
+      const result = ai.hasNothingButBasicAttack(user, [ 0 ]);
+
+      // Assert- the follow-up filter, which looks each skill up, only ever saw an empty pool.
+      expect(filterSpy).toHaveBeenCalledWith(user, []);
+      expect(result).toEqual(true);
+    });
   });
 
   describe('decideTacticalOpening()', () =>
