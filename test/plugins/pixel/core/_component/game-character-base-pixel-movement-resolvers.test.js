@@ -955,17 +955,19 @@ describe('J-Pixelistics Game_CharacterBase movement resolvers (direct src import
       touchSpy.mockRestore();
     });
 
-    it('rolls back and returns false when the post-move AABB overlaps a solid tile', () =>
+    it('rolls back, turns toward the push and returns false when the post-move AABB overlaps a solid tile', () =>
     {
       // Arrange: canPassStraight itself also guards on isOverlappingSolidTiles internally, so
       // stubbing that alone would make the pre-move probe report blocked too (hitting the
       // "fully blocked" early-return instead of the intended post-move rollback). Stub
       // canPassStraight directly to force both axis probes open, then let the outer overlap
-      // guard reject the result.
+      // guard reject the result. The character starts out facing away from the push, so only
+      // the rolled-back push itself can have turned it around.
       const map = buildWalledPixelGameMap(5, 5);
       const ch = makeCharacterOn(map, 2, 2);
       ch.canPassStraight = () => true;
       ch.isOverlappingSolidTiles = () => true;
+      ch.setDirection(D().LEFT);
 
       // Act
       const moved = ch.vectorMoveByAngle(0);
@@ -974,6 +976,7 @@ describe('J-Pixelistics Game_CharacterBase movement resolvers (direct src import
       expect(moved).toBe(false);
       expect(ch._x).toBe(2);
       expect(ch._y).toBe(2);
+      expect(ch.direction()).toBe(D().RIGHT);
     });
 
     it('keeps a through-flagged step that lands inside a solid tile', () =>
@@ -1067,15 +1070,20 @@ describe('J-Pixelistics Game_CharacterBase movement resolvers (direct src import
     });
 
     it.each([
-      [ 0, '3,2' ],
-      [ 90, '2,3' ],
-      [ 180, '1,2' ],
-      [ 270, '2,1' ],
-    ])('returns false without moving or faking drift when blocked pushing at %i degrees', (angle, wall) =>
+      [ 0, '3,2', 'LEFT', 'RIGHT' ],
+      [ 90, '2,3', 'UP', 'DOWN' ],
+      [ 180, '1,2', 'RIGHT', 'LEFT' ],
+      [ 270, '2,1', 'DOWN', 'UP' ],
+    ])('turns toward a push blocked at %i degrees without moving or drifting', (angle, wall, startKey, facingKey) =>
     {
       // Arrange: proves the noise-epsilon snap applies uniformly and isn't a one-direction fix.
+      // Each push also starts out facing the opposite way, which is how a player stands after a
+      // scene turns them away from the person they are pressed against; the refused push has to
+      // turn them back, the same as a refused straight step does in the base engine, or they could
+      // never face that person again without stepping back first.
       const map = buildWalledPixelGameMap(5, 5, new Set([ wall ]));
       const ch = makeCharacterOn(map, 2, 2);
+      ch.setDirection(D()[startKey]);
 
       // Act
       const moved = ch.vectorMoveByAngle(angle);
@@ -1084,6 +1092,7 @@ describe('J-Pixelistics Game_CharacterBase movement resolvers (direct src import
       expect(moved).toBe(false);
       expect(ch._x).toBe(2);
       expect(ch._y).toBe(2);
+      expect(ch.direction()).toBe(D()[facingKey]);
     });
   });
 
