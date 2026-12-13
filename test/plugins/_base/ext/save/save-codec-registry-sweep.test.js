@@ -326,5 +326,51 @@ describe('save codec registry sweeps (direct src import)', () =>
     });
   });
   //endregion identity
+
+  //region fields set after construction
+  /**
+   * The sweeps above only ever see what a seed establishes, and the engine assigns some instance-valued
+   * fields later than that. A parallel page's interpreter is one: vanilla `setupPageSettings` hands it to
+   * the event when the page is set up, never `initMembers`, so every sweep passed while any save on a map
+   * with a running parallel event threw.
+   */
+  describe('fields the engine assigns after construction', () =>
+  {
+    it('round-trips an event whose parallel page holds an interpreter', () =>
+    {
+      // Arrange
+      const codec = SaveCodecIndex.forId('game-event');
+      const event = seeded(globalThis.Game_Event, codec);
+      const interpreter = new globalThis.Game_Interpreter();
+      interpreter._eventId = 7;
+      interpreter._index = 3;
+      event._interpreter = interpreter;
+
+      // Act
+      const encoded = SaveEncoder.encode(event, '$.event');
+      const decoded = SaveDecoder.decode(encoded, null, '$.event');
+
+      // Assert
+      expect(Object.getPrototypeOf(decoded._interpreter)).toBe(globalThis.Game_Interpreter.prototype);
+      expect(decoded._interpreter._eventId).toBe(7);
+      expect(decoded._interpreter._index).toBe(3);
+    });
+
+    it('brings an event whose page is not parallel back with no interpreter', () =>
+    {
+      // Arrange
+      const codec = SaveCodecIndex.forId('game-event');
+      const event = seeded(globalThis.Game_Event, codec);
+      event._interpreter = null;
+
+      // Act
+      const encoded = SaveEncoder.encode(event, '$.event');
+      const decoded = SaveDecoder.decode(encoded, null, '$.event');
+
+      // Assert
+      expect(decoded._interpreter).toBeNull();
+    });
+  });
+  //endregion fields set after construction
 });
 //endregion plugins/_base/core/save/save-codec-registry-sweep.test.js
