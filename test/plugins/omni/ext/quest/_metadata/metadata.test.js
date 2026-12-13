@@ -159,21 +159,60 @@ describe('J-OMNI-Quests metadata (direct src import)', () =>
       const [ , captured ] = '<pageQuestCondition:[gather-herbs]>'.match(EventQuest);
 
       // Assert
-      expect(captured).toBe('[gather-herbs]');
+      expect(captured).toBe('gather-herbs');
     });
 
-    it('captures the key, a negative objective id, and the state from a stateful page condition', () =>
+    it('captures the quest key and the state from a quest-state page condition', () =>
+    {
+      // Arrange
+      const { EventQuestState } = globalThis.J.OMNI.EXT.QUEST.RegExp;
+
+      // Act
+      const [ , questKey, state ] = '<pageQuestCondition:[gather-herbs, completed]>'.match(EventQuestState);
+
+      // Assert
+      expect(questKey).toBe('gather-herbs');
+      expect(state).toBe('completed');
+    });
+
+    it('does not read a key that only starts with a state word as a quest state', () =>
+    {
+      // Arrange- an objective key may begin with a state word; only the whole word is a state.
+      const { EventQuestState } = globalThis.J.OMNI.EXT.QUEST.RegExp;
+
+      // Act
+      const match = '<pageQuestCondition:[gather-herbs, completed-intro]>'.match(EventQuestState);
+
+      // Assert
+      expect(match).toBeNull();
+    });
+
+    it('captures the quest key and the objective key from an objective page condition', () =>
+    {
+      // Arrange
+      const { EventQuestObjective } = globalThis.J.OMNI.EXT.QUEST.RegExp;
+
+      // Act
+      const [ , questKey, objectiveKey ] = '<pageQuestCondition:[gather-herbs, completed-intro]>'
+        .match(EventQuestObjective);
+
+      // Assert
+      expect(questKey).toBe('gather-herbs');
+      expect(objectiveKey).toBe('completed-intro');
+    });
+
+    it('captures the quest key, the objective key, and the state from a stateful page condition', () =>
     {
       // Arrange
       const { EventQuestObjectiveForState } = globalThis.J.OMNI.EXT.QUEST.RegExp;
 
       // Act
-      const match = '<pageQuestCondition:[gather-herbs,-1,completed]>'.match(EventQuestObjectiveForState);
+      const match = '<pageQuestCondition:[gather-herbs,pick-herbs,completed]>'.match(EventQuestObjectiveForState);
 
-      // Assert: the negative id is the "any objective" sentinel, so the sign has to survive.
-      expect(match[2]).toBe('gather-herbs');
-      expect(match[3]).toBe('-1');
-      expect(match[4]).toBe('completed');
+      // Assert
+      expect(match[1]).toBe('gather-herbs');
+      expect(match[2]).toBe('pick-herbs');
+      expect(match[3]).toBe('completed');
     });
 
     it('refuses a stateful page condition naming a state outside the known set', () =>
@@ -182,7 +221,7 @@ describe('J-OMNI-Quests metadata (direct src import)', () =>
       const { EventQuestObjectiveForState } = globalThis.J.OMNI.EXT.QUEST.RegExp;
 
       // Act
-      const match = '<pageQuestCondition:[gather-herbs,1,abandoned]>'.match(EventQuestObjectiveForState);
+      const match = '<pageQuestCondition:[gather-herbs,pick-herbs,abandoned]>'.match(EventQuestObjectiveForState);
 
       // Assert
       expect(match).toBeNull();
@@ -197,7 +236,61 @@ describe('J-OMNI-Quests metadata (direct src import)', () =>
       const [ , captured ] = '<choiceQuestCondition:[gather-herbs]>'.match(ChoiceQuest);
 
       // Assert
-      expect(captured).toBe('[gather-herbs]');
+      expect(captured).toBe('gather-herbs');
+    });
+
+    it('captures the quest key and the state from a quest-state choice condition', () =>
+    {
+      // Arrange
+      const { ChoiceQuestState } = globalThis.J.OMNI.EXT.QUEST.RegExp;
+
+      // Act
+      const [ , questKey, state ] = '<choiceQuestCondition:[gather-herbs, failed]>'.match(ChoiceQuestState);
+
+      // Assert
+      expect(questKey).toBe('gather-herbs');
+      expect(state).toBe('failed');
+    });
+
+    it('reads a state word in any casing as a quest state', () =>
+    {
+      // Arrange- the tags are case-insensitive, so a capitalised state word is still a state, never a key.
+      const { EventQuestState } = globalThis.J.OMNI.EXT.QUEST.RegExp;
+
+      // Act
+      const [ , questKey, state ] = '<pageQuestCondition:[gather-herbs, Completed]>'.match(EventQuestState);
+
+      // Assert
+      expect(questKey).toBe('gather-herbs');
+      expect(state).toBe('Completed');
+    });
+
+    it('captures the quest key and the objective key from an objective choice condition', () =>
+    {
+      // Arrange
+      const { ChoiceQuestObjective } = globalThis.J.OMNI.EXT.QUEST.RegExp;
+
+      // Act
+      const [ , questKey, objectiveKey ] = '<choiceQuestCondition:[gather-herbs, pick-herbs]>'
+        .match(ChoiceQuestObjective);
+
+      // Assert
+      expect(questKey).toBe('gather-herbs');
+      expect(objectiveKey).toBe('pick-herbs');
+    });
+
+    it('captures the quest key, the objective key, and the state from a stateful choice condition', () =>
+    {
+      // Arrange
+      const { ChoiceQuestObjectiveForState } = globalThis.J.OMNI.EXT.QUEST.RegExp;
+
+      // Act
+      const match = '<choiceQuestCondition:[gather-herbs, pick-herbs, missed]>'.match(ChoiceQuestObjectiveForState);
+
+      // Assert
+      expect(match[1]).toBe('gather-herbs');
+      expect(match[2]).toBe('pick-herbs');
+      expect(match[3]).toBe('missed');
     });
   });
 

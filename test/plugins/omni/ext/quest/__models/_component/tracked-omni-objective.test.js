@@ -84,12 +84,20 @@ describe('TrackedOmniObjective (omni ext/quest, direct src import)', () =>
       missed: 'missed-log',
     };
 
-    const objectiveMetadata = new OmniObjective(0, type, 'a description', logs, fulfillment);
-    const questMetadata = { name: 'Quest Name', objectives: [ objectiveMetadata ] };
+    const objectiveMetadata = new OmniObjective('the-step', type, 'a description', logs, fulfillment);
+
+    // a sibling whose key merely starts the same sits first, of another type and with other words, so a
+    // metadata lookup that matched loosely, or just took the first objective, reads the wrong one everywhere.
+    const nearMissType = type === OmniObjective.Types.Indiscriminate
+      ? OmniObjective.Types.Slay
+      : OmniObjective.Types.Indiscriminate;
+    const nearMiss = new OmniObjective('the-step-again', nearMissType, 'a near miss', {}, new OmniFulfillmentData());
+
+    const questMetadata = { name: 'Quest Name', objectives: [ nearMiss, objectiveMetadata ] };
 
     globalThis.J.OMNI.EXT.QUEST.Metadata.questsMap.set('quest-key', questMetadata);
 
-    return new TrackedOmniObjective('quest-key', 0, fulfillment, true, false);
+    return new TrackedOmniObjective('quest-key', 'the-step', fulfillment, true, false);
   }
 
   describe('constructor / populateFulfillmentData', () =>
@@ -157,6 +165,22 @@ describe('TrackedOmniObjective (omni ext/quest, direct src import)', () =>
       const tracked = buildTracked(OmniObjective.Types.Indiscriminate, new OmniFulfillmentData());
 
       expect(tracked.state).toBe(OmniObjective.States.Inactive);
+    });
+  });
+
+  describe('objectiveMetadata', () =>
+  {
+    it('finds its own metadata by its key, not a sibling whose key merely starts the same', () =>
+    {
+      // Arrange- buildTracked puts the near miss ahead of this objective's own entry.
+      const tracked = buildTracked(OmniObjective.Types.Indiscriminate, new OmniFulfillmentData());
+
+      // Act
+      const metadata = tracked.objectiveMetadata();
+
+      // Assert
+      expect(metadata.key).toBe('the-step');
+      expect(tracked.description()).toBe('a description');
     });
   });
 

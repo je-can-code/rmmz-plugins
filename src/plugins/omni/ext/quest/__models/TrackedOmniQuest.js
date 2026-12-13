@@ -16,7 +16,7 @@ class TrackedOmniQuest
    * Initialize a tracker for a quest.
    * @param {string} key The primary key of this quest.
    * @param {string} categoryKey The category key of this quest.
-   * @param {TrackedOmniObjective[]} objectives The various objectives required to complete this quest.
+   * @param {TrackedOmniObjective[]} objectives The objectives of this quest, in the order its config lists them.
    */
   constructor(key, categoryKey, objectives)
   {
@@ -25,19 +25,20 @@ class TrackedOmniQuest
      * @type {string}
      */
     this.key = key;
-  
+
     /**
      * The category key of the quest. This is used for organizing where in the UI the quest will show up.
      * @type {string}
      */
     this.categoryKey = categoryKey;
-  
+
     /**
-     * The various objectives that can/must be fulfilled in order to complete the quest. These are sorted by id from
-     * lowest to highest, indicating sequence.
+     * The various objectives that can/must be fulfilled in order to complete the quest, in the order the quest's config
+     * lists them. That order is the sequence the quest resolves in: the next objective is always the first one from the
+     * top that has not started yet. Each objective's key only names it, so nothing here is sorted.
      * @type {TrackedOmniObjective[]}
      */
-    this.objectives = objectives.sort((a, b) => a.id - b.id);
+    this.objectives = objectives;
   
     this.initMembers();
   }
@@ -176,59 +177,67 @@ class TrackedOmniQuest
   
   //region state check
   /**
-   * Check if the target objective by its id is completed already. This falls back to the immediate, or the first if no
-   * objective id was provided.
-   * @param {?number} objectiveId The objective id to check for completion.
+   * Gets the objective of this quest named by the given key.<br/>
+   * A key this quest has no objective for is a mistake in whatever named it, an event or a script or a tag, so it stops
+   * the game loudly rather than quietly answering as though the objective were simply not there yet.
+   * @param {string} objectiveKey The key of the objective to find.
+   * @returns {TrackedOmniObjective}
+   */
+  objectiveByKey(objectiveKey)
+  {
+    // find the objective carrying the given key.
+    const objective = this.objectives.find(trackedObjective => trackedObjective.key === objectiveKey);
+
+    // a key this quest does not have names nothing, and carrying on would only hide the mistake.
+    if (objective === undefined)
+    {
+      // stop processing.
+      Diagnostics.error(__PLUGIN_NAME__, `the quest ${this.key} has no objective with the key of ${objectiveKey}.`);
+      throw new Error(`Attempted to leverage a non-existent objective of the quest ${this.key}: ${objectiveKey}.`);
+    }
+
+    // return the objective.
+    return objective;
+  }
+
+  /**
+   * Check if the objective named by the given key is completed already.
+   * @param {string} objectiveKey The key of the objective to check for completion.
    * @returns {boolean}
    */
-  isObjectiveCompleted(objectiveId = null)
+  isObjectiveCompleted(objectiveKey)
   {
-    return this.isObjectiveInState(OmniObjective.States.Completed, objectiveId);
+    return this.isObjectiveInState(OmniObjective.States.Completed, objectiveKey);
   }
-  
+
   /**
-   * Check if an objective is the specified state.
+   * Check if the objective named by the given key is in the specified state.
    * @param {number} targetState The state from {@link OmniObjective.States} to check if the objective is in.
-   * @param {?number} objectiveId The objective id to check the state of; falls back to immediate >> first.
+   * @param {string} objectiveKey The key of the objective to check the state of.
    * @returns {boolean} True if the objective is in the specified state, false otherwise.
    */
-  isObjectiveInState(targetState, objectiveId = null)
+  isObjectiveInState(targetState, objectiveKey)
   {
-    // if no objectiveId is provided, then assume: immediate >> first.
-    const actualObjectiveId = this.getFallbackObjectiveId(objectiveId);
-  
-    // get either the objective of the id provided, or the immediate objective.
-    const objective = this.objectives.find(o => o.id === actualObjectiveId);
-  
-    // validate we have an objective.
-    if (objective)
-    {
-      // return whether or not the state of this objective matches.
-      return objective.state === targetState;
-    }
-  
-    // the objective didn't exist, so the state won't match, period.
-    return false;
+    // grab the named objective.
+    const objective = this.objectiveByKey(objectiveKey);
+
+    // return whether or not the state of this objective matches.
+    return objective.state === targetState;
   }
-  
+
   /**
-   * Determines whether or not an objective is able to be executed. This does not consider the state of the quest itself,
-   * only the objective. If no objective id is provided, then the fallback will be referred to.
-   * @param {?number} objectiveId The id of the objective to interrogate.
+   * Determines whether or not the objective named by the given key is able to be executed, which is to say the player
+   * is working on it right now. This does not consider the state of the quest itself, only the objective.
+   * @param {string} objectiveKey The key of the objective to interrogate.
    * @returns {boolean}
    */
-  canExecuteObjectiveById(objectiveId = null)
+  canExecuteObjective(objectiveKey)
   {
-    // if no objectiveId is provided, then assume: immediate >> first.
-    const actualObjectiveId = this.getFallbackObjectiveId(objectiveId);
-  
-    // get either the objective of the id provided, or the immediate objective.
-    const objective = this.objectives.find(o => o.id === actualObjectiveId);
-  
-    // validate the objective in question is in the state of active, regardless of the quest.
-    if (objective === undefined) return false;
+    // grab the named objective.
+    const objective = this.objectiveByKey(objectiveKey);
 
-    return objective.state === OmniObjective.States.Active;
+    // only an objective in progress can be acted on, regardless of the quest.
+    return objective.isActive();
   }
   
   /**
@@ -318,11 +327,11 @@ class TrackedOmniQuest
   
   //region actions
   /**
-   * Unlocks this quest and actives the target objective. If no objectiveId is provided, then the first objective will be
-   * made {@link OmniObjective.States.Active}.
-   * @param {?number} objectiveId The id of the objective to initialize as active; defaults to the immediate or first.
+   * Unlocks this quest by opening the first objective in its list that has not been done yet, the same walk the quest
+   * takes whenever the objective in progress is finished. An objective already done before the quest was unlocked stays
+   * done, and the walk passes over it rather than opening it again.
    */
-  unlock(objectiveId = null)
+  unlock()
   {
     // validate this quest can be unlocked.
     if (!this.canBeUnlocked())
@@ -331,12 +340,9 @@ class TrackedOmniQuest
       Diagnostics.warn(__PLUGIN_NAME__, `${attempt}, but it cannot be unlocked from state ${this.state}.`);
       return;
     }
-  
-    // active the target objective- though one likely won't be provided, activating the first objective in the quest.
-    this.flagObjectiveAsActive(objectiveId);
-  
-    // refresh the state of the quest.
-    this.refreshState();
+
+    // walk the list to the first objective not yet done and open it, which refreshes the quest along the way.
+    this._fastForwardToNextObjective();
   }
   
   /**
@@ -366,42 +372,53 @@ class TrackedOmniQuest
   }
   
   /**
-   * Automatically progress the current objective to complete and active the next objective in the list. If no objectives
-   * are active, then the next objective in the sequence will be activated. If there are no other objectives to activate,
-   * then the quest will be completed.
-   *
-   * If multiple objectives are active, this function will not work- multiple active objectives must be handled manually
-   * and individually.
-   *
-   * Normally, this is triggered as a result of programmatic detection of an objective being achieved, but can also be a
-   * manual action if desiring to move a quest along.
+   * Completes the objective named by the given key, then moves the quest along. This is the one way an objective gets
+   * completed: the plugin command, scripts, and the slay, fetch, destination and quest-completion checks all come
+   * through here, so they all agree on what completing a step does.
+   * <pre>
+   * 1. An objective already done (completed, failed or missed) stays as it is, and nothing else happens.
+   * 2. Otherwise the objective is completed, wherever it sits in the list.
+   * 3. If another objective is still in progress, the quest stays on that one and nothing new opens.
+   * 4. If the quest was still locked, it unlocks, which opens the first objective not yet done.
+   * 5. Otherwise the quest walks on to the first objective not yet done, or completes if none is left.
+   * </pre>
+   * Completing an objective twice is therefore harmless, which is what lets an event complete its step without first
+   * asking whether it already has.
+   * @param {string} objectiveKey The key of the objective to complete.
    */
-  progressObjectives()
+  completeObjective(objectiveKey)
   {
-    // grab all the active objectives.
-    const activeObjectives = this.activeObjectives();
-  
-    // there could be multiple active objectives.
-    if (activeObjectives.length > 1)
+    // grab the named objective; a key this quest does not have stops here, loudly.
+    const objective = this.objectiveByKey(objectiveKey);
+
+    // an objective already done stays done, and completing it again moves nothing along.
+    if (objective.isFinalized()) return;
+
+    // complete the objective, wherever it sits in the list.
+    objective.setState(OmniObjective.States.Completed);
+
+    // an objective finished early, while another is still in progress, leaves the quest on that other one; walking
+    // here would open a second objective beside it.
+    if (this.activeObjectives().length > 0)
     {
-      // don't complete them, they must be completed individually!
-      Diagnostics.warn(
-        'J-OMNI-Quests',
-        'multiple quest objectives are currently active and must be finalized manually by id.');
+      // the quest stays where it is, but its state still has to reflect the objective just finished.
+      this.refreshState();
+
+      // stop processing.
       return;
     }
-  
-    // check if there is only one- this is probably the most common.
-    if (activeObjectives.length === 1)
+
+    // a quest still locked is unlocked by finishing one of its objectives, just as it was before this one finished.
+    if (this.canBeUnlocked())
     {
-      // complete the objective.
-      const objectiveId = activeObjectives.at(0).id;
-      this.flagObjectiveAsCompleted(objectiveId);
+      // unlocking does the walking.
+      this.unlock();
+
+      // stop processing.
+      return;
     }
-  
-    // NOTE: at this point, we should have zero active objectives, so we should seek to activate the next one in sequence.
-  
-    // fast-forward through the quest objectives as-necessary.
+
+    // nothing is in progress anymore, so walk on to the next objective, or finish the quest if none is left.
     this._fastForwardToNextObjective();
   }
   
@@ -425,15 +442,16 @@ class TrackedOmniQuest
         // check if the objective is fulfilled already.
         if (nextObjective.isFulfilled())
         {
-          // flag it as completed and cycle to the next one.
-          this.flagObjectiveAsCompleted(nextObjective.id);
+          // flag it as completed and cycle to the next one; this is the walk itself, so it takes the raw change
+          // rather than going back through completeObjective.
+          this._changeObjectiveState(nextObjective, OmniObjective.States.Completed);
           needsNextObjective = true;
         }
         // the objective hasn't already been fulfilled, so lets activate it.
         else
         {
           // flag it as active and stop looking for a next objective.
-          this.flagObjectiveAsActive(nextObjective.id);
+          this._changeObjectiveState(nextObjective, OmniObjective.States.Active);
           needsNextObjective = false;
         }
       }
@@ -480,75 +498,36 @@ class TrackedOmniQuest
   }
   
   /**
-   * Flags the given objective by its id as {@link OmniObjective.States.Active}. If no objectiveId is provided, then the
-   * immediate objective will be flagged instead (that being the lowest-id active objective, if any), or the very first
-   * objective will be flagged.
-   * @param {?number} objectiveId The id of the objective to flag as missed; defaults to the immediate or first.
+   * Flags the objective named by the given key as {@link OmniObjective.States.Missed}, and refreshes the quest's state
+   * to match. Nothing moves along: missing an objective opens no other one.
+   * @param {string} objectiveKey The key of the objective to flag as missed.
    */
-  flagObjectiveAsActive(objectiveId = null)
+  flagObjectiveAsMissed(objectiveKey)
   {
-    this.changeTargetObjectiveState(objectiveId, OmniObjective.States.Active);
+    // grab the named objective; a key this quest does not have stops here, loudly.
+    const objective = this.objectiveByKey(objectiveKey);
+
+    // miss it.
+    this._changeObjectiveState(objective, OmniObjective.States.Missed);
   }
-  
+
   /**
-   * Completes the objective matching the objectiveId.
-   * @param {?number} objectiveId The id of the objective to complete.
-   */
-  flagObjectiveAsCompleted(objectiveId = null)
-  {
-    this.changeTargetObjectiveState(objectiveId, OmniObjective.States.Completed);
-  }
-  
-  /**
-   * Flags the given objective by its id as {@link OmniObjective.States.Missed}. If no objectiveId is provided, then the
-   * immediate objective will be flagged instead (that being the lowest-id active objective, if any), or the very first
-   * objective will be flagged.
-   * @param {?number} objectiveId The id of the objective to flag as missed; defaults to the immediate or first.
-   */
-  flagObjectiveAsMissed(objectiveId = null)
-  {
-    this.changeTargetObjectiveState(objectiveId, OmniObjective.States.Missed);
-  }
-  
-  /**
-   * Change the target objective by its id to a new state.
-   * @param {number} objectiveId The objective id driving this step.
+   * Changes one of this quest's objectives to a new state and refreshes the quest's state to match. This is the raw
+   * change, with none of the moving along that {@link #completeObjective} does, which is why only this quest's own
+   * walk and its manual flags use it.
+   * @param {TrackedOmniObjective} objective The objective of this quest to change.
    * @param {number} newState The new {@link OmniObjective.States} to change the objective to.
    */
-  changeTargetObjectiveState(objectiveId, newState)
+  _changeObjectiveState(objective, newState)
   {
-    // if no objectiveId is provided, then assume: immediate >> first.
-    const actualObjectiveId = this.getFallbackObjectiveId(objectiveId);
-  
-    // get either the objective of the id provided, or the immediate objective.
-    const objective = this.objectives.find(o => o.id === actualObjectiveId);
-  
-    // validate we have an objective to flag that isn't already the given state.
-    if (objective && objective.state !== newState)
-    {
-      // flag the objective as the new state.
-      objective.setState(newState);
-  
-      // refresh the state of the quest.
-      this.refreshState();
-    }
-  }
-  
-  /**
-   * Captures an objectiveId provided (if provided) and provides fallback options if there was no provided id. If there
-   * is no id provided, then the immediate objective's id will be provided. If there is no immediate objective, then the
-   * quest's first objective will be provided.
-   * @param {?number} objectiveId The objective id to provide fallback options for.
-   * @returns {number}
-   */
-  getFallbackObjectiveId(objectiveId = null)
-  {
-    if (objectiveId !== null) return objectiveId;
-  
-    const immediate = this.immediateObjective() ?? null;
-    if (immediate !== null) return immediate.id;
-  
-    return 0;
+    // an objective already in the given state has nothing to change.
+    if (objective.state === newState) return;
+
+    // flag the objective as the new state.
+    objective.setState(newState);
+
+    // refresh the state of the quest.
+    this.refreshState();
   }
   
   /**
@@ -640,12 +619,9 @@ class TrackedOmniQuest
   
       // grab the quest for reference.
       const questToProgress = QuestManager.quest(objective.questKey);
-  
-      // flag the quest objective as completed.
-      questToProgress.flagObjectiveAsCompleted(objective.id);
-  
-      // progress the quest to active its next objective.
-      questToProgress.progressObjectives();
+
+      // complete the objective, which moves its quest along; one already completed by an earlier pass stays put.
+      questToProgress.completeObjective(objective.key);
     }, this);
   
   }

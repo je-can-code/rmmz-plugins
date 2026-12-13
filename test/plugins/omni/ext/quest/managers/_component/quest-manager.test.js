@@ -152,12 +152,12 @@ describe('QuestManager (omni ext/quest, direct src import)', () =>
     {
       quest = {
         unlock: vi.fn(),
-        canExecuteObjectiveById: vi.fn(() => true),
+        canExecuteObjective: vi.fn(() => true),
         isActive: vi.fn(() => true),
         isInactive: vi.fn(() => false),
         state: OmniQuest.States.Completed,
         isObjectiveCompleted: vi.fn(() => true),
-        progressObjectives: vi.fn(),
+        completeObjective: vi.fn(),
       };
       globalThis.$gameParty = { getQuestopediaEntryByKey: vi.fn(() => quest) };
     });
@@ -169,10 +169,10 @@ describe('QuestManager (omni ext/quest, direct src import)', () =>
       expect(quest.unlock).toHaveBeenCalled();
     });
 
-    it('canDoObjective delegates to the quest, forwarding the objective id', () =>
+    it('canDoObjective delegates to the quest, forwarding the objective key', () =>
     {
-      expect(QuestManager.canDoObjective('quest-key', 2)).toBe(true);
-      expect(quest.canExecuteObjectiveById).toHaveBeenCalledWith(2);
+      expect(QuestManager.canDoObjective('quest-key', 'ask-millie')).toBe(true);
+      expect(quest.canExecuteObjective).toHaveBeenCalledWith('ask-millie');
     });
 
     it('isQuestActive delegates to quest.isActive()', () =>
@@ -193,17 +193,20 @@ describe('QuestManager (omni ext/quest, direct src import)', () =>
       expect(QuestManager.isQuestCompleted('quest-key')).toBe(false);
     });
 
-    it('isObjectiveCompleted delegates to the quest, forwarding the objective id', () =>
+    it('isObjectiveCompleted delegates to the quest, forwarding the objective key', () =>
     {
-      expect(QuestManager.isObjectiveCompleted('quest-key', 3)).toBe(true);
-      expect(quest.isObjectiveCompleted).toHaveBeenCalledWith(3);
+      expect(QuestManager.isObjectiveCompleted('quest-key', 'ask-millie')).toBe(true);
+      expect(quest.isObjectiveCompleted).toHaveBeenCalledWith('ask-millie');
     });
 
-    it('progressQuest delegates to quest.progressObjectives()', () =>
+    it('progressQuest completes the named objective on the resolved quest', () =>
     {
-      QuestManager.progressQuest('quest-key');
+      // Arrange & Act
+      QuestManager.progressQuest('quest-key', 'ask-millie');
 
-      expect(quest.progressObjectives).toHaveBeenCalled();
+      // Assert
+      expect(globalThis.$gameParty.getQuestopediaEntryByKey).toHaveBeenCalledWith('quest-key');
+      expect(quest.completeObjective).toHaveBeenCalledWith('ask-millie');
     });
   });
 
@@ -221,7 +224,7 @@ describe('QuestManager (omni ext/quest, direct src import)', () =>
     {
       const objective = {
         questKey: 'quest-key',
-        id: 0,
+        key: 'step-a',
         isValid: type => type === validType,
         destinationData: () => [ 1, [] ],
         questCompletionData: () => [ 'other' ],

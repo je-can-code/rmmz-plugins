@@ -12,12 +12,15 @@ PluginManager.registerCommand(J.OMNI.EXT.QUEST.Metadata.name, "unlock-quests", a
 });
 
 /**
- * Plugin command for progressing a quest of a given key.
+ * Plugin command for progressing a quest of a given key, by completing the objective of a given key.
  */
 PluginManager.registerCommand(J.OMNI.EXT.QUEST.Metadata.name, "progress-quest", args =>
 {
-  const { key } = args;
-  QuestManager.progressQuest(key);
+  const {
+    key,
+    objectiveKey
+  } = args;
+  QuestManager.progressQuest(key, objectiveKey);
 });
 
 /**

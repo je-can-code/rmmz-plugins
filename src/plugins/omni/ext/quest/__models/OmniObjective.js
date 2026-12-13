@@ -108,10 +108,15 @@ class OmniObjective
 
   //region properties
   /**
-   * The id of this objective. This is typically used to indicate order between objectives within a single quest.
-   * @type {number}
+   * The key naming this objective within its quest, like `ask-millie`. Events, scripts and tags name an objective by
+   * this key, so it is unique within its quest, made only of letters, digits, underscores, dots and dashes, and never
+   * one of the five state words (`inactive`, `active`, `completed`, `failed`, `missed`), since a tag naming a state
+   * word in that slot means the quest's own state.<br/>
+   * The key only names the objective. Where it sits in its quest's list of objectives is what orders it, so moving an
+   * objective in the list never changes what anything that names it points at.
+   * @type {string}
    */
-  id = -1;
+  key = String.empty;
 
   /**
    * The type of objective this is, defining how the fulfillment criteria is monitored.
@@ -155,7 +160,7 @@ class OmniObjective
 
   /**
    * Constructor.
-   * @param {number} id The id of this objective.
+   * @param {string} key The key naming this objective within its quest.
    * @param {number} type The common classification of this objective.
    * @param {string} description The contextural description of this objective.
    * @param {OmniObjectiveLogs} logs The log information associated with the different states of this objective.
@@ -163,9 +168,9 @@ class OmniObjective
    * @param {boolean=} hiddenByDefault Whether or not this objective will be hidden upon activating the parent quest.
    * @param {boolean=} isOptional Whether or not this objective is optional for its parent quest.
    */
-  constructor(id, type, description, logs, fulfillment, hiddenByDefault = true, isOptional = false)
+  constructor(key, type, description, logs, fulfillment, hiddenByDefault = true, isOptional = false)
   {
-    this.id = id;
+    this.key = key;
     this.type = type;
     this.description = description;
     this.logs = logs;

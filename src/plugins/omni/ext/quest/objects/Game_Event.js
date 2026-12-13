@@ -55,7 +55,11 @@ Game_Event.toQuestConditionals = function(commentCommandList)
 };
 
 /**
- * Converts a known comment event command into a conditional for quest control.
+ * Converts a known comment event command into a conditional for quest control, from either an event page's tag or a
+ * choice's tag.<br/>
+ * The shapes are tried from the most specific down, and the quest-state shape before the objective shape: both carry
+ * a single word in the second slot, and a state word there always means the quest's own state, never an objective.
+ * Each conditional is built from the captures of the shape that matched, so a key is always read as written.
  * @param {RPG_EventListCommand} commentCommand The comment command to parse into a conditional.
  * @returns {OmniConditional}
  */
@@ -64,62 +68,58 @@ Game_Event.toQuestConditional = function(commentCommand)
   // shorthand the comment into a variable.
   const [ comment, ] = commentCommand.parameters;
 
-  let result = null;
+  // grab every shape a quest conditional can take, on an event page and in a choice.
+  const {
+    EventQuest,
+    EventQuestState,
+    EventQuestObjective,
+    EventQuestObjectiveForState,
+    ChoiceQuest,
+    ChoiceQuestState,
+    ChoiceQuestObjective,
+    ChoiceQuestObjectiveForState,
+  } = J.OMNI.EXT.QUEST.RegExp;
 
-  switch (true)
+  // check if its a "while this objective of this quest is in this state" condition.
+  const objectiveForState = EventQuestObjectiveForState.exec(comment) ?? ChoiceQuestObjectiveForState.exec(comment);
+  if (objectiveForState !== null)
   {
-    // FOR WHOLE EVENTS:
-    // check if its a basic "while this quest is active" condition.
-    case J.OMNI.EXT.QUEST.RegExp.EventQuest.test(comment):
-      result = J.OMNI.EXT.QUEST.RegExp.EventQuest.exec(comment);
-      break;
-    // check if its a specific "while this quest is active AND this objective is active.
-    case J.OMNI.EXT.QUEST.RegExp.EventQuestObjective.test(comment):
-      result = J.OMNI.EXT.QUEST.RegExp.EventQuestObjective.exec(comment);
-      break;
-    // check if its a specific "while this quest is active AND this objective is active.
-    case J.OMNI.EXT.QUEST.RegExp.EventQuestObjectiveForState.test(comment):
-      result = J.OMNI.EXT.QUEST.RegExp.EventQuestObjectiveForState.exec(comment);
-      break;
-
-    // JUST FOR CHOICES:
-    // check if its a basic "while this quest is active" condition.
-    case J.OMNI.EXT.QUEST.RegExp.ChoiceQuest.test(comment):
-      result = J.OMNI.EXT.QUEST.RegExp.ChoiceQuest.exec(comment);
-      break;
-    // check if its a specific "while this quest is active AND this objective is active.
-    case J.OMNI.EXT.QUEST.RegExp.ChoiceQuestObjective.test(comment):
-      result = J.OMNI.EXT.QUEST.RegExp.ChoiceQuestObjective.exec(comment);
-      break;
-    // check if its a specific "while this quest is active AND this objective is active.
-    case J.OMNI.EXT.QUEST.RegExp.ChoiceQuestObjectiveForState.test(comment):
-      result = J.OMNI.EXT.QUEST.RegExp.ChoiceQuestObjectiveForState.exec(comment);
-      break;
+    // the named objective has to be in the named state.
+    const [ , questKey, objectiveKey, state ] = objectiveForState;
+    const targetState = OmniQuest.FromStringToStateId(state);
+    return new OmniConditional(questKey, objectiveKey, targetState);
   }
 
-  // parse the value out of the regex capture group.
-  const [ , val ] = result;
-  const parsedVal = JsonMapper.parseObject(val);
-
-  // different sizes result in building conditionals differently.
-  switch (parsedVal.length)
+  // check if its a "while this quest is in this state" condition, before a state word could read as an objective.
+  const questForState = EventQuestState.exec(comment) ?? ChoiceQuestState.exec(comment);
+  if (questForState !== null)
   {
-    // the quest tag will result in the event page being valid while the quest remains active.
-    case 1:
-      return new OmniConditional(parsedVal.at(0), null, OmniQuest.States.Active);
-
-    // the quest tag will result in the event page being valid while the objective remains active.
-    case 2:
-      return new OmniConditional(parsedVal.at(0), parsedVal.at(1), OmniQuest.States.Active);
-
-    // the quest tag will result in the event page being valid while the objective remains in the target state.
-    case 3:
-      const targetQuestState = OmniQuest.FromStringToStateId(parsedVal.at(2));
-      return new OmniConditional(parsedVal.at(0), parsedVal.at(1), targetQuestState);
-
-    default:
-      throw new Error(`unknown parsedVal length in quest event tag: ${comment}`);
+    // the quest itself has to be in the named state.
+    const [ , questKey, state ] = questForState;
+    const targetState = OmniQuest.FromStringToStateId(state);
+    return new OmniConditional(questKey, String.empty, targetState);
   }
+
+  // check if its a "while this objective of this quest is active" condition.
+  const objective = EventQuestObjective.exec(comment) ?? ChoiceQuestObjective.exec(comment);
+  if (objective !== null)
+  {
+    // the named objective has to be active.
+    const [ , questKey, objectiveKey ] = objective;
+    return new OmniConditional(questKey, objectiveKey, OmniQuest.States.Active);
+  }
+
+  // check if its a basic "while this quest is active" condition.
+  const quest = EventQuest.exec(comment) ?? ChoiceQuest.exec(comment);
+  if (quest !== null)
+  {
+    // the quest itself has to be active.
+    const [ , questKey ] = quest;
+    return new OmniConditional(questKey, String.empty, OmniQuest.States.Active);
+  }
+
+  // only comments already known to carry a quest conditional belong here.
+  throw new Error(`unknown quest conditional tag: ${comment}`);
 };
 
 /**
@@ -138,10 +138,12 @@ Game_Event.filterCommentCommandsByEventQuestConditional = function(command)
   // extract the types of regex we will be considering.
   const {
     EventQuest,
+    EventQuestState,
     EventQuestObjective,
     EventQuestObjectiveForState
   } = J.OMNI.EXT.QUEST.RegExp;
-  return [ EventQuest, EventQuestObjective, EventQuestObjectiveForState, ].some(regex => regex.test(comment));
+  return [ EventQuest, EventQuestState, EventQuestObjective, EventQuestObjectiveForState, ]
+    .some(regex => regex.test(comment));
 };
 
 /**
@@ -160,10 +162,12 @@ Game_Event.filterCommentCommandsByChoiceQuestConditional = function(command)
   // extract the types of regex we will be considering.
   const {
     ChoiceQuest,
+    ChoiceQuestState,
     ChoiceQuestObjective,
     ChoiceQuestObjectiveForState
   } = J.OMNI.EXT.QUEST.RegExp;
-  return [ ChoiceQuest, ChoiceQuestObjective, ChoiceQuestObjectiveForState, ].some(regex => regex.test(comment));
+  return [ ChoiceQuest, ChoiceQuestState, ChoiceQuestObjective, ChoiceQuestObjectiveForState, ]
+    .some(regex => regex.test(comment));
 };
 
 /**
@@ -176,17 +180,14 @@ Game_Event.questConditionalMet = function(questConditional)
   // grab reference to this quest.
   const quest = QuestManager.quest(questConditional.questKey);
 
-  // check if there was an objectiveId from the conditional.
-  if (questConditional.objectiveId !== null && questConditional.objectiveId >= 0)
+  // a conditional naming an objective waits on that objective.
+  if (questConditional.objectiveKey !== String.empty)
   {
     // validate the quest objective is in the target state- which defaults to active.
-    return quest.isObjectiveInState(questConditional.state, questConditional.objectiveId);
+    return quest.isObjectiveInState(questConditional.state, questConditional.objectiveKey);
   }
-  // the conditional didn't have an objective, or it was negative (which translates to quest state evaluation).
-  else
-  {
-    // make sure the quest itself is in the target state.
-    return quest.state === questConditional.state;
-  }
+
+  // a conditional naming no objective waits on the quest itself being in the target state.
+  return quest.state === questConditional.state;
 };
 //endregion Game_Event

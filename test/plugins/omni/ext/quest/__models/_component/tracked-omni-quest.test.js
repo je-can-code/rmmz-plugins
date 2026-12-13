@@ -68,15 +68,15 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
    * Builds a minimal fake {@link TrackedOmniObjective} stand-in exposing just the duck-typed surface
    * TrackedOmniQuest relies on, so these tests exercise quest-level orchestration without depending on
    * TrackedOmniObjective's own implementation.
-   * @param {number} id
+   * @param {string} key
    * @param {number} state
    * @param {boolean=} hidden
    * @returns {object}
    */
-  function fakeObjective(id, state, hidden = false)
+  function fakeObjective(key, state, hidden = false)
   {
     return {
-      id,
+      key,
       state,
       hidden,
       // these read `this.state` (not the factory's `state` parameter) so that mutating `.state` via
@@ -101,6 +101,10 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
       {
         return this.state === OmniObjective.States.Missed;
       },
+      isFinalized()
+      {
+        return this.isCompleted() || this.isFailed() || this.isMissed();
+      },
       isHidden()
       {
         return this.hidden;
@@ -115,13 +119,21 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
 
   describe('constructor', () =>
   {
-    it('sorts objectives by ascending id and starts Inactive/untracked', () =>
+    it('keeps the objectives in the order they were given and starts Inactive/untracked', () =>
     {
-      const objectives = [ fakeObjective(2, OmniObjective.States.Inactive), fakeObjective(0, OmniObjective.States.Inactive), fakeObjective(1, OmniObjective.States.Inactive) ];
+      // Arrange- the keys run against alphabetical order on purpose, so any sort at all would show:
+      // the order the config lists the objectives in is the order the quest resolves them in.
+      const objectives = [
+        fakeObjective('step-c', OmniObjective.States.Inactive),
+        fakeObjective('step-a', OmniObjective.States.Inactive),
+        fakeObjective('step-b', OmniObjective.States.Inactive),
+      ];
 
+      // Act
       const quest = new TrackedOmniQuest('quest-key', 'main', objectives);
 
-      expect(quest.objectives.map(o => o.id)).toEqual([ 0, 1, 2 ]);
+      // Assert
+      expect(quest.objectives.map(objective => objective.key)).toEqual([ 'step-c', 'step-a', 'step-b' ]);
       expect(quest.state).toBe(OmniQuest.States.Inactive);
       expect(quest.tracked).toBe(false);
     });
@@ -133,7 +145,7 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
 
     beforeEach(() =>
     {
-      quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
+      quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Inactive) ]);
     });
 
     it('name/recommendedLevel/unknownHint/overview read straight from the metadata map', () =>
@@ -164,7 +176,7 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
       // the lone objective is hidden on purpose- the visible-objective fallback would otherwise
       // answer true on its own, and the quest being active would prove nothing.
       const quest = new TrackedOmniQuest('quest-key', 'main', [
-        fakeObjective(0, OmniObjective.States.Active, true),
+        fakeObjective('step-a', OmniObjective.States.Active, true),
       ]);
       quest.state = OmniQuest.States.Active;
 
@@ -173,16 +185,16 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
 
     it('inactive quests can be tracked only if some objective is not hidden', () =>
     {
-      const hiddenOnly = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive, true) ]);
+      const hiddenOnly = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Inactive, true) ]);
       expect(hiddenOnly.canBeTracked()).toBe(false);
 
-      const withVisible = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive, false) ]);
+      const withVisible = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Inactive, false) ]);
       expect(withVisible.canBeTracked()).toBe(true);
     });
 
     it('isTracked treats both boolean true and the string "true" as tracked', () =>
     {
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Inactive) ]);
 
       quest.tracked = true;
       expect(quest.isTracked()).toBe(true);
@@ -196,7 +208,7 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
 
     it('toggleTracked flips the flag when no forced state is given', () =>
     {
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Inactive) ]);
 
       quest.toggleTracked();
       expect(quest.tracked).toBe(true);
@@ -207,7 +219,7 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
 
     it('toggleTracked sets the exact forced state when provided', () =>
     {
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Inactive) ]);
 
       quest.toggleTracked(true);
       expect(quest.tracked).toBe(true);
@@ -221,7 +233,7 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
   {
     it('isInactive/isActive/isCompleted/isFailed/isMissed reflect the current state', () =>
     {
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Inactive) ]);
 
       expect(quest.isInactive()).toBe(true);
       expect(quest.isKnown()).toBe(false);
@@ -242,7 +254,7 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
 
     it('isFinalized is true only for completed/failed/missed', () =>
     {
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Inactive) ]);
 
       quest.state = OmniQuest.States.Active;
       expect(quest.isFinalized()).toBe(false);
@@ -252,57 +264,75 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
     });
   });
 
-  describe('isObjectiveInState / isObjectiveCompleted / canExecuteObjectiveById', () =>
+  describe('objectiveByKey / isObjectiveInState / isObjectiveCompleted / canExecuteObjective', () =>
   {
-    it('falls back to the immediate active objective when no id is provided', () =>
+    it('finds the objective carrying the given key, not a sibling whose key merely starts the same', () =>
     {
-      const active = fakeObjective(1, OmniObjective.States.Active);
-      const quest = new TrackedOmniQuest('quest-key', 'main', [
-        fakeObjective(0, OmniObjective.States.Completed), active,
-      ]);
+      // Arrange- the near miss sits first, so a lookup that matched loosely, or just took the first
+      // objective, would hand it back instead.
+      const nearMiss = fakeObjective('ask-millie-again', OmniObjective.States.Active);
+      const target = fakeObjective('ask-millie', OmniObjective.States.Inactive);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ nearMiss, target ]);
 
-      expect(quest.canExecuteObjectiveById()).toBe(true);
+      // Act
+      const found = quest.objectiveByKey('ask-millie');
+
+      // Assert
+      expect(found).toBe(target);
     });
 
-    it('falls back to the first objective when there is no active objective', () =>
+    it('stops loudly on a key the quest has no objective for', () =>
     {
-      const quest = new TrackedOmniQuest('quest-key', 'main', [
-        fakeObjective(0, OmniObjective.States.Inactive),
-      ]);
+      // Arrange- an old numbered reference is exactly the mistake this has to surface, rather than
+      // quietly answering false as though the step simply had not started.
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Active) ]);
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-      expect(quest.isObjectiveCompleted()).toBe(false);
+      // Act & Assert
+      expect(() => quest.objectiveByKey('2')).toThrow('Attempted to leverage a non-existent objective of the quest quest-key: 2.');
+      expect(errorSpy).toHaveBeenCalled();
+
+      errorSpy.mockRestore();
     });
 
-    it('returns false for a non-existent objective id', () =>
+    it('isObjectiveInState answers for the named objective', () =>
     {
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
-
-      expect(quest.isObjectiveInState(OmniObjective.States.Active, 99)).toBe(false);
-      expect(quest.canExecuteObjectiveById(99)).toBe(false);
-    });
-
-    it('refuses an objective that exists but is not currently active', () =>
-    {
-      // Arrange- the objective is found, so the missing-objective guard is not in play; only the
-      // state check can refuse it, and a completed step is not one the player can act on again.
+      // Arrange- the sibling is in the asked-about state too, so answering for the wrong objective
+      // would read true for the one that is not.
       const quest = new TrackedOmniQuest('quest-key', 'main', [
-        fakeObjective(0, OmniObjective.States.Completed),
-        fakeObjective(1, OmniObjective.States.Active),
+        fakeObjective('step-a', OmniObjective.States.Active),
+        fakeObjective('step-b', OmniObjective.States.Inactive),
       ]);
 
       // Act & Assert
-      expect(quest.canExecuteObjectiveById(0)).toBe(false);
+      expect(quest.isObjectiveInState(OmniObjective.States.Active, 'step-a')).toBe(true);
+      expect(quest.isObjectiveInState(OmniObjective.States.Active, 'step-b')).toBe(false);
     });
 
-    it('isObjectiveCompleted checks the explicit objective id when provided', () =>
+    it('isObjectiveCompleted answers for the named objective', () =>
     {
+      // Arrange
       const quest = new TrackedOmniQuest('quest-key', 'main', [
-        fakeObjective(0, OmniObjective.States.Completed),
-        fakeObjective(1, OmniObjective.States.Active),
+        fakeObjective('step-a', OmniObjective.States.Completed),
+        fakeObjective('step-b', OmniObjective.States.Active),
       ]);
 
-      expect(quest.isObjectiveCompleted(0)).toBe(true);
-      expect(quest.isObjectiveCompleted(1)).toBe(false);
+      // Act & Assert
+      expect(quest.isObjectiveCompleted('step-a')).toBe(true);
+      expect(quest.isObjectiveCompleted('step-b')).toBe(false);
+    });
+
+    it('canExecuteObjective allows the objective in progress and refuses one that is not', () =>
+    {
+      // Arrange- a completed step is found, but it is not one the player can act on again.
+      const quest = new TrackedOmniQuest('quest-key', 'main', [
+        fakeObjective('step-a', OmniObjective.States.Completed),
+        fakeObjective('step-b', OmniObjective.States.Active),
+      ]);
+
+      // Act & Assert
+      expect(quest.canExecuteObjective('step-b')).toBe(true);
+      expect(quest.canExecuteObjective('step-a')).toBe(false);
     });
   });
 
@@ -310,7 +340,7 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
   {
     it('canBeUnlocked is true only while the quest is still unknown (inactive)', () =>
     {
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Inactive) ]);
 
       expect(quest.canBeUnlocked()).toBe(true);
 
@@ -318,19 +348,42 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
       expect(quest.canBeUnlocked()).toBe(false);
     });
 
-    it('unlock activates the target objective and refreshes state to Active', () =>
+    it('unlock opens the first objective and refreshes state to Active', () =>
     {
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
+      // Arrange
+      const first = fakeObjective('step-a', OmniObjective.States.Inactive);
+      const second = fakeObjective('step-b', OmniObjective.States.Inactive);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ first, second ]);
 
+      // Act
       quest.unlock();
 
-      expect(quest.objectives[0].state).toBe(OmniObjective.States.Active);
+      // Assert
+      expect(first.state).toBe(OmniObjective.States.Active);
+      expect(second.state).toBe(OmniObjective.States.Inactive);
+      expect(quest.state).toBe(OmniQuest.States.Active);
+    });
+
+    it('unlock passes over an objective already done rather than opening it again', () =>
+    {
+      // Arrange- the first step was finished before the quest was ever unlocked, which a slay or a
+      // fetch on a visible step can do; reopening it would put a done step back in front of the player.
+      const doneEarly = fakeObjective('step-a', OmniObjective.States.Completed);
+      const next = fakeObjective('step-b', OmniObjective.States.Inactive);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ doneEarly, next ]);
+
+      // Act
+      quest.unlock();
+
+      // Assert
+      expect(doneEarly.state).toBe(OmniObjective.States.Completed);
+      expect(next.state).toBe(OmniObjective.States.Active);
       expect(quest.state).toBe(OmniQuest.States.Active);
     });
 
     it('unlock is a no-op with a console warning when the quest cannot be unlocked', () =>
     {
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Inactive) ]);
       quest.state = OmniQuest.States.Completed;
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
@@ -343,7 +396,7 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
 
     it('reset reverts the quest and every objective back to Inactive', () =>
     {
-      const objective = fakeObjective(0, OmniObjective.States.Active);
+      const objective = fakeObjective('step-a', OmniObjective.States.Active);
       const quest = new TrackedOmniQuest('quest-key', 'main', [ objective ]);
       quest.state = OmniQuest.States.Active;
 
@@ -354,28 +407,99 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
     });
   });
 
-  describe('progressObjectives / _fastForwardToNextObjective', () =>
+  describe('completeObjective / _fastForwardToNextObjective', () =>
   {
-    it('completes the single active objective and activates the next inactive one', () =>
+    it('completes the named objective and walks on to the next once nothing else is in progress', () =>
     {
-      const first = fakeObjective(0, OmniObjective.States.Active);
-      const second = fakeObjective(1, OmniObjective.States.Inactive);
+      // Arrange
+      const first = fakeObjective('step-a', OmniObjective.States.Active);
+      const second = fakeObjective('step-b', OmniObjective.States.Inactive);
       const quest = new TrackedOmniQuest('quest-key', 'main', [ first, second ]);
+      quest.state = OmniQuest.States.Active;
 
-      quest.progressObjectives();
+      // Act
+      quest.completeObjective('step-a');
 
+      // Assert
       expect(first.state).toBe(OmniObjective.States.Completed);
       expect(second.state).toBe(OmniObjective.States.Active);
+      expect(quest.state).toBe(OmniQuest.States.Active);
+    });
+
+    it('leaves an objective already done exactly as it is, and moves nothing along', () =>
+    {
+      // Arrange- a missed step rather than a completed one: completing a missed step would flip it to
+      // completed, so this tells "already done" apart from "already completed". nothing is in progress
+      // and a step still waits, so anything past the guard would also walk onto it.
+      const missed = fakeObjective('step-a', OmniObjective.States.Missed);
+      const waiting = fakeObjective('step-b', OmniObjective.States.Inactive);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ missed, waiting ]);
+      quest.state = OmniQuest.States.Active;
+
+      // Act
+      quest.completeObjective('step-a');
+
+      // Assert
+      expect(missed.state).toBe(OmniObjective.States.Missed);
+      expect(waiting.state).toBe(OmniObjective.States.Inactive);
+    });
+
+    it('finishing an objective early, while another is in progress, leaves the quest on that other one', () =>
+    {
+      // Arrange- the visible second step is finished before the first; walking now would open the
+      // third beside the first, leaving two steps in progress.
+      const inProgress = fakeObjective('step-a', OmniObjective.States.Active);
+      const finishedEarly = fakeObjective('step-b', OmniObjective.States.Inactive);
+      const later = fakeObjective('step-c', OmniObjective.States.Inactive);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ inProgress, finishedEarly, later ]);
+      quest.state = OmniQuest.States.Active;
+      const refreshSpy = vi.spyOn(quest, 'refreshState');
+
+      // Act
+      quest.completeObjective('step-b');
+
+      // Assert
+      expect(finishedEarly.state).toBe(OmniObjective.States.Completed);
+      expect(inProgress.state).toBe(OmniObjective.States.Active);
+      expect(later.state).toBe(OmniObjective.States.Inactive);
+      expect(refreshSpy).toHaveBeenCalled();
+
+      refreshSpy.mockRestore();
+    });
+
+    it('finishing an objective of a locked quest unlocks it, closing the quest through to its dependents', () =>
+    {
+      // Arrange- a one-step locked quest. unlocking is what walks it, and with nothing left to open the
+      // walk has to close the quest properly, sweeping the quests waiting on it.
+      const only = fakeObjective('step-a', OmniObjective.States.Inactive);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ only ]);
+      const unlockSpy = vi.spyOn(quest, 'unlock');
+
+      // Act
+      quest.completeObjective('step-a');
+
+      // Assert
+      expect(unlockSpy).toHaveBeenCalled();
+      expect(only.state).toBe(OmniObjective.States.Completed);
+      expect(quest.state).toBe(OmniQuest.States.Completed);
+      expect(QuestManager.getValidQuestCompletionObjectives).toHaveBeenCalled();
+
+      unlockSpy.mockRestore();
     });
 
     it('completes the quest once there are no more objectives to activate', () =>
     {
-      const only = fakeObjective(0, OmniObjective.States.Active);
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ only ]);
+      // Arrange
+      const done = fakeObjective('step-a', OmniObjective.States.Completed);
+      const last = fakeObjective('step-b', OmniObjective.States.Active);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ done, last ]);
+      quest.state = OmniQuest.States.Active;
 
-      quest.progressObjectives();
+      // Act
+      quest.completeObjective('step-b');
 
-      expect(only.state).toBe(OmniObjective.States.Completed);
+      // Assert
+      expect(last.state).toBe(OmniObjective.States.Completed);
       expect(quest.state).toBe(OmniQuest.States.Completed);
       // closing the quest is what sweeps other quests waiting on this one; refreshing the state off
       // the last objective reaches Completed on its own, so only this proves the closure ran.
@@ -386,14 +510,15 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
     {
       // Arrange- the middle step is already satisfied the moment it activates, so the cursor has to
       // walk past it rather than stopping there or falling off the end of the quest.
-      const first = fakeObjective(0, OmniObjective.States.Active);
-      const alreadyFulfilled = fakeObjective(1, OmniObjective.States.Inactive);
+      const first = fakeObjective('step-a', OmniObjective.States.Active);
+      const alreadyFulfilled = fakeObjective('step-b', OmniObjective.States.Inactive);
       alreadyFulfilled.isFulfilled = () => true;
-      const remaining = fakeObjective(2, OmniObjective.States.Inactive);
+      const remaining = fakeObjective('step-c', OmniObjective.States.Inactive);
       const quest = new TrackedOmniQuest('quest-key', 'main', [ first, alreadyFulfilled, remaining ]);
+      quest.state = OmniQuest.States.Active;
 
       // Act
-      quest.progressObjectives();
+      quest.completeObjective('step-a');
 
       // Assert
       expect(alreadyFulfilled.state).toBe(OmniObjective.States.Completed);
@@ -401,50 +526,22 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
       expect(quest.state).toBe(OmniQuest.States.Active);
     });
 
-    it('warns and does not touch objectives when multiple are active at once', () =>
-    {
-      const a = fakeObjective(0, OmniObjective.States.Active);
-      const b = fakeObjective(1, OmniObjective.States.Active);
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ a, b ]);
-      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-      quest.progressObjectives();
-
-      expect(a.state).toBe(OmniObjective.States.Active);
-      expect(b.state).toBe(OmniObjective.States.Active);
-      expect(warnSpy).toHaveBeenCalled();
-      warnSpy.mockRestore();
-    });
-
     it('auto-completes a newly-activated objective that reports as already fulfilled', () =>
     {
-      const alreadyFulfilled = fakeObjective(1, OmniObjective.States.Inactive);
+      // Arrange
+      const alreadyFulfilled = fakeObjective('step-b', OmniObjective.States.Inactive);
       alreadyFulfilled.isFulfilled = () => true;
       const quest = new TrackedOmniQuest('quest-key', 'main', [
-        fakeObjective(0, OmniObjective.States.Active), alreadyFulfilled,
+        fakeObjective('step-a', OmniObjective.States.Active), alreadyFulfilled,
       ]);
-
-      quest.progressObjectives();
-
-      expect(alreadyFulfilled.state).toBe(OmniObjective.States.Completed);
-      expect(quest.state).toBe(OmniQuest.States.Completed);
-    });
-
-    it('activates the next objective when none were active to complete first', () =>
-    {
-      // Arrange- a quest is unlocked with everything inactive, and this is what walks the cursor
-      // onto the first step. Requiring an active objective to already exist would leave a freshly
-      // unlocked quest permanently showing nothing to do.
-      const first = fakeObjective(0, OmniObjective.States.Inactive);
-      const second = fakeObjective(1, OmniObjective.States.Inactive);
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ first, second ]);
+      quest.state = OmniQuest.States.Active;
 
       // Act
-      quest.progressObjectives();
+      quest.completeObjective('step-a');
 
       // Assert
-      expect(first.state).toBe(OmniObjective.States.Active);
-      expect(second.state).toBe(OmniObjective.States.Inactive);
+      expect(alreadyFulfilled.state).toBe(OmniObjective.States.Completed);
+      expect(quest.state).toBe(OmniQuest.States.Completed);
     });
   });
 
@@ -452,8 +549,8 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
   {
     it('returns all currently-active objectives, and the first as immediate', () =>
     {
-      const a = fakeObjective(0, OmniObjective.States.Active);
-      const b = fakeObjective(1, OmniObjective.States.Active);
+      const a = fakeObjective('step-a', OmniObjective.States.Active);
+      const b = fakeObjective('step-b', OmniObjective.States.Active);
       const quest = new TrackedOmniQuest('quest-key', 'main', [ a, b ]);
 
       expect(quest.activeObjectives()).toEqual([ a, b ]);
@@ -462,65 +559,43 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
 
     it('immediateObjective is undefined when nothing is active', () =>
     {
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Inactive) ]);
 
       expect(quest.immediateObjective()).toBeUndefined();
     });
   });
 
-  describe('flag*/changeTargetObjectiveState', () =>
+  describe('flagObjectiveAsMissed / _changeObjectiveState', () =>
   {
     it('flagObjectiveAsMissed changes state and refreshes the quest', () =>
     {
       // Arrange- the quest's only objective gets missed, so the refresh reads the whole quest as missed.
-      const objective = fakeObjective(0, OmniObjective.States.Active);
+      const objective = fakeObjective('step-a', OmniObjective.States.Active);
       const quest = new TrackedOmniQuest('quest-key', 'main', [ objective ]);
 
       // Act
-      quest.flagObjectiveAsMissed(0);
+      quest.flagObjectiveAsMissed('step-a');
 
       // Assert
       expect(objective.state).toBe(OmniObjective.States.Missed);
       expect(quest.state).toBe(OmniQuest.States.Missed);
     });
 
-    it('changeTargetObjectiveState is a no-op when the objective is already the target state', () =>
+    it('_changeObjectiveState is a no-op when the objective is already the target state', () =>
     {
-      const objective = fakeObjective(0, OmniObjective.States.Completed);
+      // Arrange
+      const objective = fakeObjective('step-a', OmniObjective.States.Missed);
       const quest = new TrackedOmniQuest('quest-key', 'main', [ objective ]);
-      quest.state = OmniQuest.States.Completed;
+      quest.state = OmniQuest.States.Missed;
       const refreshSpy = vi.spyOn(quest, 'refreshState');
 
-      quest.flagObjectiveAsCompleted(0);
+      // Act
+      quest.flagObjectiveAsMissed('step-a');
 
+      // Assert
       expect(refreshSpy).not.toHaveBeenCalled();
-    });
-  });
 
-  describe('getFallbackObjectiveId', () =>
-  {
-    it('returns the given objectiveId when provided, even 0', () =>
-    {
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
-
-      expect(quest.getFallbackObjectiveId(0)).toBe(0);
-    });
-
-    it('falls back to the immediate active objective id', () =>
-    {
-      const quest = new TrackedOmniQuest('quest-key', 'main', [
-        fakeObjective(0, OmniObjective.States.Inactive),
-        fakeObjective(1, OmniObjective.States.Active),
-      ]);
-
-      expect(quest.getFallbackObjectiveId()).toBe(1);
-    });
-
-    it('falls back to 0 when there is no immediate objective', () =>
-    {
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(5, OmniObjective.States.Inactive) ]);
-
-      expect(quest.getFallbackObjectiveId()).toBe(0);
+      refreshSpy.mockRestore();
     });
   });
 
@@ -529,9 +604,9 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
     it('flagAsMissed misses every active/inactive objective, leaving finalized ones untouched', () =>
     {
       // Arrange
-      const active = fakeObjective(0, OmniObjective.States.Active);
-      const inactive = fakeObjective(1, OmniObjective.States.Inactive);
-      const completed = fakeObjective(2, OmniObjective.States.Completed);
+      const active = fakeObjective('step-a', OmniObjective.States.Active);
+      const inactive = fakeObjective('step-b', OmniObjective.States.Inactive);
+      const completed = fakeObjective('step-c', OmniObjective.States.Completed);
       const quest = new TrackedOmniQuest('quest-key', 'main', [ active, inactive, completed ]);
 
       // Act
@@ -547,8 +622,8 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
     {
       // Arrange- a completed objective is the sibling that must survive: deriving the state from the
       // objectives would read completed-plus-missed as a finished quest, which is the bug this pins.
-      const completed = fakeObjective(0, OmniObjective.States.Completed);
-      const active = fakeObjective(1, OmniObjective.States.Active);
+      const completed = fakeObjective('step-a', OmniObjective.States.Completed);
+      const active = fakeObjective('step-b', OmniObjective.States.Active);
       const quest = new TrackedOmniQuest('quest-key', 'main', [ completed, active ]);
 
       // Act
@@ -561,7 +636,7 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
 
     it('flagAsFailed fails every active/inactive objective', () =>
     {
-      const active = fakeObjective(0, OmniObjective.States.Active);
+      const active = fakeObjective('step-a', OmniObjective.States.Active);
       const quest = new TrackedOmniQuest('quest-key', 'main', [ active ]);
 
       quest.flagAsFailed();
@@ -572,8 +647,8 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
 
     it('flagAsCompleted completes active objectives and misses inactive ones, then checks quest-completion chains', () =>
     {
-      const active = fakeObjective(0, OmniObjective.States.Active);
-      const inactive = fakeObjective(1, OmniObjective.States.Inactive);
+      const active = fakeObjective('step-a', OmniObjective.States.Active);
+      const inactive = fakeObjective('step-b', OmniObjective.States.Inactive);
       const quest = new TrackedOmniQuest('quest-key', 'main', [ active, inactive ]);
 
       quest.flagAsCompleted();
@@ -586,27 +661,26 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
 
     it('_processQuestCompletionQuestsCheck progresses a dependent quest once all its required quests complete', () =>
     {
-      const active = fakeObjective(0, OmniObjective.States.Active);
+      const active = fakeObjective('step-a', OmniObjective.States.Active);
       const quest = new TrackedOmniQuest('quest-key', 'main', [ active ]);
 
-      const dependentObjective = { questKey: 'other-quest', id: 3, hasCompletedAllQuests: () => true };
-      const dependentQuest = { flagObjectiveAsCompleted: vi.fn(), progressObjectives: vi.fn() };
+      const dependentObjective = { questKey: 'other-quest', key: 'finish-the-other', hasCompletedAllQuests: () => true };
+      const dependentQuest = { completeObjective: vi.fn() };
       QuestManager.getValidQuestCompletionObjectives.mockReturnValue([ dependentObjective ]);
       QuestManager.quest.mockReturnValue(dependentQuest);
 
       quest.flagAsCompleted();
 
       expect(QuestManager.quest).toHaveBeenCalledWith('other-quest');
-      expect(dependentQuest.flagObjectiveAsCompleted).toHaveBeenCalledWith(3);
-      expect(dependentQuest.progressObjectives).toHaveBeenCalled();
+      expect(dependentQuest.completeObjective).toHaveBeenCalledWith('finish-the-other');
     });
 
     it('_processQuestCompletionQuestsCheck skips dependent objectives that are not yet fulfilled', () =>
     {
-      const active = fakeObjective(0, OmniObjective.States.Active);
+      const active = fakeObjective('step-a', OmniObjective.States.Active);
       const quest = new TrackedOmniQuest('quest-key', 'main', [ active ]);
 
-      const dependentObjective = { questKey: 'other-quest', id: 3, hasCompletedAllQuests: () => false };
+      const dependentObjective = { questKey: 'other-quest', key: 'finish-the-other', hasCompletedAllQuests: () => false };
       QuestManager.getValidQuestCompletionObjectives.mockReturnValue([ dependentObjective ]);
 
       quest.flagAsCompleted();
@@ -620,8 +694,8 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
     it('prioritizes Failed over any other objective combination', () =>
     {
       const quest = new TrackedOmniQuest('quest-key', 'main', [
-        fakeObjective(0, OmniObjective.States.Failed),
-        fakeObjective(1, OmniObjective.States.Completed),
+        fakeObjective('step-a', OmniObjective.States.Failed),
+        fakeObjective('step-b', OmniObjective.States.Completed),
       ]);
 
       quest.refreshState();
@@ -633,7 +707,7 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
     {
       // the quest starts out already reading Inactive, so it is nudged to Active first; otherwise
       // the assertion would hold for a refresh that did nothing at all.
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Inactive) ]);
       quest.state = OmniQuest.States.Active;
 
       quest.refreshState();
@@ -644,8 +718,8 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
     it('is Active when at least one objective is active', () =>
     {
       const quest = new TrackedOmniQuest('quest-key', 'main', [
-        fakeObjective(0, OmniObjective.States.Completed),
-        fakeObjective(1, OmniObjective.States.Active),
+        fakeObjective('step-a', OmniObjective.States.Completed),
+        fakeObjective('step-b', OmniObjective.States.Active),
       ]);
 
       quest.refreshState();
@@ -658,8 +732,8 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
       // Arrange- two missed objectives and no completed sibling. the completed-plus-missed case in the
       // next test is the near miss that has to land on Completed instead.
       const quest = new TrackedOmniQuest('quest-key', 'main', [
-        fakeObjective(0, OmniObjective.States.Missed),
-        fakeObjective(1, OmniObjective.States.Missed),
+        fakeObjective('step-a', OmniObjective.States.Missed),
+        fakeObjective('step-b', OmniObjective.States.Missed),
       ]);
 
       // Act
@@ -672,8 +746,8 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
     it('is Completed when every objective is completed or missed', () =>
     {
       const quest = new TrackedOmniQuest('quest-key', 'main', [
-        fakeObjective(0, OmniObjective.States.Completed),
-        fakeObjective(1, OmniObjective.States.Missed),
+        fakeObjective('step-a', OmniObjective.States.Completed),
+        fakeObjective('step-b', OmniObjective.States.Missed),
       ]);
 
       quest.refreshState();
@@ -686,8 +760,8 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
       // Arrange- nothing failed, not everything is untouched, and nothing is active, so the run
       // reaches the completion check with a step still waiting: the quest is not over.
       const quest = new TrackedOmniQuest('quest-key', 'main', [
-        fakeObjective(0, OmniObjective.States.Completed),
-        fakeObjective(1, OmniObjective.States.Inactive),
+        fakeObjective('step-a', OmniObjective.States.Completed),
+        fakeObjective('step-b', OmniObjective.States.Inactive),
       ]);
       quest.state = OmniQuest.States.Active;
 
@@ -711,7 +785,7 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
   {
     it('throws for an out-of-range state', () =>
     {
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Inactive) ]);
 
       expect(() => quest.setState(-1)).toThrow('Invalid quest state provided for setting of state.');
       expect(() => quest.setState(5)).toThrow('Invalid quest state provided for setting of state.');
@@ -719,7 +793,7 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
 
     it('is a no-op when the state does not change', () =>
     {
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Inactive) ]);
       const onChangeSpy = vi.spyOn(quest, 'onQuestStateChange');
 
       quest.setState(OmniQuest.States.Inactive);
@@ -729,7 +803,7 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
 
     it('logs via the dialog channel when transitioning to a new, non-inactive state', () =>
     {
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Inactive) ]);
 
       const builtLog = {};
       const builder = { setLines: vi.fn().mockReturnThis(), build: vi.fn(() => builtLog) };
@@ -749,7 +823,7 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
 
     it('does not log when transitioning back to Inactive', () =>
     {
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Inactive) ]);
       quest.state = OmniQuest.States.Active;
 
       // J-Log must be present for the announcement path to run at all.
@@ -802,7 +876,7 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
       {
         // Arrange- the journal is the only place a quest state change is visible, so a state with no
         // sentence is a change the player never learns about.
-        const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
+        const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Inactive) ]);
         const builder = installLogBuilder();
 
         // Act
@@ -819,7 +893,7 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
       // is a state that got onto the instance without going through it: a savefile carrying a value
       // this build no longer recognizes. It warns rather than throwing, because a journal line is
       // not worth taking a load down over.
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Inactive) ]);
       installLogBuilder();
       quest.state = 999;
       const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -841,7 +915,7 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
     {
       // Arrange- failed and missed are distinct endings but both are endings, and a quest that
       // reported either as unfinished would keep re-evaluating its objectives forever.
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Inactive) ]);
       quest.state = OmniQuest.States.Failed;
 
       // Act & Assert
@@ -851,7 +925,7 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
     it('is finalized once the quest has been missed', () =>
     {
       // Arrange
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Inactive) ]);
       quest.state = OmniQuest.States.Missed;
 
       // Act & Assert
@@ -861,7 +935,7 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
     it('is not finalized while the quest is still active', () =>
     {
       // Arrange
-      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective(0, OmniObjective.States.Inactive) ]);
+      const quest = new TrackedOmniQuest('quest-key', 'main', [ fakeObjective('step-a', OmniObjective.States.Inactive) ]);
       quest.state = OmniQuest.States.Active;
 
       // Act & Assert
@@ -875,9 +949,9 @@ describe('TrackedOmniQuest (omni ext/quest, direct src import)', () =>
     {
       // Arrange- an objective the player already completed stays completed; failing the quest must
       // not rewrite history it already showed them in the journal.
-      const completed = fakeObjective(0, OmniObjective.States.Completed);
-      const active = fakeObjective(1, OmniObjective.States.Active);
-      const inactive = fakeObjective(2, OmniObjective.States.Inactive);
+      const completed = fakeObjective('step-a', OmniObjective.States.Completed);
+      const active = fakeObjective('step-b', OmniObjective.States.Active);
+      const inactive = fakeObjective('step-c', OmniObjective.States.Inactive);
       const quest = new TrackedOmniQuest('quest-key', 'main', [ completed, active, inactive ]);
 
       // Act

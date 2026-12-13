@@ -7559,15 +7559,18 @@ Event pages (comment, gates the whole page); "Show Choices" branches (comment, g
 page condition evaluation / choice list building
 
 **Effect:**
-gates visibility behind quest state. Accepts one of three array shapes: `[QUEST_KEY]` (valid
-while the quest is active in any objective), `[QUEST_KEY, OBJECTIVE_ID]` (valid while that
-specific objective is active), or `[QUEST_KEY, OBJECTIVE_ID, STATE]` (valid only while that
-objective is in STATE — one of `inactive`/`active`/`completed`/`failed`/`missed`).
+gates visibility behind quest state. Accepts one of four array shapes: `[QUEST_KEY]` (valid
+while the quest is active in any objective), `[QUEST_KEY, STATE]` (valid while the quest itself is
+in STATE), `[QUEST_KEY, OBJECTIVE_KEY]` (valid while the objective with that key is active), or
+`[QUEST_KEY, OBJECTIVE_KEY, STATE]` (valid only while that objective is in STATE). STATE is one of
+`inactive`/`active`/`completed`/`failed`/`missed`, and a state word in the second slot always
+means the quest's own state, so no objective key may be one. Objectives are named by key, never
+by position, and a quest or objective key the quest data lacks stops the game with an error.
 
 ```
-<pageQuestCondition:[herbalist_delivery, 2, completed]>
+<pageQuestCondition:[herbalist_delivery, pick-herbs, completed]>
 ```
-This event page is only active once objective 2 of the "herbalist_delivery" quest is completed.
+This event page is only active once the "herbalist_delivery" quest's `pick-herbs` objective is completed.
 
 ---
 

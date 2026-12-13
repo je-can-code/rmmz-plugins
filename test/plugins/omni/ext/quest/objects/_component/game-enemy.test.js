@@ -88,22 +88,22 @@ describe('Game_Enemy ext/quest augments (direct src import)', () =>
       // Arrange
       const enemy = new globalThis.Game_Enemy();
       const objective = {
-        id: 2,
+        key: 'slay-wolves',
         questKey: 'quest-1',
         isSlayTarget: vi.fn().mockReturnValue(true),
         incrementSlayTargetEnemyAmount: vi.fn(),
         hasSlainEnoughEnemies: vi.fn().mockReturnValue(true),
       };
       FakeQuestManager.getValidSlayObjectives.mockReturnValue([ objective ]);
-      const quest = { flagObjectiveAsCompleted: vi.fn(), progressObjectives: vi.fn() };
+      const quest = { completeObjective: vi.fn() };
       FakeQuestManager.quest.mockReturnValue(quest);
 
       // Act
       enemy.onDeath();
 
       // Assert
-      expect(quest.flagObjectiveAsCompleted).toHaveBeenCalledWith(2);
-      expect(quest.progressObjectives).toHaveBeenCalled();
+      expect(FakeQuestManager.quest).toHaveBeenCalledWith('quest-1');
+      expect(quest.completeObjective).toHaveBeenCalledWith('slay-wolves');
     });
   });
 });
