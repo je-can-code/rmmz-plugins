@@ -42,11 +42,8 @@ Game_Enemy.prototype.processSlayQuestsCheck = function()
     // grab the quest for reference.
     const questToProgress = QuestManager.quest(objective.questKey);
 
-    // flag the quest objective as completed.
-    questToProgress.flagObjectiveAsCompleted(objective.id);
-
-    // progress the quest to active its next objective.
-    questToProgress.progressObjectives();
+    // complete the objective, which moves its quest along.
+    questToProgress.completeObjective(objective.key);
   });
 };
 //endregion Game_Enemy

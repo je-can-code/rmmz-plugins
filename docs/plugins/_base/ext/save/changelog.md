@@ -11,6 +11,9 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 1.0.4
+  - Fixed saving failing on a map with a parallel event running. The interpreter a parallel page holds is saved with
+    its event, so a loaded game picks that page up where it was instead of showing it and never running it again.
 ### 1.0.3
   - Routed the generation-fallback and dropped-slice warnings through J-Base's new Diagnostics, replacing the
     hand-written "[save]" prefix so these read the same as every other plugin's console output.

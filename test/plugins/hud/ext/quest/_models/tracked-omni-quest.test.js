@@ -29,11 +29,9 @@ describe('TrackedOmniQuest ext/quest augments (direct src import)', () =>
     }
 
     StubTrackedOmniQuest.prototype.refreshState = vi.fn();
-    StubTrackedOmniQuest.prototype.unlock = vi.fn(function(objectiveId = null)
-    {
-      // the real base implementation would apply the objectiveId; irrelevant to this augment's branching.
-      this.unlockedWith = objectiveId;
-    });
+    // the real base implementation walks the quest to its first objective not yet done; irrelevant to this
+    // augment's branching, which only reads the state the stub was built with.
+    StubTrackedOmniQuest.prototype.unlock = vi.fn();
     StubTrackedOmniQuest.prototype.toggleTracked = vi.fn();
     globalThis.TrackedOmniQuest = StubTrackedOmniQuest;
 
@@ -85,10 +83,12 @@ describe('TrackedOmniQuest ext/quest augments (direct src import)', () =>
       globalThis.QuestManager.trackedQuests.mockReturnValue([]);
 
       // Act
-      quest.unlock(3);
+      quest.unlock();
 
       // Assert
-      expect(globalThis.J.HUD.EXT.QUEST.Aliased.TrackedOmniQuest.get('unlock')).toHaveBeenCalledWith(3);
+      const originalUnlock = globalThis.J.HUD.EXT.QUEST.Aliased.TrackedOmniQuest.get('unlock');
+      expect(originalUnlock).toHaveBeenCalledTimes(1);
+      expect(originalUnlock.mock.contexts.at(0)).toBe(quest);
     });
 
     it('starts tracking and refreshes the hud when no quests are tracked and this quest is now active', () =>

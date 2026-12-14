@@ -100,6 +100,16 @@ class J_AbsPluginMetadata
     this.AiAllyDefensiveGuardMaxHoldFrames = 120;
     // Hold guard only while the closest hostile is within this tile-ish distance; wider clusters no longer justify turtling.
     this.AiAllyDefensiveGuardMaintainMaxTiles = 2.35;
+
+    // AI phase 2 repositioning: how far a step must carry a battler from where it last stood to count as landing,
+    // in frames of that battler's own walking distance. a real walk clears it within a handful of frames at any
+    // speed, while a battler shuffling a step back and forth against whatever blocks it stays inside it.
+    this.AiRepositionProgressSteps = 4;
+
+    // how many repositioning frames without a landed step a battler endures before settling for what it can do
+    // from where it stands. half a second outlasts an ally brushing past, and is short enough that nobody watches
+    // a battler walk in place with its action ready.
+    this.AiRepositionStallFrames = 30;
   }
 
   /**

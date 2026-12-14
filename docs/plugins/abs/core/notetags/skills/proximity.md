@@ -13,7 +13,13 @@ Defines the maximum tile distance between the battler and the target at which th
 purposes:
 
 1. AI GATE: An AI-controlled battler will not attempt this skill unless they are within VAL tiles of their current
-   target.
+   target. A battler that decides on it from farther away walks toward the target first. Once in reach, a battler
+   using a line, a wall, or a narrow arc also steps sideways to line up with its target before firing.
+
+   A battler whose steps stop landing gives up on them after half a second, rather than walking in place for as
+   long as its target stands still: the target's own body in the way, or a step that something refuses. Still out of
+   reach, it drops the skill and decides again. Already in reach and only lining up, it fires from where it
+   stands.
 
 2. DIRECT SKILL RANGE: For skills that also carry `<direct>`, proximity defines the search radius for target selection
    at decision time. The engine will only lock onto targets within this distance. All direct skills must have this tag

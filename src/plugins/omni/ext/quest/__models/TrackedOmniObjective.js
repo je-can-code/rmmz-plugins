@@ -236,26 +236,27 @@ class TrackedOmniObjective
 
   /**
    * Initialize an objective tracker for an quest.
-   * @param {number} id The id of this objective.
    * @param {string} questKey The key of the quest that owns this objective.
+   * @param {string} key The key naming this objective within its quest.
    * @param {OmniFulfillmentData} omniFulfillmentData The extraneous data on how this objective is to be fulfilled.
    * @param {boolean} hidden Whether or not this objective is hidden.
    * @param {boolean} optional Whether or not this objective is optional for its parent quest.
    */
-
-  constructor(questKey, id, omniFulfillmentData, hidden, optional)
+  constructor(questKey, key, omniFulfillmentData, hidden, optional)
   {
     /**
      * The key of the quest that owns this objective. This is mostly used for metadata lookup.
      * @type {string}
      */
     this.questKey = questKey;
-  
+
     /**
-     * The id of this objective. This is typically used to indicate order between objectives within a single quest.
-     * @type {number}
+     * The key naming this objective within its quest, the same key its {@link OmniObjective} carries in the config.
+     * It is how everything finds this objective, its own metadata included, and it is what carries this objective's
+     * progress across a load. Its order among its siblings is its quest's to keep, not this objective's.
+     * @type {string}
      */
-    this.id = id;
+    this.key = key;
   
     /**
      * Whether or not this objective is currently hidden.
@@ -555,14 +556,18 @@ class TrackedOmniObjective
   }
   
   /**
-   * Gets the metadata for this objective.
+   * Gets the metadata for this objective, found in its quest's config by this objective's key.<br/>
+   * The key is the lookup rather than the position, because the position is only where the objective sits in the
+   * list, and the list is free to change around it.
    * @returns {OmniObjective}
    */
   objectiveMetadata()
   {
-    return this.parentQuestMetadata()
-      .objectives
-      .at(this.id);
+    // grab every objective the parent quest's config defines.
+    const { objectives } = this.parentQuestMetadata();
+
+    // the one carrying this objective's key is this objective's metadata.
+    return objectives.find(objective => objective.key === this.key);
   }
   
   /**

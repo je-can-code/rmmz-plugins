@@ -35,6 +35,14 @@ function buildCharacter(overrides = {})
     _jumping: false,
     lastJump: null,
     getEffectiveRadius: () => 0,
+    getBodyBox()
+    {
+      // a square around the middle of its tile, the body pixel movement gives anyone without a hitbox.
+      const half = this.getEffectiveRadius();
+      const centerX = this.x + 0.5;
+      const centerY = this.y + 0.5;
+      return { left: centerX - half, top: centerY - half, right: centerX + half, bottom: centerY + half };
+    },
     isJumping()
     {
       return this._jumping;
@@ -77,6 +85,7 @@ function buildJabsBattler(character, notes = [])
       getAllNotes: () => notes.map(note => buildSkillRow(note)),
     }),
     resolvePullVector: globalThis.JABS_Battler.prototype.resolvePullVector,
+    measureLandingAgainst: globalThis.JABS_Battler.prototype.measureLandingAgainst,
     pullToCaster: globalThis.JABS_Battler.prototype.pullToCaster,
   };
 }
@@ -216,6 +225,23 @@ describe('J-ABS-Tools pull-forward (direct src import)', () =>
 
       // Assert
       expect(maxPullDistance).toBeCloseTo(1.95);
+    });
+
+    it('lets the pull reach the feet of a tall caster, never stopping short at half its longest side', () =>
+    {
+      // Arrange- a caster six wide and four tall standing on its feet at y 4, with the target straight below.
+      const target = buildCharacter({ x: 2.5, y: 9.5, getEffectiveRadius: () => 0.3 });
+      const jabsTarget = buildJabsBattler(target);
+      const caster = buildCharacter({ getBodyBox: () => ({ left: 0, top: 0, right: 6, bottom: 4 }) });
+      const jabsCaster = buildJabsBattler(caster);
+
+      // Act
+      const { unitX, unitY, maxPullDistance } = jabsTarget.resolvePullVector(jabsCaster);
+
+      // Assert- straight up, all the way to flush beneath the feet.
+      expect(unitX).toBeCloseTo(0);
+      expect(unitY).toBeCloseTo(-1);
+      expect(maxPullDistance).toBeCloseTo(5.65);
     });
 
     it('never returns a negative maxPullDistance when already adjacent', () =>

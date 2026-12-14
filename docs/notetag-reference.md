@@ -2321,6 +2321,28 @@ This battler is assigned to team 2 (inanimate by default convention).
 
 ---
 
+### `<ignoreTeams:[TEAMS]>`
+
+**Applies to:**
+Actors, Classes, Enemy events, Enemies (database default)
+
+**When:**
+always
+
+**Effect:**
+this battler's AI leaves anything on the listed teams alone when choosing a target or a threat, until
+that very battler strikes it or the party leader; a strike is remembered for the rest of the striker's
+life. Hits still land both ways, and ignored battlers still count wherever foes are only tallied, such
+as a "foes nearby" passive. On an actor, a tag on the class wins over the actor's own. An ally ordered
+to charge still goes after whatever the leader is fighting.
+
+```
+<ignoreTeams:[3]>
+```
+This battler never picks a fight with anything on team 3, unless that very battler hits it or the leader.
+
+---
+
 ### `<jabsConfig:noIdle|canIdle|noHpBar|showHpBar|hideStates|showStates|noName|showName|invincible|notInvincible|inanimate|notInanimate>`
 
 **Applies to:**
@@ -2660,7 +2682,11 @@ and — for `<direct>` skills — the search radius used to lock onto a target. 
 Omitting the tag entirely is the opposite of `<proximity:0>`: it states no requirement, so the skill
 is castable from any distance. Note the asymmetry — an explicit `0` is the tightest bound there is
 and no caster ever satisfies it, because a battler can never share a tile with its target. An AI
-holding a skill bounded that way approaches its target forever and never fires.
+holding a skill bounded that way walks up to its target and never fires it.
+
+An AI battler walking into reach gives up once its steps stop landing for half a second (its
+target's own body in the way, a step something refuses): still out of reach, it drops the skill and decides again.
+One already in reach and only lining up a line, wall or narrow arc fires from where it stands.
 
 ```
 <proximity:3>
@@ -3308,7 +3334,7 @@ Successfully evading rolls a 100% chance to grant this battler a self-buff state
 
 **When:**
 any on-chance roll involving this battler (hit, crit, state application and removal, parry, glance,
-procs)
+procs), and harm from the ground it stands on (region hazards and harmful region states)
 
 **Formula context:**
 `a` = the battler being evaluated, `b` = 0, `v` = `$gameVariables._data`.
@@ -3325,7 +3351,10 @@ user's opponents is harm, and anything else it aims is help; when no action aims
 inflicted payload, a spreading state, a state applied as another expires, a state an evasion applies),
 the state decides: one carrying `<type:negative>` is harm, and any other is help. The `this*`
 variants are skill-scoped, stacking on top of the battler-wide total while that skill is in use; a
-roll made with no skill in hand reads the battler-wide totals alone.
+roll made with no skill in hand reads the battler-wide totals alone. Another battler's roll aimed at
+this one never reads its luck, but harm from the ground does: a region hazard or harmful region state
+has no fate of its own, so each lucky roll its victim carries is one more roll it has to pass, each
+curse one more chance for it to land, and it lands at most once a tick.
 
 ```
 <luckyRolls:[Math.floor(a.luk / 20)]>
@@ -3345,12 +3374,15 @@ and ailment aimed at it two more chances to land.
 Actors, Classes, Enemies, Weapons, Armors, States
 
 **When:**
-any on-chance roll where this battler is the roller
+any on-chance roll where this battler is the roller, and harm from the ground it stands on
 
 **Effect:**
 boolean bypass flags rather than reroll counts — short-circuit the entire roll contest instead
 of adding dice. `veryLucky` always succeeds; `veryCursed` always fails. Checked before reroll math
-runs; if both are present on the same battler, lucky wins the tie (avoid stacking both).
+runs; if both are present on the same battler, lucky wins the tie (avoid stacking both). Against harm
+from the ground (region hazards, harmful region states), `veryLucky` shakes off anything short of
+certain and `veryCursed` takes anything with a chance at all; harm at 100% always lands and at 0%
+never does, whatever either flag says.
 
 ```
 <veryLucky>
@@ -3934,14 +3966,16 @@ keeps a thrust action even while two-handed).
 ### `<knockbackResist:VAL>` / `<proximityKnockback:[RADIUS, PCT]>` / `<knockbackAmp:PCT>` / `<thisKnockbackAmp:PCT>`
 
 **Applies to:**
-Weapons, Armors (knockbackResist); Actors, Classes, Enemies, Weapons, Armors, States
-(proximityKnockback, knockbackAmp); Skills, Items (thisKnockbackAmp)
+Actors, Classes, Enemies, Weapons, Armors, States (knockbackResist, proximityKnockback, knockbackAmp);
+Skills, Items (thisKnockbackAmp)
 
 **When:**
 receiving knockback (resist) / dealing knockback (the other three)
 
 **Effect:**
-`knockbackResist` cancels VAL tiles of any incoming knockback. The other three all amplify
+`knockbackResist` cancels VAL percent of any incoming knockback, summed across everything the
+battler carries; a total of 100 or more makes the battler immune, so it does not even hop in place,
+and a J-ABS-Tools `<pullForward>` pull answers to the same resistance. The other three all amplify
 outgoing knockback and sum into one combined percent before being applied as a single multiplier:
 `proximityKnockback` scales by PCT percent per opposing battler found within RADIUS tiles,
 evaluated fresh against the live battlefield each hit (allies within RADIUS don't count);
@@ -4481,13 +4515,19 @@ slip damage-over-time/regen. VAL is applied in full on every tick — there is n
 in full each tick. Positive VAL = gain (regen/meditation); negative VAL = loss (poison/exhaustion).
 Because the full VAL lands every tick, speeding up the tick interval (see `<tickSpeedPercent>`
 below) is what makes a slip effect deal more total damage/healing over time — there is no
-rescaling to compensate.
+rescaling to compensate. VAL describes one stack: a state holding several stacks lands VAL once
+per stack on every tick.
 
 ```
 <hpFlat:-100>
 <mpPercent:50>
 ```
 Loses 100 HP and 50% max MP on every tick this state is active.
+
+```
+<hpFlat:50>
+```
+At seven stacks, heals 350 HP on every tick.
 
 **See also:** `<hpFormula>`, `<thisTickSpeed>`, `<tickSpeedPercent>`, `<dotAmpRate>`
 
@@ -4507,10 +4547,11 @@ the state object itself.
 while the state is active, on the state's tick interval
 
 **Effect:**
-formula-based slip damage/regen, applied in full every tick, same as FLAT/PERCENT above. **Sign is
-inverted from FLAT/PERCENT**: write this like a normal damage formula (positive = harm) — the
-engine negates the result internally, so a positive formula becomes a loss and a negative formula
-becomes a gain.
+formula-based slip damage/regen, applied in full every tick and once per stack, same as
+FLAT/PERCENT above: the formula is worked out once per tick and multiplied by the stack count, so it
+never counts stacks itself. **Sign is inverted from FLAT/PERCENT**: write this like a normal damage
+formula (positive = harm) — the engine negates the result internally, so a positive formula becomes
+a loss and a negative formula becomes a gain.
 
 ```
 <tpFormula:[-(a.atk * 2)]>
@@ -5838,19 +5879,23 @@ a gap close resolves
 
 **Effect:**
 `gapCloseMode` controls HOW the caster travels: `blink` (instant), `jump` (arcing hop, default),
-or `travel` (tile-by-tile, respecting collision en route). `gapClosePosition` controls WHERE the
-caster lands relative to the target: `infront` (adjacent, facing target), `behind` (adjacent, far
-side), or `same` (directly on the target's tile, default). `respectTerrain` cancels the gap close
-entirely if the caster can't legally reach the computed destination — without it, gap close
-bypasses terrain checks like all modes normally do.
+or `travel` (a flat glide along the ground, a jump without the arc). `gapClosePosition` controls WHERE the
+caster lands relative to the target: `infront` (flush against the closest edge between the caster and
+the target, so a caster already touching it hops in place), `behind` (flush against the far edge, along
+the line through the target), or `same` (directly on the target's tile, default). Both edges are the
+target's real body, a custom hitbox's rectangle included. A landing sunk in a wall, inside another body,
+or cut off from the target by a wall slides around the target to the nearest spot that fits, or hops in
+place when none does. `respectTerrain` cancels the gap close entirely if the caster can't legally reach
+the computed destination — without it, the trip crosses terrain freely like all modes normally do, and only
+the landing is checked.
 
 ```
 <gapCloseMode:travel>
 <gapClosePosition:infront>
 <respectTerrain>
 ```
-The caster walks tile-by-tile to land in front of the target, and the gap close is cancelled
-outright if that tile is unreachable.
+The caster glides along the ground to land in front of the target, and the gap close is cancelled
+outright if no walkable path reaches that spot.
 
 ---
 
@@ -5886,8 +5931,10 @@ this skill lands a hit
 **Effect:**
 pulls the target MAGNITUDE tiles toward the caster — the inverse of gap close. NOT key-gated;
 behaves like reverse knockback, so any target without enough `<knockbackResist>` to fully negate
-it gets pulled. If a skill also carries a gap-close tag, the target is pulled first, then the
-caster gap-closes to wherever the target ends up, so the two meet partway.
+it gets pulled. The pull stops flush against the caster's real body, so a big caster with a custom
+hitbox pulls all the way in to where its body actually ends. If a skill also carries a gap-close tag,
+the target is pulled first, then the caster gap-closes to wherever the target ends up, so the two
+meet partway.
 
 ```
 <pullForward:3>
@@ -7512,15 +7559,18 @@ Event pages (comment, gates the whole page); "Show Choices" branches (comment, g
 page condition evaluation / choice list building
 
 **Effect:**
-gates visibility behind quest state. Accepts one of three array shapes: `[QUEST_KEY]` (valid
-while the quest is active in any objective), `[QUEST_KEY, OBJECTIVE_ID]` (valid while that
-specific objective is active), or `[QUEST_KEY, OBJECTIVE_ID, STATE]` (valid only while that
-objective is in STATE — one of `inactive`/`active`/`completed`/`failed`/`missed`).
+gates visibility behind quest state. Accepts one of four array shapes: `[QUEST_KEY]` (valid
+while the quest is active in any objective), `[QUEST_KEY, STATE]` (valid while the quest itself is
+in STATE), `[QUEST_KEY, OBJECTIVE_KEY]` (valid while the objective with that key is active), or
+`[QUEST_KEY, OBJECTIVE_KEY, STATE]` (valid only while that objective is in STATE). STATE is one of
+`inactive`/`active`/`completed`/`failed`/`missed`, and a state word in the second slot always
+means the quest's own state, so no objective key may be one. Objectives are named by key, never
+by position, and a quest or objective key the quest data lacks stops the game with an error.
 
 ```
-<pageQuestCondition:[herbalist_delivery, 2, completed]>
+<pageQuestCondition:[herbalist_delivery, pick-herbs, completed]>
 ```
-This event page is only active once objective 2 of the "herbalist_delivery" quest is completed.
+This event page is only active once the "herbalist_delivery" quest's `pick-herbs` objective is completed.
 
 ---
 
@@ -7698,7 +7748,9 @@ CHANCE percent chance per tick to execute SKILL_ID as a real J-ABS map action, u
 battler built from CASTER_ENEMY_ID for stats/elements. IS_FRIENDLY (`true`/`false`, lowercase)
 sets whether the dummy is hostile or friendly to the target's team. All five fields are required
 — none can be omitted. Duplicate tags for the same region stack as independent execution attempts
-(not a combined roll).
+(not a combined roll). A hostile tag is harm from the ground, resisted by the walker's fate alone:
+each curse is one more chance to land, each lucky roll one more roll to pass, and 100% always lands.
+A friendly tag is the walker's own roll.
 
 ```
 <regionSkill:[1, 12, 100, 3, false]>
@@ -7723,12 +7775,14 @@ standing on REGION_ID
 
 **Effect:**
 attempts to apply STATE_ID with CHANCE percent chance (default 100 if omitted), optionally
-playing ANIMATION_ID on success (default none if omitted). A region's state is one the battler
-standing there gives itself, so it rolls CHANCE through J-ABS's state application roll (see J-ABS's
-`<stateTypeResist>`) as both the roller and the recipient: its own State Rate and `<stateTypeResist>`
-weigh on the chance (a weakness raises it just as a resistance lowers it), it holds no LUK edge over
-itself, and its fate counts once. A region carries no skill, so only its battler-wide lucky and
-cursed rolls go in, along with its `<veryLucky>`, `<veryCursed>`, Accumulate Mode and Encore. Every
+playing ANIMATION_ID on success (default none if omitted). CHANCE meets the standing battler's own
+State Rate and `<stateTypeResist>` for the state (a weakness raises it just as a resistance lowers
+it), with no LUK edge over itself, and the battler's battler-wide fate decides the rest. A harmful
+state (`<type:negative>`) is harm from the ground: each curse is one more chance to land, each lucky
+roll one more roll to pass, `<veryLucky>` shakes it off below 100% and `<veryCursed>` takes it above
+0%, a resisted chance of 100% always lands, and it lands at most once a tick. A helpful state is one
+the battler gives itself: its luck, curse, `<veryLucky>`, `<veryCursed>`, Accumulate Mode and Encore
+all count as on its own rolls. A state carrying `<immuneToFate>` gets one plain roll either way. Every
 landing adds the state through J-ABS like any other application: the battler's immunities are
 checked on each one, and a state it already carries is reapplied by that state's own reapply
 strategy (refresh, extend or stack, see `<stackType>`). Duplicate tags for the same region (even the

@@ -108,39 +108,36 @@ Game_Character.prototype.canHandleRegionSkills = function()
 };
 
 /**
- * Executes all relevant region skills based on their regionId.
+ * Executes all relevant region skills based on their regionId.<br/>
+ * Each tag rolls for its own proc through {@link #resolveRegionSkillProcCount}, and only a roll that landed goes on to
+ * ready the dummy caster and cast: once per landing, at the coordinates of whoever is standing on the region.
  */
 Game_Character.prototype.executeRegionSkills = function()
 {
-  // grab all the current region states by this regionId.
+  // grab all the current region skills by this regionId.
   const regionSkillDatas = this.getRegionSkillsByCurrentRegionId();
 
-  // if there are no region states to apply, then they cannot handle region states.
+  // if there are no region skills to execute, then there is nothing to do.
   if (regionSkillDatas.length === 0) return;
 
   // grab the battler associated with this character.
   const targetJabsBattler = this.getJabsBattler();
 
-  // iterate over each of the region states to apply it.
+  // the battler standing on the region, whom every one of its skills is aimed at.
+  const walkerBattler = targetJabsBattler.getBattler();
+
+  // iterate over each of the region skills to execute it.
   regionSkillDatas.forEach(regionSkillData =>
   {
     // deconstruct the region skill data.
     const {
       skillId,
-      chance,
       casterId,
       isFriendly
     } = regionSkillData;
 
-    // this is a purely self-scoped proc- the one stepping on the region is both the roller and
-    // the recipient of the region-skill trigger roll.
-    const walkerBattler = targetJabsBattler.getBattler();
-    const skill = $dataSkills.at(skillId);
-    const positiveRolls = 1 + walkerBattler.getPositiveRollsForSkill(skill);
-    const negativeRolls = walkerBattler.getNegativeRollsForSkill(skill);
-
-    // resolve how many times this proc's action should execute (Accumulate Mode/Encore aware).
-    const procCount = RPGManager.resolveProcCount(walkerBattler, chance, positiveRolls, negativeRolls);
+    // resolve how many times this proc's action should execute; a roll that landed nothing abandons the whole proc.
+    const procCount = this.resolveRegionSkillProcCount(regionSkillData, walkerBattler);
     if (procCount === 0) return;
 
     // grab the current dummy for inspection.
@@ -171,6 +168,37 @@ Game_Character.prototype.executeRegionSkills = function()
         true);
     }
   });
+};
+
+/**
+ * Resolves how many times a region skill's proc executes against the battler standing on its region.<br/>
+ * A hostile region is harm from the ground, so the walker's own fate is all that resists it, as
+ * {@link JABS_Fate.resolveGroundHarmProcCount} describes: its curses give the hazard more chances to land, its lucky
+ * rolls give it more to pass, and it lands at most once a tick. The caster enemy lends the skill its stats, never its
+ * fate. A friendly region is a boon the walker reaches for, so it is the walker's own roll with the region's skill in
+ * hand, and the walker's own fate overrides, Accumulate Mode and Encore count the landings.
+ * @param {RegionSkillData} regionSkillData The region skill being rolled for.
+ * @param {Game_Battler} walkerBattler The battler standing on the region.
+ * @returns {number}
+ */
+Game_Character.prototype.resolveRegionSkillProcCount = function(regionSkillData, walkerBattler)
+{
+  // deconstruct the region skill data.
+  const {
+    skillId,
+    chance,
+    isFriendly
+  } = regionSkillData;
+
+  // a hostile region is harm from the ground, resisted by the walker's own fate alone.
+  if (isFriendly === false) return JABS_Fate.resolveGroundHarmProcCount(walkerBattler, chance);
+
+  // a friendly region is the walker's own roll, with the region's skill in hand.
+  const skill = $dataSkills.at(skillId);
+  const [ positiveRolls, negativeRolls ] = JABS_Fate.ownRolls(walkerBattler, skill);
+
+  // count the landings by the walker's own fate overrides, Accumulate Mode and Encore.
+  return RPGManager.resolveProcCount(walkerBattler, chance, positiveRolls, negativeRolls);
 };
 
 /**

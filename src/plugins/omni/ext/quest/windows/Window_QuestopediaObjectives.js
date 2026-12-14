@@ -114,7 +114,7 @@ class Window_QuestopediaObjectives
 
     // build a row headed by the description, with the fulfillment and the log as subtext beneath it.
     return new WindowCommandBuilder(description)
-      .setSymbol(questObjective.id)
+      .setSymbol(questObjective.key)
       .setExtensionData(questObjective)
       .setIconIndex(questObjective.iconIndexByState())
       .addTextLine(questObjective.fulfillmentText())

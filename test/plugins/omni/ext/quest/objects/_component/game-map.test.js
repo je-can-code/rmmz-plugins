@@ -149,21 +149,21 @@ describe('Game_Map ext/quest augments (direct src import)', () =>
       // Arrange
       const map = new globalThis.Game_Map();
       const objective = {
-        id: 4,
+        key: 'reach-the-gate',
         questKey: 'quest-1',
         destinationData: () => [ 'map-1', [ 0, 0, 5, 5 ] ],
         isPlayerWithinDestinationRange: vi.fn().mockReturnValue(true),
       };
       FakeQuestManager.getValidDestinationObjectives.mockReturnValue([ objective ]);
-      const quest = { flagObjectiveAsCompleted: vi.fn(), progressObjectives: vi.fn() };
+      const quest = { completeObjective: vi.fn() };
       FakeQuestManager.quest.mockReturnValue(quest);
 
       // Act
       map.evaluateDestinationObjectives();
 
       // Assert
-      expect(quest.flagObjectiveAsCompleted).toHaveBeenCalledWith(4);
-      expect(quest.progressObjectives).toHaveBeenCalled();
+      expect(FakeQuestManager.quest).toHaveBeenCalledWith('quest-1');
+      expect(quest.completeObjective).toHaveBeenCalledWith('reach-the-gate');
     });
   });
 });

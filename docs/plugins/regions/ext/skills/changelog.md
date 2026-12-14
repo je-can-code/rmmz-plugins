@@ -11,6 +11,11 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 1.2.0
+  - Updated a hostile region skill to roll as harm from the ground, which only the walker's own fate resists, so a
+    `<veryCursed>` walker is hit whenever there is any chance at all and a `<veryLucky>` one only when the hit is
+    certain. A friendly region still rolls as the walker's own skill.
+  - Requires J-ABS 4.31.0.
 ### 1.1.3
   - Fixed saving failing on a map with region skills under J-Base-Save.
 ### 1.1.2

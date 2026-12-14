@@ -548,6 +548,16 @@ Game_Battler.prototype.teamId = function()
 };
 
 /**
+ * All battlers pay attention to every team they oppose by default.
+ * The team ids returned here are the ones this battler leaves alone when choosing a target.
+ * @returns {number[]}
+ */
+Game_Battler.prototype.ignoredTeamIds = function()
+{
+  return [];
+};
+
+/**
  * All battlers have a default AI.
  * @returns {JABS_EnemyAI}
  */
@@ -2064,7 +2074,8 @@ Game_Battler.prototype.refreshNegativeRolls = function()
 /**
  * The total extra positive rerolls this battler contributes whenever it is the party wanting a
  * `chanceIn100` roll to succeed (e.g. the attacker landing a hit, applying a state, or scoring
- * a critical). Floored once at the end.
+ * a critical), and the extra rolls harm from the ground has to pass to land on it, one per lucky
+ * roll. Floored once at the end.
  * @returns {number}
  */
 Game_Battler.prototype.getPositiveRolls = function()
@@ -2114,8 +2125,8 @@ Game_Battler.prototype.getNegativeRollsForSkill = function(skill)
 
 /**
  * Whether or not this battler's own on-chance rolls are guaranteed to succeed- a true bypass,
- * not an absurd reroll count. Sourced from any of this battler's own note sources via
- * `<veryLucky>`.
+ * not an absurd reroll count- and harm from the ground short of certain is guaranteed to miss it.
+ * Sourced from any of this battler's own note sources via `<veryLucky>`.
  * @returns {boolean}
  */
 Game_Battler.prototype.isVeryLucky = function()
@@ -2125,7 +2136,8 @@ Game_Battler.prototype.isVeryLucky = function()
 
 /**
  * Whether or not this battler's own on-chance rolls are guaranteed to fail- a true bypass, not
- * an absurd reroll count. Sourced from any of this battler's own note sources via `<veryCursed>`.
+ * an absurd reroll count- and harm from the ground with any chance at all is guaranteed to land on
+ * it. Sourced from any of this battler's own note sources via `<veryCursed>`.
  * @returns {boolean}
  */
 Game_Battler.prototype.isVeryCursed = function()

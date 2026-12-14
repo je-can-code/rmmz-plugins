@@ -1,5 +1,5 @@
 //region plugins/abs/core/models/jabs-battler.test.js
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * JABS_Battler.js is the per-battler map-combat model every JABS_Engine interaction operates on.
@@ -138,6 +138,7 @@ describe('JABS_Battler (unit, all downstream dependencies mocked)', () =>
           const built = {
             battlerId: () => battlerId,
             team: () => 0,
+            ignoredTeamIds: () => [],
             sightRange: () => 4,
             alertedSightBoost: () => 2,
             pursuitRange: () => 6,
@@ -192,6 +193,16 @@ describe('JABS_Battler (unit, all downstream dependencies mocked)', () =>
           };
           builder.build = vi.fn(() => ({ getX: () => built.x, getY: () => built.y }));
           return builder;
+        }
+      },
+    }));
+    vi.doMock('../../../../../src/plugins/abs/core/models/JABS_RepositionStall.js', () => ({
+      default: class
+      {
+        constructor()
+        {
+          this.observe = vi.fn();
+          this.isStalled = vi.fn(() => false);
         }
       },
     }));
@@ -265,6 +276,7 @@ describe('JABS_Battler (unit, all downstream dependencies mocked)', () =>
     return Object.assign({
       battlerId: () => 1,
       team: () => 0,
+      ignoredTeamIds: () => [],
       sightRange: () => 4,
       alertedSightBoost: () => 2,
       pursuitRange: () => 6,
@@ -325,6 +337,7 @@ describe('JABS_Battler (unit, all downstream dependencies mocked)', () =>
       const coreData = buildCoreData({
         battlerId: () => 42,
         team: () => 1,
+        ignoredTeamIds: () => [ 3, 4 ],
         sightRange: () => 5,
         alertedSightBoost: () => 3,
         pursuitRange: () => 7,
@@ -342,6 +355,7 @@ describe('JABS_Battler (unit, all downstream dependencies mocked)', () =>
 
       expect(jabsBattler.getBattlerId()).toBe(42);
       expect(jabsBattler.getTeam()).toBe(1);
+      expect(jabsBattler.ignoredTeamIds()).toEqual([ 3, 4 ]);
       expect(jabsBattler.getSightRadius()).toBe(5);
       expect(jabsBattler.getPursuitRadius()).toBe(7);
       expect(jabsBattler.getAlertDuration()).toBe(120);
@@ -350,6 +364,108 @@ describe('JABS_Battler (unit, all downstream dependencies mocked)', () =>
       expect(jabsBattler.showBattlerName()).toBe(false);
       expect(jabsBattler.isInvincible()).toBe(true);
       expect(jabsBattler.isInanimate()).toBe(true);
+    });
+  });
+
+  describe('recordStruckBattler() / hasStruck()', () =>
+  {
+    it('remembers every battler it has struck, not only the latest', () =>
+    {
+      // Arrange - a third battler that was never struck has to stay unremembered.
+      const attacker = buildBattler();
+      const first = buildBattler({ battler: buildGameBattler({ getUuid: () => 'first' }) });
+      const second = buildBattler({ battler: buildGameBattler({ getUuid: () => 'second' }) });
+      const bystander = buildBattler({ battler: buildGameBattler({ getUuid: () => 'bystander' }) });
+
+      // Act
+      attacker.recordStruckBattler(first);
+      attacker.recordStruckBattler(second);
+
+      // Assert
+      expect(attacker.hasStruck(first)).toBe(true);
+      expect(attacker.hasStruck(second)).toBe(true);
+      expect(attacker.hasStruck(bystander)).toBe(false);
+    });
+  });
+
+  describe('isIgnoring()', () =>
+  {
+    let originalJabsEngine;
+    let leader;
+
+    beforeEach(() =>
+    {
+      originalJabsEngine = globalThis.$jabsEngine;
+      leader = buildBattler({ battler: buildGameBattler({ getUuid: () => 'leader' }) });
+      globalThis.$jabsEngine = { getPlayer1: () => leader };
+    });
+
+    afterEach(() =>
+    {
+      globalThis.$jabsEngine = originalJabsEngine;
+    });
+
+    /**
+     * An ally told to ignore teams 3 and 5, so a candidate on team 4 sits between them.
+     * @returns {JABS_Battler}
+     */
+    const buildIgnoringAlly = () => buildBattler({
+      battler: buildGameBattler({ getUuid: () => 'ally' }),
+      coreData: buildCoreData({ team: () => 0, ignoredTeamIds: () => [ 3, 5 ] }),
+    });
+
+    /**
+     * A candidate standing on the given team.
+     * @param {number} team The candidate's team.
+     * @returns {JABS_Battler}
+     */
+    const buildCandidate = team => buildBattler({
+      battler: buildGameBattler({ getUuid: () => `candidate-${team}` }),
+      coreData: buildCoreData({ team: () => team }),
+    });
+
+    it('pays attention to a battler on a team it was not told to ignore', () =>
+    {
+      // Arrange - team 4 sits between the ignored 3 and 5, and has struck nobody.
+      const ally = buildIgnoringAlly();
+      const candidate = buildCandidate(4);
+
+      // Act & Assert
+      expect(ally.isIgnoring(candidate)).toBe(false);
+    });
+
+    it('pays attention to a battler on an ignored team that struck it', () =>
+    {
+      // Arrange - it never struck the leader, so only the strike on this ally explains it.
+      const ally = buildIgnoringAlly();
+      const candidate = buildCandidate(3);
+      candidate.recordStruckBattler(ally);
+
+      // Act & Assert
+      expect(ally.isIgnoring(candidate)).toBe(false);
+    });
+
+    it('pays attention to a battler on an ignored team that struck the leader', () =>
+    {
+      // Arrange - it never struck this ally, so only the strike on the leader explains it.
+      const ally = buildIgnoringAlly();
+      const candidate = buildCandidate(5);
+      candidate.recordStruckBattler(leader);
+
+      // Act & Assert
+      expect(ally.isIgnoring(candidate)).toBe(false);
+    });
+
+    it('ignores a battler on an ignored team that has struck neither it nor the leader', () =>
+    {
+      // Arrange - a strike on some other battler is not a strike on this ally or the leader.
+      const ally = buildIgnoringAlly();
+      const candidate = buildCandidate(3);
+      const bystander = buildCandidate(4);
+      candidate.recordStruckBattler(bystander);
+
+      // Act & Assert
+      expect(ally.isIgnoring(candidate)).toBe(true);
     });
   });
 
@@ -1340,6 +1456,100 @@ describe('JABS_Battler (unit, all downstream dependencies mocked)', () =>
       jabsBattler.setInPosition(false);
 
       expect(jabsBattler.isInPosition()).toBe(false);
+    });
+  });
+
+  describe('repositioning stall tracking', () =>
+  {
+    /**
+     * Builds a battler that has decided an action and is standing somewhere its steps can be measured from, so the
+     * only thing deciding whether a frame is recorded is whatever the case under test changes.
+     * @param {object} action The primary decided action.
+     * @returns {JABS_Battler} The battler, its dodge and guard both down.
+     */
+    function buildRepositioningBattler(action)
+    {
+      const event = buildEvent({ x: 3.5, y: 7.25, distancePerFrame: () => 0.0625 });
+      const jabsBattler = buildBattler({ event });
+      jabsBattler.setDecidedAction([ action, {} ]);
+      jabsBattler.isDodging = () => false;
+      jabsBattler.guarding = () => false;
+      return jabsBattler;
+    }
+
+    it('records the decided action, where the battler stands, and a reach of four frames of its walking', () =>
+    {
+      // Arrange
+      J.ABS.Metadata.AiRepositionProgressSteps = 4;
+      const action = {};
+      const jabsBattler = buildRepositioningBattler(action);
+
+      // Act
+      jabsBattler.observeRepositioning();
+
+      // Assert
+      // four frames at a sixteenth of a tile a frame is a quarter of a tile.
+      expect(jabsBattler.getRepositionStall().observe).toHaveBeenCalledWith(action, 3.5, 7.25, 0.25);
+    });
+
+    it('records nothing for a frame spent mid-dodge', () =>
+    {
+      // Arrange
+      J.ABS.Metadata.AiRepositionProgressSteps = 4;
+      const jabsBattler = buildRepositioningBattler({});
+      jabsBattler.isDodging = () => true;
+
+      // Act
+      jabsBattler.observeRepositioning();
+
+      // Assert
+      expect(jabsBattler.getRepositionStall().observe).not.toHaveBeenCalled();
+    });
+
+    it('records nothing for a frame spent behind its guard', () =>
+    {
+      // Arrange
+      J.ABS.Metadata.AiRepositionProgressSteps = 4;
+      const jabsBattler = buildRepositioningBattler({});
+      jabsBattler.guarding = () => true;
+
+      // Act
+      jabsBattler.observeRepositioning();
+
+      // Assert
+      expect(jabsBattler.getRepositionStall().observe).not.toHaveBeenCalled();
+    });
+
+    it('asks its tracker whether the configured patience has run out, and answers with what it says', () =>
+    {
+      // Arrange
+      J.ABS.Metadata.AiRepositionStallFrames = 30;
+      const jabsBattler = buildBattler();
+      const stall = jabsBattler.getRepositionStall();
+      stall.isStalled = vi.fn(() => true);
+
+      // Act
+      const result = jabsBattler.hasStalledRepositioning();
+
+      // Assert
+      expect(result).toBe(true);
+      expect(stall.isStalled).toHaveBeenCalledWith(30);
+    });
+
+    it('gives every battler a tracker of its own', () =>
+    {
+      // Arrange
+      const firstBattler = buildBattler();
+      const secondBattler = buildBattler();
+
+      // Act
+      const firstStall = firstBattler.getRepositionStall();
+      const secondStall = secondBattler.getRepositionStall();
+
+      // Assert
+      // one battler's stalled steps must never become another's.
+      expect(firstStall).not.toBe(secondStall);
+      expect(firstStall.observe).toEqual(expect.any(Function));
     });
   });
 
@@ -9557,13 +9767,14 @@ describe('JABS_Battler (unit, all downstream dependencies mocked)', () =>
   {
     /**
      * Builds a fake tracked {@link JABS_State} for the engine lookup to hand back mid-tick.
-     * Defaults to no amplification sources so existing rec-only assertions stay unaffected;
-     * override `source`/`sourceSkill` per-test to exercise amp behavior.
+     * Defaults to a single stack and no amplification sources so existing rec-only assertions stay
+     * unaffected; override `stackCount` or `source`/`sourceSkill` per-test to exercise stacking or amps.
      */
     function buildJabsState(overrides = {})
     {
       return Object.assign({
         stateId: 1,
+        stackCount: 1,
         source: { getAllNotes: () => [], getUuid: () => 'source-uuid' },
         sourceSkill: null,
       }, overrides);
@@ -9703,6 +9914,30 @@ describe('JABS_Battler (unit, all downstream dependencies mocked)', () =>
       jabsBattler.processStateTick({ id: 7 });
 
       expect(jabsBattler.onSlipRegenTick).toHaveBeenCalledWith(-5, 0, 7);
+    });
+
+    it('lands every resource once per stack the state holds, and pops the stacked total', () =>
+    {
+      // Arrange
+      const jabsBattler = buildBattler();
+      jabsBattler.getBattler = () => ({
+        isDead: () => false, rec: 1, getUuid: () => 'uuid', setLastHitSource: vi.fn(), isImmuneToDamage: () => false,
+      });
+      jabsBattler.stateSlipHp = () => 50;
+      jabsBattler.stateSlipMp = () => -10;
+      jabsBattler.stateSlipTp = () => 3;
+      jabsBattler.applySlipEffect = vi.fn();
+      jabsBattler.onSlipRegenTick = vi.fn();
+      globalThis.$jabsEngine.getJabsStateByUuidAndStateId = vi.fn(() => buildJabsState({ stackCount: 7 }));
+
+      // Act
+      jabsBattler.processStateTick({ id: 1 });
+
+      // Assert
+      expect(jabsBattler.applySlipEffect).toHaveBeenCalledWith(350, 0);
+      expect(jabsBattler.applySlipEffect).toHaveBeenCalledWith(-70, 1);
+      expect(jabsBattler.applySlipEffect).toHaveBeenCalledWith(21, 2);
+      expect(jabsBattler.onSlipRegenTick).toHaveBeenCalledWith(-350, 0, 1);
     });
 
     it('amplifies a healing slip value by the combined battler-wide and skill-scoped HoT amp rate', () =>

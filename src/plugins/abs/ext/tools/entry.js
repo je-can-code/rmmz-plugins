@@ -1,6 +1,7 @@
 import './_metadata/initialization.js';
 
 import './_models/JABS_Battler.js';
+import './_models/JABS_FlushLanding.js';
 import './database/RPG_Skill.js';
 import './managers/JABS_Engine.js';
 import './objects/Game_Battler.js';

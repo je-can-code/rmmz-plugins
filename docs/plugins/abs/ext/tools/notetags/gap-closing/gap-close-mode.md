@@ -13,7 +13,8 @@ Put this on the gap-closing skill to control HOW the caster travels to the resol
 
 ## NOTE ABOUT TERRAIN
 
-All modes bypass terrain by default unless the skill also carries [`<respectTerrain>`](respect-terrain.md).
+Every mode crosses terrain on the way by default, unless the skill also carries [`<respectTerrain>`](respect-terrain.md).
+Where the caster lands is checked either way; see [Gap Close Position](gap-close-position.md).
 
 ## TAG USAGE
 
@@ -22,8 +23,8 @@ All modes bypass terrain by default unless the skill also carries [`<respectTerr
 ## TAG FORMAT
 
 `<gapCloseMode:MODE>`
-Where MODE is one of: `blink` (instant teleport), `jump` (arcing hop- the default when omitted), or `travel` (steps
-tile-by-tile, respecting collision along the way).
+Where MODE is one of: `blink` (instant teleport), `jump` (arcing hop- the default when omitted), or `travel` (a flat
+glide along the ground, the same trip as a jump without the arc).
 
 ## TAG EXAMPLES
 

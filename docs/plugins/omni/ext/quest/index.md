@@ -18,7 +18,7 @@
 # plugin-command
 
 * [Unlock Quest(s) Plugin Command](commands/unlock-quests.md) - Unlocks a new quest for the player.
-* [Progress Quest Plugin Command](commands/progress-quest.md) - Progresses a given quest through by completing its current objective.
+* [Progress Quest Plugin Command](commands/progress-quest.md) - Progresses a given quest by completing the objective of a given key.
 * [Finalize Quest Plugin Command](commands/finalize-quest.md) - Flags a quest as a given finalized state.
 * [Set Quest Tracking Plugin Command](commands/set-quest-tracking.md) - Sets whether or not a given quest is tracked.
 

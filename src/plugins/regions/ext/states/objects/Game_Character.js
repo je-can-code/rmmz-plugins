@@ -118,9 +118,10 @@ Game_Character.prototype.canHandleRegionStates = function()
 
 /**
  * Applies all relevant region states based on their regionId.<br/>
- * Each tagged state is one the battler standing on the region gives itself, so its chance is rolled through
- * {@link JABS_Fate.resolveStateProcCount} with that battler as both the roller and the recipient: the tag's chance
- * meets its own resistances to the state, its fate counts once, and it holds no luck over itself.<br/>
+ * Each tagged state is rolled through {@link JABS_Fate.resolveGroundStateProcCount}, against the resistances of the
+ * battler standing on the region. A harmful state is harm from the ground, which only that battler's own fate resists:
+ * its curses give the state more chances to land, and its luck gives it more to pass. A helpful state is one the battler
+ * gives itself, its fate counted once.<br/>
  * Every landing adds the state through {@link Game_Battler#addState}, credited to the battler itself, exactly as any
  * other application would: J-ABS checks the battler's immunities on each one, starts the state on a battler that does
  * not carry it yet, and reapplies it by the state's own rule- refreshed, extended or stacked- on a battler that
@@ -149,10 +150,10 @@ Game_Character.prototype.applyRegionStates = function()
       animationId
     } = regionStateData;
 
-    // the one standing on the region rolls for the state and receives it, so the tag's chance meets that battler's
-    // own State Rate and <stateTypeResist> for the state, and its fate counts once with no luck held over itself.
-    // a region carries no skill, so the battler-wide lucky and cursed rolls are the only rolls it brings.
-    const procCount = JABS_Fate.resolveStateProcCount(battler, battler, stateId, chance);
+    // the tag's chance meets the walker's own State Rate and <stateTypeResist> for the state. harm from the ground is
+    // resisted by the walker's fate alone, while help is a state the walker gives itself. a region carries no skill, so
+    // the battler-wide lucky and cursed rolls are the only rolls either brings.
+    const procCount = JABS_Fate.resolveGroundStateProcCount(battler, stateId, chance);
 
     // a roll that landed nothing abandons the whole proc, its animation included.
     if (procCount === 0) return;

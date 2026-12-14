@@ -11,6 +11,7 @@ import JABS_EnemyAI from './JABS_EnemyAI.js';
 import JABS_GlobalCooldown from './JABS_GlobalCooldown.js';
 import JABS_GuardData from './JABS_GuardData.js';
 import JABS_Location from './JABS_Location.js';
+import JABS_RepositionStall from './JABS_RepositionStall.js';
 import JABS_SkillSlot from './JABS_SkillSlot.js';
 import JABS_TeamRules from './../managers/JABS_TeamRules.js';
 import JABS_Timer from './JABS_Timer.js';
@@ -245,6 +246,16 @@ class JABS_Battler
   }
 
   /**
+   * Gets the ignored team ids.
+   * @returns {number[]} The ignoredTeamIds.
+   */
+  ignoredTeamIds()
+  {
+    // hand back the ignored team ids.
+    return this._ignoredTeamIds;
+  }
+
+  /**
    * Gets the inanimate.
    * @returns {boolean} The inanimate.
    */
@@ -432,6 +443,16 @@ class JABS_Battler
   {
     // assign the last hit countdown.
     this._lastHitCountdown = newLastHitCountdown;
+  }
+
+  /**
+   * Gets the struck uuids.
+   * @returns {Set<string>} The struckUuids.
+   */
+  struckUuids()
+  {
+    // hand back the struck uuids.
+    return this._struckUuids;
   }
 
   /**
@@ -868,6 +889,13 @@ class JABS_Battler
     this._team = battlerCoreData.team();
 
     /**
+     * The teams this battler leaves alone when choosing a target, until one of their number strikes it
+     * or the leader. See {@link #isIgnoring}.
+     * @type {number[]}
+     */
+    this._ignoredTeamIds = battlerCoreData.ignoredTeamIds();
+
+    /**
      * The distance this battler requires before it will engage with a non-allied target.
      * @type {number}
      */
@@ -1219,6 +1247,14 @@ class JABS_Battler
     this._lastHit = null;
 
     /**
+     * The uuids of every battler this battler has landed a hit on, for as long as it lives.<br/>
+     * The last hit only ever holds the latest; this holds them all and forgets nothing, which is how a
+     * battler that ignores this one's team learns it has been provoked. See {@link #isIgnoring}.
+     * @type {Set<string>}
+     */
+    this._struckUuids = new Set();
+
+    /**
      * The targeted `JABS_Battler` that this battler is aiming to support.
      * @type {JABS_Battler}
      */
@@ -1258,6 +1294,13 @@ class JABS_Battler
      * @type {JABS_Action[]}
      */
     this._decidedAction = null;
+
+    /**
+     * How this battler is faring at the steps it asks for while getting into position for its decided action.
+     * Only utilized by AI.
+     * @type {JABS_RepositionStall}
+     */
+    this._repositionStall = new JABS_RepositionStall();
 
     /**
      * A queue of actions pending execution from a designated leader.
@@ -1946,6 +1989,30 @@ class JABS_Battler
   };
 
   /**
+   * Determines whether this battler is ignoring another when choosing a target.
+   *
+   * A battler on a team this one was told to ignore is left alone, however opposed the teams may be,
+   * until that very battler strikes this one or the leader. A strike is never forgotten, so a battler
+   * that has provoked this one stays a fair target for the rest of its life. Ignoring decides only what
+   * gets chosen: hits still land both ways.
+   * @param {JABS_Battler} battler The battler that may be ignored.
+   * @returns {boolean} True if this battler is ignoring that one, false otherwise.
+   */
+  isIgnoring(battler)
+  {
+    // only a team this battler was told to ignore is ignored at all.
+    const ignoredTeamIds = this.ignoredTeamIds();
+    if (ignoredTeamIds.includes(battler.getTeam()) === false) return false;
+
+    // a battler that struck this one has earned its attention.
+    if (battler.hasStruck(this)) return false;
+
+    // so has one that struck the leader; player1 is the leader in JABS.
+    const leader = $jabsEngine.getPlayer1();
+    return battler.hasStruck(leader) === false;
+  };
+
+  /**
    * Gets this battler's team id.
    * @returns {number}
    */
@@ -2038,6 +2105,52 @@ class JABS_Battler
   setInPosition(inPosition = true)
   {
     this._inPosition = inPosition;
+  };
+
+  /**
+   * Gets how this battler is faring at the steps it asks for while getting into position for its decided action.
+   * @returns {JABS_RepositionStall} The tracker for this battler's current attempt.
+   */
+  getRepositionStall()
+  {
+    return this._repositionStall;
+  };
+
+  /**
+   * Records how this frame's repositioning went, for the decided action this battler is getting into position for.
+   *
+   * A battler held still on purpose is not failing to step. Mid-dodge, or behind its guard, the movers refuse
+   * every step it asks for by design, so those frames count for nothing either way. A step counts once it has
+   * carried the battler a few frames of its own walking distance from where it last stood, so the bar scales with
+   * how fast the battler walks: a shuffle forward and back stays inside it at any speed, and a real walk clears it.
+   */
+  observeRepositioning()
+  {
+    // a battler held still on purpose is not failing to step.
+    if (this.isDodging() || this.guarding()) return;
+
+    // the attempt belongs to the action this battler decided on.
+    const [ action, ] = this.getDecidedAction();
+
+    // a step has to carry this battler a few frames of its own walking distance to count.
+    const character = this.getCharacter();
+    const progressDistance = character.distancePerFrame() * J.ABS.Metadata.AiRepositionProgressSteps;
+
+    // record where this battler stands now.
+    this.getRepositionStall()
+      .observe(action, character.x, character.y, progressDistance);
+  };
+
+  /**
+   * Whether this battler has spent long enough asking for steps that never land to stop asking for them.
+   * @returns {boolean} True if the battler should settle for what it can do from where it stands, false otherwise.
+   */
+  hasStalledRepositioning()
+  {
+    const stallFrames = J.ABS.Metadata.AiRepositionStallFrames;
+
+    return this.getRepositionStall()
+      .isStalled(stallFrames);
   };
 
   /**
@@ -2357,6 +2470,28 @@ class JABS_Battler
     // for the player, so storing null there is what removes it.
     this.setBattlerLastHit(null);
     this.setLastBattlerHitCountdown(0);
+  };
+
+  /**
+   * Remembers that this battler has landed a hit on another, for the rest of this battler's life.
+   * @param {JABS_Battler} battler The battler that was struck.
+   */
+  recordStruckBattler(battler)
+  {
+    // the record is keyed by uuid, which outlives any one engagement.
+    this.struckUuids()
+      .add(battler.getUuid());
+  };
+
+  /**
+   * Determines whether this battler has ever landed a hit on another.
+   * @param {JABS_Battler} battler The battler that may have been struck.
+   * @returns {boolean} True if this battler has struck that one, false otherwise.
+   */
+  hasStruck(battler)
+  {
+    return this.struckUuids()
+      .has(battler.getUuid());
   };
 
   /**
@@ -7505,9 +7640,11 @@ class JABS_Battler
 
   /**
    * Applies a single slip/regen tick for one state. Called by the owning {@link JABS_State}
-   * whenever its own dynamically-resolved tick counter elapses- there is no longer a shared
-   * battler-wide divisor, so a state ticking faster than another deals/heals proportionally more
-   * over time. That's the intended power lever of a faster tick speed.
+   * whenever its own dynamically-resolved tick counter elapses. Every state counts its own ticks,
+   * so a state ticking faster than another deals/heals proportionally more over time- that's the
+   * intended power lever of a faster tick speed.<br/>
+   * Every stack the state holds ticks along with it, so one tick lands the state's slip once per
+   * stack; see {@link #stackedSlipResources}.
    * @param {RPG_State} state The state whose slip tags should be applied for this tick.
    */
   processStateTick(state)
@@ -7515,17 +7652,37 @@ class JABS_Battler
     // if we cannot process the state tick, do not.
     if (this.canProcessStateTick() === false) return;
 
-    // default the regenerations to the battler's innate regens.
-    const slipResources = [ this.stateSlipHp(state), this.stateSlipMp(state), this.stateSlipTp(state) ];
-
     // grab the state tracker from the engine.
     const battlerUuid = this.getBattler()
       .getUuid();
 
     const jabsState = $jabsEngine.getJabsStateByUuidAndStateId(battlerUuid, state.id);
 
+    // the hp, mp and tp this tick moves, with every stack of the state counted.
+    const slipResources = this.stackedSlipResources(state, jabsState);
+
     // iterate the resources to apply slip to.
     slipResources.forEach((slipAmount, index) => this.processSlipEffect(slipAmount, index, jabsState), this);
+  }
+
+  /**
+   * The hp, mp and tp that one tick of a state moves, in that order.<br/>
+   * A state's slip tags describe a single stack, and every stack the state holds ticks on its own, so
+   * the tick lands that slip once per stack: a regen of 50 a tick heals 350 at seven stacks, and a bleed
+   * of 10 a tick takes 250 at twenty-five. A state that never stacks holds one stack, so it ticks its
+   * slip exactly as written.
+   * @param {RPG_State} state The state whose slip tags are read.
+   * @param {JABS_State} jabsState The tracked state holding how many stacks are applied.
+   * @returns {[number, number, number]}
+   */
+  stackedSlipResources(state, jabsState)
+  {
+    // what a single stack of this state moves each tick.
+    const perStackResources = [ this.stateSlipHp(state), this.stateSlipMp(state), this.stateSlipTp(state) ];
+
+    // every stack moves it once.
+    const { stackCount } = jabsState;
+    return perStackResources.map(slipAmount => slipAmount * stackCount);
   }
 
   /**

@@ -11,6 +11,23 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 4.31.0
+  - Added `<ignoreTeams:[TEAMS]>` for actors, classes, enemies and enemy events: the battler's AI passes over anything
+    on those teams as a target or a threat until that very battler strikes it or the leader. Every battler remembers
+    each battler it has struck for as long as it lives.
+  - Updated a stacking state's HP, MP and TP slip to land once per stack: its formula is evaluated once per tick and
+    multiplied by the stack count.
+  - Updated an AI battler repositioning in phase 2 to give up once its steps stop landing. After half a second without
+    progress it fires from where it stands when its target is in reach, and drops the action to decide again when it
+    isn't. Chases and detours never trip it.
+  - Updated harm from the ground to roll against the walker's own fate (`JABS_Fate.resolveGroundHarmProcCount` and
+    `resolveGroundStateProcCount`): every curse it carries is one more chance for the harm to land, and every lucky
+    roll one more roll it has to pass. `<veryLucky>` means it never lands short of certain, `<veryCursed>` that it
+    always lands with any chance at all, and luck wins a tie. It lands at most once a tick, and `<immuneToFate>` keeps
+    its one plain roll.
+  - Fixed the warning about a reckless battler with no skills firing whenever its skills and basic attack were cooling
+    down at once. It now warns only when the battler owns nothing but its basic attack, a battler with no Attack Skill
+    trait included.
 ### 4.30.0
   - Every state applied by chance now rolls the same way, whatever carries it: a skill's Add State, an on-hit, on-cast
     or on-crit tag, an evasion, an aura, a spread, an expiry chain or a region. Its chance meets the recipient's State

@@ -57,9 +57,9 @@ describe('OmniObjective (omni ext/quest, direct src import)', () =>
     {
       const logs = {};
       const fulfillment = {};
-      const objective = new OmniObjective(0, OmniObjective.Types.Slay, 'desc', logs, fulfillment);
+      const objective = new OmniObjective('slay-the-wolves', OmniObjective.Types.Slay, 'desc', logs, fulfillment);
 
-      expect(objective.id).toBe(0);
+      expect(objective.key).toBe('slay-the-wolves');
       expect(objective.type).toBe(OmniObjective.Types.Slay);
       expect(objective.description).toBe('desc');
       expect(objective.logs).toBe(logs);
@@ -70,7 +70,7 @@ describe('OmniObjective (omni ext/quest, direct src import)', () =>
 
     it('honors explicit hiddenByDefault/isOptional overrides', () =>
     {
-      const objective = new OmniObjective(1, OmniObjective.Types.Fetch, 'desc', {}, {}, false, true);
+      const objective = new OmniObjective('fetch-the-herbs', OmniObjective.Types.Fetch, 'desc', {}, {}, false, true);
 
       expect(objective.hiddenByDefault).toBe(false);
       expect(objective.isOptional).toBe(true);

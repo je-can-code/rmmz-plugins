@@ -32,6 +32,15 @@ function buildCharacter(overrides = {})
     y: 0,
     isMoving: () => false,
     getEffectiveRadius: () => 0,
+    getBodyBox()
+    {
+      // a square around the middle of its tile, the body pixel movement gives anyone without a hitbox.
+      const half = this.getEffectiveRadius();
+      const centerX = this.x + 0.5;
+      const centerY = this.y + 0.5;
+      return { left: centerX - half, top: centerY - half, right: centerX + half, bottom: centerY + half };
+    },
+    canLandAt: () => true,
     canReachTileDelta: () => true,
     lastJump: null,
     jump(dx, dy)
@@ -457,49 +466,169 @@ describe('J-ABS-Tools gap close (direct src import)', () =>
 
     it('lands short of the target for "infront" position', () =>
     {
+      // Arrange- two one-tile bodies five tiles apart.
       const battler = buildJabsBattler(buildCharacter({ x: 0, y: 0, getEffectiveRadius: () => 0.5 }));
       const target = buildJabsBattler(buildCharacter({ x: 5, y: 0, getEffectiveRadius: () => 0.5 }));
 
-      const [ dx ] = battler.determineGapCloseCoordinates(target, globalThis.J.ABS.EXT.TOOLS.GapClosePositions.Infront);
+      // Act
+      const [ dx, dy ] = battler.determineGapCloseCoordinates(target, globalThis.J.ABS.EXT.TOOLS.GapClosePositions.Infront);
 
-      // edgeOffset = radiiSum(1.05) / dominantAxisComponent(1) = 1.05; 5 - 1.05 = 3.95.
+      // Assert- flush against the near edge: five tiles, less both half bodies, less the gap.
       expect(dx).toBeCloseTo(3.95);
+      expect(dy).toBeCloseTo(0);
     });
 
     it('lands beyond the target for "behind" position', () =>
     {
+      // Arrange
       const battler = buildJabsBattler(buildCharacter({ x: 0, y: 0, getEffectiveRadius: () => 0.5 }));
       const target = buildJabsBattler(buildCharacter({ x: 5, y: 0, getEffectiveRadius: () => 0.5 }));
 
+      // Act
       const [ dx ] = battler.determineGapCloseCoordinates(target, globalThis.J.ABS.EXT.TOOLS.GapClosePositions.Behind);
 
-      // edgeOffset = radiiSum(1.05) / dominantAxisComponent(1) = 1.05; 5 + 1.05 = 6.05.
+      // Assert- flush against the far edge: five tiles, plus both half bodies, plus the gap.
       expect(dx).toBeCloseTo(6.05);
     });
 
     it('offsets along Y when the approach is purely vertical', () =>
     {
-      // the horizontal cases above leave the Y unit component at zero, where a broken vertical
-      // component is indistinguishable from a working one. a vertical approach is the sibling
-      // that forces the Y half of the vector math to actually carry the offset.
+      // Arrange- the horizontal cases above leave the Y half of the math at zero, where a broken vertical
+      // half is indistinguishable from a working one; a vertical approach forces it to carry the offset.
       const battler = buildJabsBattler(buildCharacter({ x: 0, y: 0, getEffectiveRadius: () => 0.5 }));
       const target = buildJabsBattler(buildCharacter({ x: 0, y: 5, getEffectiveRadius: () => 0.5 }));
 
+      // Act
       const [ dx, dy ] = battler.determineGapCloseCoordinates(target, globalThis.J.ABS.EXT.TOOLS.GapClosePositions.Infront);
 
+      // Assert
       expect(dx).toBeCloseTo(0);
       expect(dy).toBeCloseTo(3.95);
     });
 
     it('returns [0, 0] when the caster is already on the target\'s tile (zero magnitude)', () =>
     {
+      // Arrange
       const battler = buildJabsBattler(buildCharacter({ x: 5, y: 5 }));
       const target = buildJabsBattler(buildCharacter({ x: 5, y: 5 }));
 
+      // Act
       const [ dx, dy ] = battler.determineGapCloseCoordinates(target, globalThis.J.ABS.EXT.TOOLS.GapClosePositions.Infront);
 
+      // Assert
       expect(dx).toBe(0);
       expect(dy).toBe(0);
+    });
+
+    it('returns [0, 0] for "behind" too when the caster is already on the target\'s tile, having no line to follow', () =>
+    {
+      // Arrange
+      const battler = buildJabsBattler(buildCharacter({ x: 5, y: 5 }));
+      const target = buildJabsBattler(buildCharacter({ x: 5, y: 5 }));
+
+      // Act
+      const result = battler.determineGapCloseCoordinates(target, globalThis.J.ABS.EXT.TOOLS.GapClosePositions.Behind);
+
+      // Assert
+      expect(result).toEqual([ 0, 0 ]);
+    });
+
+    it('hops in place for "infront" when the caster already rests against the target', () =>
+    {
+      // Arrange- side by side, so the near edge is where the caster already stands.
+      const battler = buildJabsBattler(buildCharacter({ x: 4, y: 0, getEffectiveRadius: () => 0.5 }));
+      const target = buildJabsBattler(buildCharacter({ x: 5, y: 0, getEffectiveRadius: () => 0.5 }));
+
+      // Act
+      const result = battler.determineGapCloseCoordinates(target, globalThis.J.ABS.EXT.TOOLS.GapClosePositions.Infront);
+
+      // Assert
+      expect(result).toEqual([ 0, 0 ]);
+    });
+
+    it('still crosses to the far edge for "behind" when the caster already rests against the target', () =>
+    {
+      // Arrange
+      const battler = buildJabsBattler(buildCharacter({ x: 4, y: 0, getEffectiveRadius: () => 0.5 }));
+      const target = buildJabsBattler(buildCharacter({ x: 5, y: 0, getEffectiveRadius: () => 0.5 }));
+
+      // Act
+      const [ dx, dy ] = battler.determineGapCloseCoordinates(target, globalThis.J.ABS.EXT.TOOLS.GapClosePositions.Behind);
+
+      // Assert
+      expect(dx).toBeCloseTo(2.05);
+      expect(dy).toBeCloseTo(0);
+    });
+
+    it('moves forward to the feet of a tall body approached from below, never back out to its longest side', () =>
+    {
+      // Arrange- a body six wide and four tall standing on its feet at y 4, with the caster a tile and a half
+      // beneath them: well inside half its longest side, which is where a radius would put its edge.
+      const battler = buildJabsBattler(buildCharacter({ x: 2.5, y: 5, getEffectiveRadius: () => 0.3 }));
+      const tallCharacter = buildCharacter({ getBodyBox: () => ({ left: 0, top: 0, right: 6, bottom: 4 }) });
+      const target = buildJabsBattler(tallCharacter);
+
+      // Act
+      const [ dx, dy ] = battler.determineGapCloseCoordinates(target, globalThis.J.ABS.EXT.TOOLS.GapClosePositions.Infront);
+
+      // Assert- up toward the feet, stopping flush beneath them.
+      expect(dx).toBeCloseTo(0);
+      expect(dy).toBeCloseTo(-1.15);
+    });
+
+    it('asks whether the caster can land at the ideal spot, and with the ground it shares with the target', () =>
+    {
+      // Arrange
+      const character = buildCharacter({ x: 0, y: 0, getEffectiveRadius: () => 0.5, canLandAt: vi.fn(() => true) });
+      const battler = buildJabsBattler(character);
+      const target = buildJabsBattler(buildCharacter({ x: 5, y: 0, getEffectiveRadius: () => 0.5 }));
+
+      // Act
+      battler.determineGapCloseCoordinates(target, globalThis.J.ABS.EXT.TOOLS.GapClosePositions.Infront);
+
+      // Assert- its body at the near edge, reaching across the gap into the target.
+      const [ [ x, y, reach ] ] = character.canLandAt.mock.calls;
+      expect(x).toBeCloseTo(3.95);
+      expect(y).toBeCloseTo(0);
+      expect(reach.left).toBeCloseTo(3.95);
+      expect(reach.top).toBeCloseTo(0);
+      expect(reach.right).toBeCloseTo(5.05);
+      expect(reach.bottom).toBeCloseTo(1);
+    });
+
+    it('slides around the target\'s edge to the nearest spot the caster can land on when the ideal one is walled', () =>
+    {
+      // Arrange- only spots at least a fifth of a tile above the caster's row can be stood on.
+      const character = buildCharacter({
+        x: 0,
+        y: 0,
+        getEffectiveRadius: () => 0.5,
+        canLandAt: vi.fn((x, y) => y < -0.2),
+      });
+      const battler = buildJabsBattler(character);
+      const target = buildJabsBattler(buildCharacter({ x: 5, y: 0, getEffectiveRadius: () => 0.5 }));
+
+      // Act
+      const [ dx, dy ] = battler.determineGapCloseCoordinates(target, globalThis.J.ABS.EXT.TOOLS.GapClosePositions.Infront);
+
+      // Assert- one quarter-tile step up the target's near side, after the ideal spot was refused.
+      expect(character.canLandAt).toHaveBeenCalledTimes(2);
+      expect(dx).toBeCloseTo(3.95);
+      expect(dy).toBeCloseTo(-0.25);
+    });
+
+    it('hops in place when nowhere around the target can be landed on', () =>
+    {
+      // Arrange
+      const character = buildCharacter({ x: 0, y: 0, getEffectiveRadius: () => 0.5, canLandAt: () => false });
+      const battler = buildJabsBattler(character);
+      const target = buildJabsBattler(buildCharacter({ x: 5, y: 0, getEffectiveRadius: () => 0.5 }));
+
+      // Act
+      const result = battler.determineGapCloseCoordinates(target, globalThis.J.ABS.EXT.TOOLS.GapClosePositions.Behind);
+
+      // Assert
+      expect(result).toEqual([ 0, 0 ]);
     });
   });
 

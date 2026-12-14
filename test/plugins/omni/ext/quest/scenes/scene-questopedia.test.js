@@ -10,23 +10,23 @@ import { installQuestConfig, SAMPLE_QUEST_CONFIG } from '../../../_component/fix
 
 /**
  * Builds one objective row shaped the way `data/config.quest.json` shapes it.
- * @param {number} id The objective's id, which is also its position.
+ * @param {string} key The objective's key, which names it within its quest; its position is where it sits in the list.
  * @param {boolean} hiddenByDefault Whether the objective stays out of the journal until it activates.
  * @returns {object}
  */
-const objective = (id, hiddenByDefault) => ({
-  id,
+const objective = (key, hiddenByDefault) => ({
+  key,
   type: 'Indiscriminate',
-  description: `Objective ${id}`,
+  description: `Objective ${key}`,
   logs: {
     inactive: '',
-    active: `Working on ${id}.`,
-    completed: `Finished ${id}.`,
+    active: `Working on ${key}.`,
+    completed: `Finished ${key}.`,
     failed: '',
     missed: '',
   },
   fulfillment: {
-    indiscriminate: { hint: `Do the thing ${id}.` },
+    indiscriminate: { hint: `Do the thing ${key}.` },
     destination: { mapId: -1, x1: -1, x2: -1, y1: -1, y2: -1 },
     fetch: { type: -1, id: 0, amount: 0 },
     slay: { id: 0, amount: 0 },
@@ -55,7 +55,7 @@ const SCENE_QUEST_CONFIG = {
       unknownHint: 'Something main is afoot.',
       overview: 'A main quest with three objectives, one of them never hidden.',
       recommendedLevel: 1,
-      objectives: [ objective(0, true), objective(1, false), objective(2, true) ],
+      objectives: [ objective('scout', true), objective('scout-again', false), objective('report', true) ],
     },
   ],
   categories: [
@@ -323,8 +323,9 @@ describe('Scene_Questopedia (real view layer)', () =>
   {
     it('builds one row per known objective, each with its fulfillment and log beneath', () =>
     {
-      // Arrange: unlocking activates objective 0; objective 1 was never hidden; objective 2 is the
-      // hidden sibling that must stay out of the pane.
+      // Arrange: unlocking activates the first objective; the second was never hidden; the third is the
+      // hidden sibling that must stay out of the pane. the second's key starts with the first's, so a row
+      // reading the wrong objective's words would show here.
       globalThis.QuestManager.unlockQuestByKey('main-one');
       const scene = createScene();
       const objectives = scene.getQuestopediaObjectivesWindow();
@@ -335,9 +336,10 @@ describe('Scene_Questopedia (real view layer)', () =>
 
       // Assert
       expect(objectives.maxItems()).toBe(2);
-      expect(objectives.commandSymbol(0)).toBe(0);
-      expect(objectives.commandSymbol(1)).toBe(1);
-      expect(objectives.commandSubtext(0)).toEqual([ 'Do the thing 0.', 'Working on 0.' ]);
+      expect(objectives.commandSymbol(0)).toBe('scout');
+      expect(objectives.commandSymbol(1)).toBe('scout-again');
+      expect(objectives.commandSubtext(0)).toEqual([ 'Do the thing scout.', 'Working on scout.' ]);
+      expect(objectives.commandSubtext(1).at(0)).toBe('Do the thing scout-again.');
     });
 
     it('follows the description when the highlighted quest is still unknown', () =>

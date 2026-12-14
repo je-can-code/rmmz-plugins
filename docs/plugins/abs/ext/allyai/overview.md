@@ -3,7 +3,7 @@ type: overview
 title: The Plugin Overview
 description: The general overview for what this plugin is about along with the when and how you might use it.
 tags: [abs-allyai, overview]
-version: "4.0.0"
+version: "4.1.0"
 ---
 
 # Overview
@@ -101,6 +101,19 @@ WASD on a keyboard:
   the menu lists them in, from Safe Support to Meat Shield. The ladder does not wrap: a step past either end plays
   the buzzer and changes nothing. A step that lands plays a cursor sound and, with J-Log installed, writes the new
   stance to the map's action log.
+
+## Teams an ally ignores
+
+An actor tagged `<ignoreTeams:[TEAMS]>`, on the actor or its class, fights as an ally that pays those
+teams no mind. It will not engage anything on them, whatever its stance, and the leader swatting one
+neither rallies it toward that battler nor counts as a fight worth joining. The moment one of them
+strikes the ally or the leader, that very battler is fair game for the rest of its life, and a hit on
+the leader rallies the party toward it as usual.
+
+An order to charge is the player's own choice, so it still goes after whatever the leader is fighting,
+ignored or not; only the charge's fallback, the nearest foe in sight, passes over ignored teams.
+
+See [Teams](../../core/notetags/enemy-events/teams.md) in the J-ABS book for the tag itself.
 
 ## Caveats to note
 

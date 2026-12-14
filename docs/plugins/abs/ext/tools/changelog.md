@@ -11,6 +11,12 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 1.4.0
+  - Updated gap closes to land flush against the closest real edge of the target's body, on the caster's side for
+    `infront` and the far side for `behind`. A landing that would sit in a wall slides around the target, and a caster
+    already touching it hops in place.
+  - Updated pulls to stop flush against the caster's real body.
+  - Requires J-Pixelistics 1.5.0, which measures the bodies a gap close lands against and a pull drags toward.
 ### 1.3.0
   - Updated pulls to read the shared knockback resistance, and to announce themselves as knockback.
   - Requires J-ABS 4.30.0.

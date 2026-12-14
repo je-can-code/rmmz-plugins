@@ -4,9 +4,9 @@
  *
  * Routines are what a fight keeps doing; reactions are what it does in answer. The boss seals itself
  * away as the fight opens, the rocks come faster each time one of its guardians falls, the seal breaks
- * once they all have, and a boss worn down past a third of its health flares up and changes the room.
- * Each reaction fires at most once per fight, on the first frame its trigger holds, and a fight started
- * again starts with every reaction unfired.
+ * once they all have, a boss worn down past a third of its health flares up and changes the room, and
+ * whatever the fight held shut while it ran opens again as it ends. Each reaction fires at most once per
+ * fight, on the first frame its trigger holds, and a fight started again starts with every reaction unfired.
  */
 class JabsBossReaction
 {
@@ -29,6 +29,16 @@ class JabsBossReaction
      * percent of its health. A fight's turning points: the boss flaring up as it is worn down.
      */
     Health: 'health',
+
+    /**
+     * The fight is over, won or not: the story ended it, or the party left the map it was fought on. A fight
+     * forgotten because its whole game ended, for a new game or a loaded save, never answers this, since every
+     * switch it would set belongs to the game that ended.
+     *
+     * A fight that ended because the party left its map is answered once the next map is already in place, so only
+     * steps that turn a switch on or off may answer this: a switch belongs to no map.
+     */
+    End: 'end',
   };
 
   /**

@@ -128,6 +128,7 @@ describe('JABS_BattlerCoreDataBuilder (unit, all downstream dependencies mocked)
       const battler = {
         battlerId: vi.fn(() => 55),
         teamId: vi.fn(() => 2),
+        ignoredTeamIds: vi.fn(() => [ 3 ]),
         ai: vi.fn(() => 'ai'),
         sightRange: vi.fn(() => 9),
         alertedSightBoost: vi.fn(() => 8),
@@ -151,6 +152,7 @@ describe('JABS_BattlerCoreDataBuilder (unit, all downstream dependencies mocked)
       // Assert
       expect(built.battlerId).toEqual(55);
       expect(built.teamId).toEqual(2);
+      expect(built.ignoredTeamIds).toEqual([ 3 ]);
       expect(built.battlerAI).toEqual('ai');
       expect(built.sightRange).toEqual(9);
       expect(built.alertedSightBoost).toEqual(8);
@@ -167,6 +169,25 @@ describe('JABS_BattlerCoreDataBuilder (unit, all downstream dependencies mocked)
     });
   });
   //endregion setBattler
+
+  //region setIgnoredTeamIds
+  describe('setIgnoredTeamIds', () =>
+  {
+    it('carries the given team ids into the built core data', () =>
+    {
+      // Arrange
+      const builder = new JABS_BattlerCoreDataBuilder(1);
+
+      // Act
+      const result = builder.setIgnoredTeamIds([ 3, 4 ]);
+      const built = builder.build();
+
+      // Assert
+      expect(built.ignoredTeamIds).toEqual([ 3, 4 ]);
+      expect(result).toBe(builder);
+    });
+  });
+  //endregion setIgnoredTeamIds
 
   //region isPlayer
   describe('isPlayer', () =>

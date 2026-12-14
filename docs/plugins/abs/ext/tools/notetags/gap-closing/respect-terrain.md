@@ -10,8 +10,9 @@ tags: [abs-tools, tag, skill, gap-close, terrain]
 ## Description
 
 Put this on the gap-closing skill to cancel the gap close entirely if the caster cannot legally reach the computed
-destination tile (blocked by impassible terrain). Without this tag, gap close bypasses terrain checks the way all
-gap-close modes normally do.
+destination tile (blocked by impassible terrain). Without this tag, the trip to the destination crosses terrain freely
+the way every gap-close mode normally does; only where the caster lands is checked (see
+[Gap Close Position](gap-close-position.md)).
 
 ## TAG USAGE
 

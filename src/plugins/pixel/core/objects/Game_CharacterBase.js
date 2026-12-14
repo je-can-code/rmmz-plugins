@@ -2718,7 +2718,10 @@ Game_CharacterBase.prototype._pixelCheckHorizontalAtNewYRow = function(yCurrent,
  * front triggers on contact with either blocked axis, even while wall-sliding continues
  * successfully along the other axis - see the wall-sliding comment inline for why "moved
  * successfully via sliding" and "touched a blocked axis" are independent outcomes, not mutually
- * exclusive ones.
+ * exclusive ones.<br/>
+ * Whether or not the character moves, it ends up facing the nearest cardinal toward the angle,
+ * the same way the base engine turns a character whose straight step was refused. A push that
+ * goes nowhere is how a player turns to face a person or a door they are already pressed against.
  * @param {number} angleDegrees The angle in degrees (0–360, clockwise from right).
  * @param {number=} speed The movement speed in tile units; defaults to distancePerFrame.
  * @returns {boolean} True if the character moved, false if blocked.
@@ -2741,6 +2744,11 @@ Game_CharacterBase.prototype.vectorMoveByAngle = function(angleDegrees, speed = 
   let dy = Math.sin(radians) * speed;
   if (Math.abs(dx) < noiseEpsilon) dx = 0;
   if (Math.abs(dy) < noiseEpsilon) dy = 0;
+
+  // the nearest cardinal toward the angle is the way the character faces once this push is over,
+  // however it turns out; every angle on the circle resolves to one, so there is no "no answer"
+  // case to account for.
+  const facing = this.angleToNearestDirection(angleDegrees);
 
   // cache the pre-move position for rollback on collision.
   const prevX = this.x;
@@ -2792,6 +2800,11 @@ Game_CharacterBase.prototype.vectorMoveByAngle = function(angleDegrees, speed = 
   // if neither axis allows movement, the character is fully blocked.
   if (finalDx === 0 && finalDy === 0)
   {
+    // a blocked push still turns the character toward it. otherwise a player pressed up against a
+    // person or a door while facing away could never turn to face it without stepping back first,
+    // and the touch check that follows a block would keep looking the wrong way.
+    this.setDirection(facing);
+
     // no movement occurred.
     return false;
   }
@@ -2831,6 +2844,9 @@ Game_CharacterBase.prototype.vectorMoveByAngle = function(angleDegrees, speed = 
     this.setRealX(this.x)
     this.setRealY(this.y)
 
+    // the push went nowhere after all, so it turns the character the same as any blocked push.
+    this.setDirection(facing);
+
     // no movement occurred.
     return false;
   }
@@ -2848,9 +2864,8 @@ Game_CharacterBase.prototype.vectorMoveByAngle = function(angleDegrees, speed = 
   // check for step threshold crossing.
   this.updatePixelStepping();
 
-  // face the nearest cardinal toward the angle for sprite orientation; every angle on the circle
-  // resolves to one, so there is no "no answer" case to account for.
-  this.setDirection(this.angleToNearestDirection(angleDegrees));
+  // face the nearest cardinal toward the angle for sprite orientation.
+  this.setDirection(facing);
 
   // movement succeeded.
   return true;

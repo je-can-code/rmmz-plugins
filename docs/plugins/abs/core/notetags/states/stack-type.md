@@ -14,6 +14,9 @@ override this on a per-state basis using these tags on individual states in the 
 
 Overrides the reapply strategy for this specific state.
 
+Under the stack strategy, every stack counts on its own: the state's traits and notes apply once per stack, and its
+[slip damage or regen](slip-damage.md) lands once per stack on every tick.
+
 ## TAG USAGE
 
 - States

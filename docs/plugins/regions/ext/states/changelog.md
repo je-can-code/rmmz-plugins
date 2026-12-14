@@ -11,6 +11,10 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 1.3.0
+  - Updated a harmful region state to roll its resisted chance as harm from the ground, against the walker's own fate.
+    Helpful and fate-immune states roll as before.
+  - Requires J-ABS 4.31.0.
 ### 1.2.0
   - Updated region states to roll through J-ABS's state roll, so `<stateTypeResist>` weighs in beside State Rate.
   - Updated every landing to go through the walker's own add, so a state it already carries is refreshed, extended or

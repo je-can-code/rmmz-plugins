@@ -195,16 +195,21 @@ describe('JABS_EnemyAI (unit, all downstream dependencies mocked)', () =>
 
   describe('decideAction()', () =>
   {
-    it('warns when reckless has no usable skills', () =>
+    it('warns when a reckless battler owns nothing but its basic attack', () =>
     {
-      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      // Arrange- the whole pool is the basic attack (999 on the double), which is what the real caller hands over
+      // for an enemy given no skills of its own.
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const ai = new JABS_EnemyAI(false, false, true);
-      vi.spyOn(ai, 'filterUncastableSkills').mockReturnValue([]);
+      const user = buildBattler();
 
-      ai.decideAction(buildBattler(), buildBattler(), []);
+      // Act
+      ai.decideAction(user, buildBattler(), [ 999 ]);
 
-      expect(console.warn).toHaveBeenCalled();
-      console.warn.mockRestore();
+      // Assert- the battler rides along so devtools can show which one it was.
+      const expectedMessage = '[J-Base] a battler with the "reckless" trait was found with no skills.';
+      expect(warnSpy).toHaveBeenCalledWith(expectedMessage, user);
+      warnSpy.mockRestore();
     });
 
     it('prioritizes the cleanser support layer when it picks something', () =>
@@ -351,20 +356,36 @@ describe('JABS_EnemyAI (unit, all downstream dependencies mocked)', () =>
       expect(result).toEqual([ 1 ]);
     });
 
-    it('does not warn when a reckless battler has usable skills', () =>
+    it('does not warn when a reckless battler\'s own skills are all cooling down', () =>
     {
-      // Arrange- reckless is on, but a usable skill exists, so the "no skills" warning must stay
-      // silent. This is the negative half of the warn branch; without it the guard could be forced
-      // permanently open and nothing would notice.
+      // Arrange- skill 1 is its own, but nothing is ready: the castable filter empties the pool the way a fight
+      // full of cooldowns does. The warning is about what the battler owns, so it has to stay silent here.
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const ai = new JABS_EnemyAI(false, false, true);
-      vi.spyOn(ai, 'decideAttackAction').mockReturnValue([ 9 ]);
+      vi.spyOn(ai, 'filterUncastableSkills').mockReturnValue([]);
 
       // Act
-      ai.decideAction(buildBattler(), buildBattler(), [ 1 ]);
+      const result = ai.decideAction(buildBattler(), buildBattler(), [ 1, 999 ]);
 
-      // Assert
+      // Assert- the attack layer still ran and fell back to the basic attack, so the silence is no early exit.
       expect(warnSpy).not.toHaveBeenCalled();
+      expect(result).toEqual([ 999 ]);
+      warnSpy.mockRestore();
+    });
+
+    it('does not warn for a battler without the reckless trait, whatever it owns', () =>
+    {
+      // Arrange- no traits, and a pool of nothing but the basic attack: only the trait check stands between this
+      // battler and the warning.
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const ai = new JABS_EnemyAI();
+
+      // Act
+      const result = ai.decideAction(buildBattler(), buildBattler(), [ 999 ]);
+
+      // Assert- the generic layer made the pick, so the decision ran on past the warning.
+      expect(warnSpy).not.toHaveBeenCalled();
+      expect(result).toEqual([ 999 ]);
       warnSpy.mockRestore();
     });
 
@@ -433,6 +454,50 @@ describe('JABS_EnemyAI (unit, all downstream dependencies mocked)', () =>
       // Assert
       expect(savedFilterSpy).toHaveBeenCalledWith(user, [ 1, 2 ]);
       expect(attackSpy).toHaveBeenCalledWith(user, [ 2 ]);
+    });
+  });
+
+  describe('hasNothingButBasicAttack()', () =>
+  {
+    it('is true when the only skill an ordinary decision could land on is the basic attack', () =>
+    {
+      // Arrange- skill 5 is saved for follow-ups, so it never comes up in an ordinary decision, leaving the basic
+      // attack (999 on the double) standing alone.
+      const ai = new JABS_EnemyAI();
+      vi.spyOn(ai, 'filterFollowUpOnlySkills').mockImplementation((_user, skills) => skills.filter(id => id !== 5));
+
+      // Act
+      const result = ai.hasNothingButBasicAttack(buildBattler(), [ 5, 999 ]);
+
+      // Assert
+      expect(result).toEqual(true);
+    });
+
+    it('is false when the battler owns a skill besides its basic attack', () =>
+    {
+      // Arrange- skill 1 is an ordinary skill of its own, sitting beside the basic attack.
+      const ai = new JABS_EnemyAI();
+
+      // Act
+      const result = ai.hasNothingButBasicAttack(buildBattler(), [ 1, 999 ]);
+
+      // Assert
+      expect(result).toEqual(false);
+    });
+
+    it('sets a basic attack of 0 aside before any skill is looked up', () =>
+    {
+      // Arrange- a battler given no basic attack carries 0, and looking 0 up as a skill finds nothing to read.
+      const ai = new JABS_EnemyAI();
+      const user = buildBattler({ getEnemyBasicAttack: () => 0 });
+      const filterSpy = vi.spyOn(ai, 'filterFollowUpOnlySkills');
+
+      // Act
+      const result = ai.hasNothingButBasicAttack(user, [ 0 ]);
+
+      // Assert- the follow-up filter, which looks each skill up, only ever saw an empty pool.
+      expect(filterSpy).toHaveBeenCalledWith(user, []);
+      expect(result).toEqual(true);
     });
   });
 

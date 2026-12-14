@@ -11,6 +11,12 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 4.1.0
+  - Updated allies to pass over the teams they ignore through `<ignoreTeams>`: the leader swatting one of them neither
+    rallies an ally toward it nor counts as a fight worth joining, until that battler strikes the ally or the leader.
+    An order to charge still goes after whatever the leader is fighting; only its fallback, the nearest foe in sight,
+    passes over ignored teams.
+  - Requires J-ABS 4.31.0.
 ### 4.0.0
   - Formations are now three stances. Safe Support (the default) keeps an ally 1-3 tiles behind the leader, Bloody
     Wanker at the leader's side, and Meat Shield 1-3 tiles ahead. Each is a zone rather than a single slot, so an ally

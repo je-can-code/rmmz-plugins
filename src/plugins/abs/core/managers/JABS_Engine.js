@@ -3664,6 +3664,9 @@ class JABS_Engine
     {
       caster.setBattlerLastHit(target);
 
+      // and remember it for good, which is how a battler ignoring the caster's team learns it was provoked.
+      caster.recordStruckBattler(target);
+
       // refresh in‑combat timers on real engagements only.
       const isHealing = action.isHealing();
       const hitOrParry = (result.isHit() || result.parried);

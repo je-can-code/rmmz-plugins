@@ -141,8 +141,9 @@ class JABS_EnemyAI
     // a skill saved for a follow-up never comes up any other way.
     const usableSkills = this.filterFollowUpOnlySkills(user, castableSkills);
 
-    // warn if reckless has no skills available.
-    if (reckless && usableSkills.length === 0)
+    // a reckless battler always reaches for a skill over its basic attack, so one that owns nothing else was set up
+    // wrong. what is ready plays no part: a skill cooling down still belongs to the battler and comes back around.
+    if (reckless && this.hasNothingButBasicAttack(user, availableSkills))
     {
       Diagnostics.warn(__PLUGIN_NAME__, 'a battler with the "reckless" trait was found with no skills.', user);
     }
@@ -180,6 +181,27 @@ class JABS_EnemyAI
 
     // no traits active — fall back to generic random selection.
     return this.decideGenericAction(user, usableSkills);
+  }
+
+  /**
+   * Determines whether the only skill an ordinary decision could ever land on is the battler's basic attack.<br/>
+   * Skills saved for follow-ups are set aside, since they never come up any other way, and readiness plays no part:
+   * a skill on cooldown still belongs to the battler. The basic attack rides along in every pool the
+   * {@link JABS_AiManager} hands over, so it says nothing about the skills the battler was given.
+   * @param {JABS_Battler} user The battler whose skills are being judged.
+   * @param {number[]} availableSkills Every skill id the battler could pick from, its basic attack included.
+   * @returns {boolean}
+   */
+  hasNothingButBasicAttack(user, availableSkills)
+  {
+    // the basic attack is in every pool, so only something besides it counts as a skill of the battler's own. it comes
+    // out before anything is looked up, since a battler given no basic attack carries 0 there, which names no skill.
+    const basicAttackSkillId = user.getEnemyBasicAttack();
+    const ownSkills = availableSkills.filter(skillId => skillId !== basicAttackSkillId);
+
+    // of those, only the skills an ordinary decision could land on count, ready or not.
+    const ordinarySkills = this.filterFollowUpOnlySkills(user, ownSkills);
+    return ordinarySkills.length === 0;
   }
 
   /**

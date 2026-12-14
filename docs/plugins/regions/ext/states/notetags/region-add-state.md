@@ -20,9 +20,8 @@ times.
 
 ## NOTE ABOUT STATE APPLICATIONS
 
-The CHANCE component of the tag as described below is the authored chance of applying the state. A region's state is one
-the battler standing there gives itself, so that battler both rolls for the state and receives it, and the chance is
-built up the way every state application's chance is, as
+The CHANCE component of the tag as described below is the authored chance of applying the state. It is built up against
+the battler standing there the way every state application's chance is, as
 [State-Application Immunity & Resistance](../../../../abs/core/notetags/states/state-application-immunity-resistance.md)
 describes:
 
@@ -36,10 +35,17 @@ A battler holds no luck over itself, so LUK leaves the chance where it is. A wea
 resistance lowers it: a battler with a State Rate of 1000% for a state can be certain to receive it from a tag under
 100%.
 
-The result is rounded to a whole percent and rolled with the battler's own fate, counted once, as
-[On-Chance Roll Manipulation](../../../../abs/core/notetags/skills/on-chance-roll-manipulation-lucky-cursed-rolls.md)
-describes: its battler-wide lucky and cursed rolls, since a region carries no skill, along with its `<veryLucky>`,
-`<veryCursed>`, Accumulate Mode and Encore.
+The result is rounded to a whole percent, and the battler's own fate decides the rest, as
+[On the Ground](../../../../abs/core/notetags/skills/on-chance-roll-manipulation-lucky-cursed-rolls.md#on-the-ground)
+describes. A region carries no skill, so only the battler-wide lucky and cursed rolls weigh.
+
+- **A harmful state** (one carrying `<type:negative>`) is harm from the ground, which the battler's fate resists: every
+  cursed roll is one more chance for it to land, every lucky roll is one more roll it has to pass, `<veryLucky>`
+  shakes off anything short of 100%, and `<veryCursed>` takes anything above 0%. A resisted chance of 100% always
+  lands and one of 0% never does, with no roll. It lands at most once a tick.
+- **A helpful state** is one the battler gives itself, its fate counted once: its lucky and cursed rolls,
+  `<veryLucky>`, `<veryCursed>`, Accumulate Mode and Encore all apply.
+- **A state carrying `<immuneToFate>`** gets one plain roll either way.
 
 Every landing adds the state through `J-ABS`, exactly as any other application of it would, credited to the battler
 standing there. The battler's immunities are checked on every landing, and a battler that does not carry the state yet

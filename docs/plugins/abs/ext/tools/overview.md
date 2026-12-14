@@ -3,7 +3,7 @@ type: overview
 title: The Plugin Overview
 description: The general overview for what this plugin is about along with the when and how you might use it.
 tags: [abs-tools, overview]
-version: "1.3.0"
+version: "1.4.0"
 ---
 
 # Overview
@@ -18,7 +18,7 @@ TODO:
 
 - gloves for carrying events.
 
-This plugin requires [JABS](../../core/overview.md).
+This plugin requires [JABS](../../core/overview.md) and [J-Pixelistics](../../../pixel/core/overview.md).
 
 ## Grab and throw
 

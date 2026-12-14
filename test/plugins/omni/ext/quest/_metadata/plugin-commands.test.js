@@ -75,13 +75,13 @@ describe('J-OMNI-Quests plugin commands (direct src import)', () =>
 
   describe('progress-quest', () =>
   {
-    it('progresses the quest matching the given key', () =>
+    it('progresses the quest matching the given key by completing the objective matching the given objective key', () =>
     {
       // Arrange & Act
-      handlers['progress-quest']({ key: 'side-003' });
+      handlers['progress-quest']({ key: 'side-003', objectiveKey: 'ask-millie' });
 
       // Assert
-      expect(FakeQuestManager.progressQuest).toHaveBeenCalledWith('side-003');
+      expect(FakeQuestManager.progressQuest).toHaveBeenCalledWith('side-003', 'ask-millie');
     });
   });
 

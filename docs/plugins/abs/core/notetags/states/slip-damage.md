@@ -38,6 +38,13 @@ Formula context: "a" is the battler who applied the state (the source), "b" is t
 one ticking), "v" is variables, and "s" is the state object itself. If the state was applied to oneself
 (self-inflicted), a and b are the same battler.
 
+### Stacks
+
+VAL describes a single stack. A state holding several stacks lands its VAL once per stack on every tick: seven stacks
+of `<hpFlat:50>` heal 350 a tick, and twenty-five stacks of a bleed doing 10 a tick take 250. The formula is worked out
+once per tick and multiplied by the stack count, so it never needs to count stacks itself. A state that never stacks
+holds one stack and ticks its VAL exactly as written. How a state gains stacks is set by [Stack Type](stack-type.md).
+
 ## NOTE ABOUT SIGN
 
 Write this formula the same way you would a normal damage formula, where a positive result means "harm". The engine
@@ -54,17 +61,17 @@ positive VAL is explicitly a gain.
 `<hpFlat:VAL>`
 `<mpFlat:VAL>`
 `<tpFlat:VAL>`
-Where VAL is the flat amount to gain or lose, applied in full every tick.
+Where VAL is the flat amount to gain or lose, applied in full every tick, once per stack.
 
 `<hpPercent:VAL>`
 `<mpPercent:VAL>`
 `<tpPercent:VAL>`
-Where VAL is the % of max value to gain or lose, applied in full every tick.
+Where VAL is the % of max value to gain or lose, applied in full every tick, once per stack.
 
 `<hpFormula:[FORMULA]>`
 `<mpFormula:[FORMULA]>`
 `<tpFormula:[FORMULA]>`
-Where FORMULA is a damage-like formula to calculate VAL, applied in full every tick.
+Where FORMULA is a damage-like formula to calculate VAL, applied in full every tick, once per stack.
 
 ## TAG EXAMPLES
 

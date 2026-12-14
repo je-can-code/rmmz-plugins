@@ -157,18 +157,18 @@ class QuestManager
 
   /**
    * A script-friendly "if" conditional function that can be used in events to check if a particular objective on a
-   * particular quest can be executed. If no objective id is provided, the fallback will be used (immediate >> first).
+   * particular quest can be executed, which is to say the player is working on it right now.
    * @param {string} questKey The key of the quest to check the objective of.
-   * @param {?number} objectiveId The objective id to interrogate.
+   * @param {string} objectiveKey The key of the objective to interrogate.
    * @returns {boolean}
    */
-  static canDoObjective(questKey, objectiveId = null)
+  static canDoObjective(questKey, objectiveKey)
   {
     // grab the quest.
     const quest = this.quest(questKey);
 
     // return if the objective can be executed.
-    return quest.canExecuteObjectiveById(objectiveId);
+    return quest.canExecuteObjective(objectiveKey);
   }
 
   /**
@@ -215,33 +215,34 @@ class QuestManager
 
   /**
    * A script-friendly "if" conditional function that can be used in events to check if a particular objective on a
-   * particular quest is already completed. If no objective id is provided, the fallback will be used
-   * (immediate >> first).
+   * particular quest is already completed.
    * @param {string} questKey The key of the quest to check the objective of.
-   * @param {?number} objectiveId The objective id to interrogate.
+   * @param {string} objectiveKey The key of the objective to interrogate.
    * @returns {boolean}
    */
-  static isObjectiveCompleted(questKey, objectiveId = null)
+  static isObjectiveCompleted(questKey, objectiveKey)
   {
     // grab the quest.
     const quest = this.quest(questKey);
 
     // return if the objective for this quest is already completed.
-    return quest.isObjectiveCompleted(objectiveId);
+    return quest.isObjectiveCompleted(objectiveKey);
   }
 
   /**
-   * Progresses the quest through its current objective and activates the next. If there is no "next" objective, then
-   * the quest will be completed instead.
-   * @param {string} questKey the key of the quest to progress.
+   * Progresses a quest by completing the objective named by the given key, wherever it sits in the quest's list. The
+   * quest then moves along on its own: to the first objective not yet done once nothing else is in progress, or to
+   * completion when none is left. An objective already done stays as it is, so progressing it twice is harmless.
+   * @param {string} questKey The key of the quest to progress.
+   * @param {string} objectiveKey The key of the objective to complete.
    */
-  static progressQuest(questKey)
+  static progressQuest(questKey, objectiveKey)
   {
     // grab the quest.
     const quest = this.quest(questKey);
 
-    // progress it.
-    quest.progressObjectives();
+    // complete the named objective, which moves the quest along.
+    quest.completeObjective(objectiveKey);
   }
 
   /**
@@ -396,7 +397,7 @@ class QuestManager
           // validate the objective isn't an empty collection of questkeys for some reason- that doesn't count.
           if (objective.questCompletionData().length === 0)
           {
-            const objectiveRef = `quest of ${objective.questKey} has objective of id ${objective.id}`;
+            const objectiveRef = `quest of ${objective.questKey} has objective of key ${objective.key}`;
             const problem = `set to "quest completion", but lacks 'fulfillmentQuestKeys'.`;
             Diagnostics.warn(__PLUGIN_NAME__, `${objectiveRef} ${problem}`);
             return false;

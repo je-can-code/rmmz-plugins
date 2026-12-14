@@ -21,6 +21,7 @@ class JABS_BattlerCoreData
    * Initializes this battler data object.
    * @param {number} battlerId This enemy id.
    * @param {number} teamId This battler's team id.
+   * @param {number[]} ignoredTeamIds The team ids this battler ignores when choosing a target.
    * @param {JABS_EnemyAI} battlerAI This battler's converted AI.
    * @param {JABS_BattlerRole} battlerRole This battler's structural coordination role.
    * @param {number} sightRange The sight range.
@@ -39,6 +40,7 @@ class JABS_BattlerCoreData
   initialize({
     battlerId,
     teamId,
+    ignoredTeamIds,
     battlerAI,
     battlerRole,
     sightRange,
@@ -66,6 +68,13 @@ class JABS_BattlerCoreData
      * @type {number}
      */
     this._teamId = teamId;
+
+    /**
+     * The ids of the teams this battler leaves alone when choosing a target, until one of their number
+     * strikes it or the leader. A bundle that names none ignores no team.
+     * @type {number[]}
+     */
+    this._ignoredTeamIds = ignoredTeamIds ?? [];
 
     /**
      * The converted-from-binary AI of this battler.
@@ -183,6 +192,15 @@ class JABS_BattlerCoreData
   team()
   {
     return this._teamId;
+  }
+
+  /**
+   * Gets the team ids this battler ignores when choosing a target.
+   * @returns {number[]}
+   */
+  ignoredTeamIds()
+  {
+    return this._ignoredTeamIds;
   }
 
   /**

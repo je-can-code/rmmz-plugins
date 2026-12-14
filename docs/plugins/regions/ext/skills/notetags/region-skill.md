@@ -23,6 +23,17 @@ timer fires (subject to each tag's chance).
 CHANCE is a 1-100 integer percent chance per tag, per timer tick. It does not account for target resistances or skill
 formulas beyond that roll; use skill design and caster enemy stats for finer control.
 
+Whose fate weighs on the roll depends on IS_FRIENDLY:
+
+- **A hostile tag is harm from the ground.** The ground has no fate of its own, so the walker's fate is all that
+  resists it: every cursed roll the walker carries is one more chance for the skill to land, every lucky roll is one
+  more roll it has to pass, `<veryLucky>` shakes off anything short of 100%, and `<veryCursed>` takes anything above
+  0%. A CHANCE of 100 always lands, with no roll. It casts at most once a tick, since the walker's Accumulate Mode and
+  Encore repeat its own landings, never a hazard's. The caster enemy lends the skill its stats, never its fate. See
+  [On the Ground](../../../../abs/core/notetags/skills/on-chance-roll-manipulation-lucky-cursed-rolls.md#on-the-ground).
+- **A friendly tag is a boon the walker reaches for**, so the walker rolls it with its own fate: its lucky and cursed
+  rolls, `<veryLucky>`, `<veryCursed>`, Accumulate Mode and Encore all apply.
+
 ## NOTE ABOUT THE CASTER ENEMY ID
 
 CASTER_ENEMY_ID is a row in the Enemies database. `J-ABS` builds a dummy map battler from that enemy so the skill has

@@ -362,6 +362,7 @@ describe('J-ABS-AllyAI JABS_Engine (unit, all downstream dependencies mocked)', 
       getAlertDuration: () => 240,
       setAlertedCoordinates: vi.fn(),
       setAlertedCounter: vi.fn(),
+      isIgnoring: vi.fn(() => false),
     });
 
     it('leaves alone an ally the foe could not alert', () =>
@@ -392,6 +393,22 @@ describe('J-ABS-AllyAI JABS_Engine (unit, all downstream dependencies mocked)', 
       // Assert
       expect(ally.setAlertedCoordinates).toHaveBeenCalledWith(3, 4);
       expect(ally.setAlertedCounter).toHaveBeenCalledWith(240);
+    });
+
+    it('leaves alone an ally that is ignoring the foe', () =>
+    {
+      // Arrange - the foe could alert this ally, so only the ignore can explain leaving it be.
+      const engine = buildEngine({ canBeAlerted: () => true });
+      const ally = buildAlly();
+      ally.isIgnoring.mockReturnValue(true);
+      const foe = { getX: () => 3, getY: () => 4 };
+
+      // Act
+      engine.rallyAllyToward(ally, foe);
+
+      // Assert
+      expect(ally.isIgnoring).toHaveBeenCalledWith(foe);
+      expect(ally.setAlertedCounter).not.toHaveBeenCalled();
     });
   });
 });

@@ -1,4 +1,6 @@
 //region JABS_Battler
+import JABS_FlushLanding from './JABS_FlushLanding.js';
+
 /**
  * Initializes the properties of this battler that are not related to anything in particular.
  */
@@ -200,10 +202,11 @@ JABS_Battler.prototype.gapCloseToTarget = function(action, target)
   // grab the underlying character for access to movement.
   const casterCharacter = this.getCharacter();
 
-  // gap close normally bypasses terrain entirely- <respectTerrain> opts into validating the
-  // full tile-by-tile path first. this is all-or-nothing by design: a target that's reachable
-  // gets a clean, unobstructed jump straight to it, while a target that isn't reachable doesn't
-  // gap close at all- no partial slide toward it along whichever axis happened to be clearer.
+  // the trip a gap close takes normally crosses terrain freely; only where it lands has already been
+  // checked. <respectTerrain> opts into validating the full tile-by-tile path first. this is
+  // all-or-nothing by design: a target that's reachable gets a clean, unobstructed jump straight to it,
+  // while a target that isn't reachable doesn't gap close at all- no partial slide toward it along
+  // whichever axis happened to be clearer.
   if (jabsRespectTerrain && !casterCharacter.canReachTileDelta(x, y)) return;
 
   // begin the gap closing procedure.
@@ -325,39 +328,46 @@ JABS_Battler.prototype.pullToCaster = function(action, caster)
 };
 
 /**
- * Resolves the unit vector and maximum safe travel distance for pulling this battler toward
- * the caster. Mirrors the vector math in {@link determineGapCloseCoordinates}, but the roles
- * are reversed- this battler is the mover, and the caster is the fixed goal point.
+ * Resolves the direction and the farthest safe distance for pulling this battler toward the caster.<br/>
+ * The same body geometry a gap close lands by, with the roles reversed: this battler is the mover, and the
+ * caster is what it comes to rest against. Both are measured by the bodies they actually occupy, so a pull
+ * toward a big caster stops at its real edge instead of a radius sized by its longest side.
  * @param {JABS_Battler} caster The battler being pulled toward.
  * @returns {{unitX: number, unitY: number, maxPullDistance: number}}
  */
 JABS_Battler.prototype.resolvePullVector = function(caster)
 {
-  // grab the caster's underlying character for position access.
-  const casterCharacter = caster.getCharacter();
+  // measure this battler's body against the caster's, both where they stand.
+  const landing = this.measureLandingAgainst(caster);
 
-  // grab this battler's own current tile coordinates.
-  const [ x, y ] = [ this.getX(), this.getY() ];
+  // the direction from this battler's body toward the caster's.
+  const [ unitX, unitY ] = landing.heading();
 
-  // compute the delta vector from this battler toward the caster (+X right, +Y down).
-  const goalX = casterCharacter.deltaXFrom(x);
-  const goalY = casterCharacter.deltaYFrom(y);
-
-  // compute the straight-line distance between this battler and the caster.
-  const magnitude = Math.sqrt(goalX * goalX + goalY * goalY);
-
-  // derive the unit vector pointing from this battler toward the caster.
-  const unitX = magnitude > 0 ? goalX / magnitude : 0;
-  const unitY = magnitude > 0 ? goalY / magnitude : 0;
-
-  // compute how far short of the caster's center to stop: both hitbox radii plus a thin buffer,
-  // so the target lands flush against the caster's edge instead of overlapping or passing through.
-  const edgeOffset = casterCharacter.getEffectiveRadius() + this.getCharacter().getEffectiveRadius() + 0.05;
-  const maxPullDistance = Math.max(0, magnitude - edgeOffset);
+  // and how far it can travel that way before resting flush against the caster.
+  const maxPullDistance = landing.distanceToContact();
 
   return { unitX, unitY, maxPullDistance };
 };
 //endregion pullForward
+
+/**
+ * Measures this battler's body against another battler's, both where they currently stand.<br/>
+ * This battler is the one that would move, and the other is the one it would come to rest against.
+ * @param {JABS_Battler} other The battler this one would come to rest against.
+ * @returns {JABS_FlushLanding} The geometry of resting flush against the other battler.
+ */
+JABS_Battler.prototype.measureLandingAgainst = function(other)
+{
+  // the body this battler moves around in.
+  const moverBody = this.getCharacter()
+    .getBodyBox();
+
+  // and the body it would come to rest against.
+  const otherBody = other.getCharacter()
+    .getBodyBox();
+
+  return new JABS_FlushLanding(moverBody, otherBody);
+};
 
 /**
  * Collects all skill IDs that should fire when this battler's gap close lands.
@@ -386,11 +396,49 @@ JABS_Battler.prototype.resolveGapCloseEndSkillIds = function()
  * Determines the jump delta coordinates for the gap close based on the desired landing position.
  * Returns a delta (not absolute coordinates) suitable for passing to {@link Game_Character.jump}.
  * Axis convention: +X = right, -X = left, +Y = down, -Y = up.
+ *
+ * "In front" and "behind" are relative to the caster, and both land flush against the target's body as
+ * it actually stands: a custom hitbox is the rectangle it describes, so a big target's edge is where its
+ * body really ends. "In front" is the closest edge between the two, so a caster already resting against
+ * the target hops where it stands rather than being thrown back out to some edge farther away. "Behind" is
+ * the far edge along the same line.
+ *
+ * Only the landing has to be somewhere the caster could stand; the trip there still sails over whatever
+ * lies between. A landing sunk in a wall, inside another body, or cut off from the target by a wall slides
+ * around the target's edge to the nearest spot that is none of those, and with no such spot anywhere around
+ * the target, the caster hops where it stands. "Same" lands on the target's own tile, inside its body by
+ * design, so it is never moved.
  * @param {JABS_Battler} target The target being gap closed to.
  * @param {J.ABS.EXT.TOOLS.GapClosePositions} position The desired landing position relative to the target.
  * @returns {[number, number]} The [dx, dy] delta to jump.
  */
 JABS_Battler.prototype.determineGapCloseCoordinates = function(target, position)
+{
+  // "same" lands right on the target's own tile, so there is no edge to find.
+  if (position === J.ABS.EXT.TOOLS.GapClosePositions.Same)
+  {
+    return this.determineGapCloseCoordinatesOnto(target);
+  }
+
+  // measure the caster's body against the target's, both where they stand.
+  const landing = this.measureLandingAgainst(target);
+
+  // a caster with nowhere closer to go hops where it stands.
+  if (this.shouldHoldGapClosePosition(landing, position)) return [ 0, 0 ];
+
+  // the spot the position asks for.
+  const idealSpot = this.idealGapCloseSpot(landing, position);
+
+  // or the nearest spot around the target the caster can actually land on.
+  return this.findGapCloseLanding(landing, idealSpot);
+};
+
+/**
+ * Determines the jump delta that lands the caster directly on the target's own tile.
+ * @param {JABS_Battler} target The target being gap closed to.
+ * @returns {[number, number]} The [dx, dy] delta to jump.
+ */
+JABS_Battler.prototype.determineGapCloseCoordinatesOnto = function(target)
 {
   // grab the target's underlying character for position access.
   const targetCharacter = target.getCharacter();
@@ -398,42 +446,79 @@ JABS_Battler.prototype.determineGapCloseCoordinates = function(target, position)
   // grab the caster's current tile coordinates.
   const [ x, y ] = [ this.getX(), this.getY() ];
 
-  // compute the delta vector from caster to target (+X right, +Y down).
-  const goalX = targetCharacter.deltaXFrom(x);
-  const goalY = targetCharacter.deltaYFrom(y);
+  // the whole way from the caster to the target (+X right, +Y down).
+  return [ targetCharacter.deltaXFrom(x), targetCharacter.deltaYFrom(y) ];
+};
 
-  // compute the straight-line distance between caster and target.
-  const magnitude = Math.sqrt(goalX * goalX + goalY * goalY);
+/**
+ * Determines whether a gap close has nowhere closer to take the caster than where it stands.
+ * @param {JABS_FlushLanding} landing The caster's body measured against the target's.
+ * @param {J.ABS.EXT.TOOLS.GapClosePositions} position The desired landing position relative to the target.
+ * @returns {boolean} True if the caster should land where it stands, false otherwise.
+ */
+JABS_Battler.prototype.shouldHoldGapClosePosition = function(landing, position)
+{
+  // two bodies sharing a center have no edge between them to find.
+  if (landing.hasHeading() === false) return true;
 
-  // derive the unit vector pointing from caster toward the target.
-  const unitX = magnitude > 0 ? goalX / magnitude : 0;
-  const unitY = magnitude > 0 ? goalY / magnitude : 0;
+  // landing in front of a target the caster already rests against is landing where it stands.
+  if (position === J.ABS.EXT.TOOLS.GapClosePositions.Infront && landing.isTouching()) return true;
 
-  // hitboxes are square AABBs, not circles- true separation is measured along whichever
-  // single axis is dominant (Chebyshev distance), not the diagonal's Euclidean hypotenuse.
-  // dividing the target radii sum by that dominant axis's unit component guarantees the
-  // offset actually applied along X or Y (whichever is larger) equals exactly radii + buffer
-  // at any approach angle- a pure diagonal no longer under-separates by spreading a
-  // Euclidean-sized offset across both axes at once.
-  const casterCharacter = this.getCharacter();
-  const radiiSum = targetCharacter.getEffectiveRadius() + casterCharacter.getEffectiveRadius() + 0.05;
-  const dominantAxisComponent = Math.max(Math.abs(unitX), Math.abs(unitY));
-  const edgeOffset = dominantAxisComponent > 0 ? radiiSum / dominantAxisComponent : 0;
+  // otherwise there is somewhere to go.
+  return false;
+};
 
-  if (position === J.ABS.EXT.TOOLS.GapClosePositions.Infront)
-  {
-    // land at the target's hitbox edge on the caster's side.
-    return [ goalX - unitX * edgeOffset, goalY - unitY * edgeOffset ];
-  }
+/**
+ * Gets the resting spot a gap close position asks for, before checking whether it can be stood on.
+ * @param {JABS_FlushLanding} landing The caster's body measured against the target's.
+ * @param {J.ABS.EXT.TOOLS.GapClosePositions} position The desired landing position relative to the target.
+ * @returns {[number, number]} The caster's center at the ideal spot.
+ */
+JABS_Battler.prototype.idealGapCloseSpot = function(landing, position)
+{
+  // behind is the far edge, along the line through the target.
+  if (position === J.ABS.EXT.TOOLS.GapClosePositions.Behind) return landing.behind();
 
-  if (position === J.ABS.EXT.TOOLS.GapClosePositions.Behind)
-  {
-    // land at the target's hitbox edge on the far side.
-    return [ goalX + unitX * edgeOffset, goalY + unitY * edgeOffset ];
-  }
+  // in front is the closest edge between the two.
+  return landing.infront();
+};
 
-  // position is "same" — land directly on the target's tile.
-  return [ goalX, goalY ];
+/**
+ * Finds where around the target a gap close can actually put the caster down, starting with the ideal spot
+ * and sliding around the target's edge from there, nearest first.
+ * @param {JABS_FlushLanding} landing The caster's body measured against the target's.
+ * @param {[number, number]} idealSpot The caster's center at the spot the position asks for.
+ * @returns {[number, number]} The [dx, dy] delta to jump, or `[0, 0]` when nowhere around the target fits.
+ */
+JABS_Battler.prototype.findGapCloseLanding = function(landing, idealSpot)
+{
+  // the first spot, nearest the ideal one, where the caster's body can come to rest.
+  const spot = landing.spotsAround(idealSpot)
+    .find(candidate => this.canLandGapCloseAt(landing, candidate));
+
+  // nowhere around the target fits, so the caster hops where it stands instead.
+  if (!spot) return [ 0, 0 ];
+
+  return landing.offsetTo(spot);
+};
+
+/**
+ * Determines whether the caster's body can come to rest at one resting spot around the target.
+ * @param {JABS_FlushLanding} landing The caster's body measured against the target's.
+ * @param {[number, number]} spot The caster's center at the resting spot.
+ * @returns {boolean} True if the caster can land there, false otherwise.
+ */
+JABS_Battler.prototype.canLandGapCloseAt = function(landing, spot)
+{
+  const character = this.getCharacter();
+
+  // the caster's own coordinates travel as far as its body's center does.
+  const [ offsetX, offsetY ] = landing.offsetTo(spot);
+
+  // the ground the caster has to share with the target from there.
+  const reach = landing.reachFrom(spot);
+
+  return character.canLandAt(character.x + offsetX, character.y + offsetY, reach);
 };
 
 /**

@@ -9,7 +9,7 @@ import OmniTag from '../../../../../../../src/plugins/omni/ext/quest/__models/Om
 
 /**
  * Covers the small quest data-shape classes that are otherwise too trivial to warrant their own file:
- * plain constructor assignment with no derived behavior beyond OmniConditional's default parameter.
+ * plain constructor assignment with no derived behavior.
  */
 describe('Omni quest small data-shape models (direct src import)', () =>
 {
@@ -63,20 +63,14 @@ describe('Omni quest small data-shape models (direct src import)', () =>
 
   describe('OmniConditional', () =>
   {
-    it('defaults objectiveId to null and state to OmniQuest.States.Active when omitted', () =>
+    it('assigns the quest key, the objective key and the state from the constructor', () =>
     {
-      const conditional = new OmniConditional('some-quest');
+      // Arrange & Act
+      const conditional = new OmniConditional('some-quest', 'ask-millie', OmniQuest.States.Completed);
 
+      // Assert
       expect(conditional.questKey).toBe('some-quest');
-      expect(conditional.objectiveId).toBeNull();
-      expect(conditional.state).toBe(OmniQuest.States.Active);
-    });
-
-    it('honors explicit objectiveId/state overrides', () =>
-    {
-      const conditional = new OmniConditional('some-quest', 2, OmniQuest.States.Completed);
-
-      expect(conditional.objectiveId).toBe(2);
+      expect(conditional.objectiveKey).toBe('ask-millie');
       expect(conditional.state).toBe(OmniQuest.States.Completed);
     });
   });

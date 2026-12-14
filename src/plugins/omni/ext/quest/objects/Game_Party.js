@@ -77,7 +77,7 @@ Game_Party.prototype.toTrackedOmniQuest = function(omniquest)
 {
   const objectivesMapper = omniObjective => new TrackedOmniObjective(
     omniquest.key,
-    omniObjective.id,
+    omniObjective.key,
     omniObjective.fulfillment,
     omniObjective.hiddenByDefault,
     omniObjective.isOptional);
@@ -113,31 +113,8 @@ Game_Party.prototype.updateTrackedOmniQuestsFromConfig = function()
       // update the category.
       foundTracking.categoryKey = omniquest.categoryKey;
 
-      // if the objective length hasn't changed, then don't process anymore.
-      if (omniquest.objectives.length > foundTracking.objectives.length)
-      {
-        // concat the new objectives onto the existing tracking.
-        const objectivesToAdd = newTracking.objectives.slice(foundTracking.objectives.length);
-        foundTracking.objectives.splice(foundTracking.objectives.length, 0, ...objectivesToAdd);
-      }
-
-      foundTracking.objectives.forEach((objective, index) =>
-      {
-        // if the new objectives don't go as far as they previously did, don't process it.
-        if (!omniquest.objectives.at(index)) return;
-
-        // update the fulfillment data for the objective. the guard above already established that
-        // this index exists on the metadata, so there is nothing further to check for here.
-        const sourceObjective = omniquest.objectives.at(index);
-        objective.populateFulfillmentData(sourceObjective.fulfillment);
-
-        // grab the new objective from the tracking for comparison.
-        const newObjective = newTracking.objectives.at(index);
-
-        // update the old objective with the new data points.
-        objective.hidden = newObjective.hidden;
-        objective.optional = newObjective.optional;
-      })
+      // rebuild the objectives from the config, carrying each saved objective over by its key.
+      foundTracking.objectives = this.reconcileTrackedObjectives(foundTracking.objectives, newTracking.objectives);
     }
     // if the tracking doesn't exist yet, it should be added.
     else
@@ -149,6 +126,40 @@ Game_Party.prototype.updateTrackedOmniQuestsFromConfig = function()
 
   // sort the quests by their key, in-place.
   trackings.sort((a, b) => a.key.localeCompare(b.key));
+};
+
+/**
+ * Rebuilds a quest's tracked objectives to match its config, joining the saved objectives to the config's by key.<br/>
+ * The result follows the config's order, so an objective moved in the config moves here too. A saved objective whose
+ * key the config still has comes back as the very same instance, keeping its state and whatever it has counted so far,
+ * with what the config decides about it refreshed: what it is after, whether it is hidden, and whether it is optional.
+ * An objective new to the config arrives fresh and inactive, and a saved objective whose key the config no longer has
+ * is left behind.
+ * @param {TrackedOmniObjective[]} savedObjectives The objectives of the quest as they were saved.
+ * @param {TrackedOmniObjective[]} freshObjectives The objectives of the quest freshly built from its config.
+ * @returns {TrackedOmniObjective[]}
+ */
+Game_Party.prototype.reconcileTrackedObjectives = function(savedObjectives, freshObjectives)
+{
+  return freshObjectives.map(freshObjective =>
+  {
+    // find the saved objective carrying the same key, if the save had one.
+    const savedObjective = savedObjectives.find(objective => objective.key === freshObjective.key);
+
+    // an objective the save never had arrives fresh, and inactive.
+    if (savedObjective === undefined) return freshObjective;
+
+    // the config decides what the objective is after, so its targets are read from the config again.
+    const { fulfillment } = freshObjective.objectiveMetadata();
+    savedObjective.populateFulfillmentData(fulfillment);
+
+    // the config also decides whether the objective is hidden, and whether it is optional.
+    savedObjective.hidden = freshObjective.hidden;
+    savedObjective.optional = freshObjective.optional;
+
+    // the saved objective carries on, progress and all.
+    return savedObjective;
+  });
 };
 
 /**
@@ -360,11 +371,8 @@ Game_Party.prototype.processItemCheck = function(item)
         // grab the quest for reference.
         const questToProgress = QuestManager.quest(objective.questKey);
 
-        // flag the quest objective as completed.
-        questToProgress.flagObjectiveAsCompleted(objective.id);
-
-        // progress the quest to active its next objective.
-        questToProgress.progressObjectives();
+        // complete the objective, which moves its quest along.
+        questToProgress.completeObjective(objective.key);
       }
     });
 };

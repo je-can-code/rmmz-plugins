@@ -17,14 +17,17 @@ describe('Game_Party (omni ext/quest, direct src import)', () =>
       this.categoryKey = categoryKey;
       this.objectives = objectives;
     });
-    FakeTrackedOmniObjective = vi.fn(function(questKey, id, fulfillment, hidden, optional)
+    FakeTrackedOmniObjective = vi.fn(function(questKey, key, fulfillment, hidden, optional)
     {
       this.questKey = questKey;
-      this.id = id;
+      this.key = key;
       this.fulfillment = fulfillment;
       this.hidden = hidden;
       this.optional = optional;
       this.populateFulfillmentData = vi.fn();
+
+      // the real tracker finds its config entry by key; the fake hands back the fulfillment it was built from.
+      this.objectiveMetadata = () => ({ fulfillment });
     });
     FakeQuestManager = {
       getValidFetchObjectives: vi.fn().mockReturnValue([]),
@@ -58,9 +61,9 @@ describe('Game_Party (omni ext/quest, direct src import)', () =>
     return { key, name, categoryKey, objectives };
   }
 
-  function makeOmniObjective({ id = 1, fulfillment = {}, hiddenByDefault = false, isOptional = false } = {})
+  function makeOmniObjective({ key = 'step-a', fulfillment = {}, hiddenByDefault = false, isOptional = false } = {})
   {
-    return { id, fulfillment, hiddenByDefault, isOptional };
+    return { key, fulfillment, hiddenByDefault, isOptional };
   }
 
   describe('initOmnipediaMembers', () =>
@@ -86,7 +89,7 @@ describe('Game_Party (omni ext/quest, direct src import)', () =>
     it('converts each configured omniquest into a TrackedOmniQuest and caches it by key', () =>
     {
       // Arrange
-      const objective = makeOmniObjective({ id: 1 });
+      const objective = makeOmniObjective({ key: 'ask-millie' });
       const omniquest = makeOmniQuest({ key: 'quest-1', objectives: [ objective ] });
       globalThis.J.OMNI.EXT.QUEST.Metadata.quests = [ omniquest ];
       const party = new globalThis.Game_Party();
@@ -96,7 +99,7 @@ describe('Game_Party (omni ext/quest, direct src import)', () =>
       party.populateQuestopediaTrackings();
 
       // Assert
-      expect(FakeTrackedOmniObjective).toHaveBeenCalledWith('quest-1', 1, objective.fulfillment, false, false);
+      expect(FakeTrackedOmniObjective).toHaveBeenCalledWith('quest-1', 'ask-millie', objective.fulfillment, false, false);
       expect(FakeTrackedOmniQuest).toHaveBeenCalledWith('quest-1', 'main', expect.any(Array));
       expect(party.getQuestopediaEntryByKey('quest-1')).toBeInstanceOf(FakeTrackedOmniQuest);
     });
@@ -321,7 +324,7 @@ describe('Game_Party (omni ext/quest, direct src import)', () =>
       const party = new globalThis.Game_Party();
       party.initQuestopediaMembers();
       party.setSavedQuestopediaEntries([]);
-      const omniquest = makeOmniQuest({ key: 'quest-1', objectives: [ makeOmniObjective({ id: 1 }) ] });
+      const omniquest = makeOmniQuest({ key: 'quest-1', objectives: [ makeOmniObjective({ key: 'ask-millie' }) ] });
       globalThis.J.OMNI.EXT.QUEST.Metadata.quests = [ omniquest ];
 
       // Act
@@ -349,17 +352,33 @@ describe('Game_Party (omni ext/quest, direct src import)', () =>
       expect(existingTracking.categoryKey).toEqual('new-category');
     });
 
-    it('appends newly-added objectives onto an existing tracking without disturbing prior ones', () =>
+    it('rebuilds the objectives in the config order, carrying each saved objective over by its key', () =>
     {
-      // Arrange
+      // Arrange- the saved slay step is halfway through its count. the config inserts a new step ahead
+      // of it and no longer has its prefix-sharing sibling, so joining by position, or by a loose match,
+      // would hand the count to the wrong step or keep a step the config dropped.
       const party = new globalThis.Game_Party();
       party.initQuestopediaMembers();
-      const existingObjective = { id: 1, hidden: false, optional: false, populateFulfillmentData: vi.fn() };
-      const existingTracking = { key: 'quest-1', categoryKey: 'main', objectives: [ existingObjective ] };
+      const droppedObjective = {
+        key: 'slay-wolves-again',
+        state: 1,
+        hidden: false,
+        optional: false,
+        populateFulfillmentData: vi.fn(),
+      };
+      const halfCounted = {
+        key: 'slay-wolves',
+        state: 1,
+        _currentEnemyAmount: 2,
+        hidden: false,
+        optional: false,
+        populateFulfillmentData: vi.fn(),
+      };
+      const existingTracking = { key: 'quest-1', categoryKey: 'main', objectives: [ droppedObjective, halfCounted ] };
       party.setSavedQuestopediaEntries([ existingTracking ]);
       const omniquest = makeOmniQuest({
         key: 'quest-1',
-        objectives: [ makeOmniObjective({ id: 1 }), makeOmniObjective({ id: 2 }) ],
+        objectives: [ makeOmniObjective({ key: 'ask-millie' }), makeOmniObjective({ key: 'slay-wolves' }) ],
       });
       globalThis.J.OMNI.EXT.QUEST.Metadata.quests = [ omniquest ];
 
@@ -367,8 +386,13 @@ describe('Game_Party (omni ext/quest, direct src import)', () =>
       party.updateTrackedOmniQuestsFromConfig();
 
       // Assert
+      const [ inserted, carried ] = existingTracking.objectives;
       expect(existingTracking.objectives).toHaveLength(2);
-      expect(existingTracking.objectives[0]).toBe(existingObjective);
+      expect(inserted).toBeInstanceOf(FakeTrackedOmniObjective);
+      expect(inserted.key).toBe('ask-millie');
+      expect(carried).toBe(halfCounted);
+      expect(carried._currentEnemyAmount).toBe(2);
+      expect(droppedObjective.populateFulfillmentData).not.toHaveBeenCalled();
     });
 
     it('refreshes fulfillment/hidden/optional data on every still-present existing objective', () =>
@@ -376,13 +400,15 @@ describe('Game_Party (omni ext/quest, direct src import)', () =>
       // Arrange
       const party = new globalThis.Game_Party();
       party.initQuestopediaMembers();
-      const existingObjective = { id: 1, hidden: true, optional: true, populateFulfillmentData: vi.fn() };
+      const existingObjective = { key: 'slay-wolves', hidden: true, optional: true, populateFulfillmentData: vi.fn() };
       const existingTracking = { key: 'quest-1', categoryKey: 'main', objectives: [ existingObjective ] };
       party.setSavedQuestopediaEntries([ existingTracking ]);
       const newFulfillment = { targetCount: 5 };
       const omniquest = makeOmniQuest({
         key: 'quest-1',
-        objectives: [ makeOmniObjective({ id: 1, fulfillment: newFulfillment, hiddenByDefault: false, isOptional: false }) ],
+        objectives: [
+          makeOmniObjective({ key: 'slay-wolves', fulfillment: newFulfillment, hiddenByDefault: false, isOptional: false }),
+        ],
       });
       globalThis.J.OMNI.EXT.QUEST.Metadata.quests = [ omniquest ];
 
@@ -393,23 +419,6 @@ describe('Game_Party (omni ext/quest, direct src import)', () =>
       expect(existingObjective.populateFulfillmentData).toHaveBeenCalledWith(newFulfillment);
       expect(existingObjective.hidden).toEqual(false);
       expect(existingObjective.optional).toEqual(false);
-    });
-
-    it('skips refreshing an existing objective whose index no longer exists in the config', () =>
-    {
-      // Arrange
-      const party = new globalThis.Game_Party();
-      party.initQuestopediaMembers();
-      const existingObjective = { id: 2, hidden: false, optional: false, populateFulfillmentData: vi.fn() };
-      const existingTracking = { key: 'quest-1', categoryKey: 'main', objectives: [ existingObjective ] };
-      party.setSavedQuestopediaEntries([ existingTracking ]);
-      // config now has fewer objectives than the existing tracking.
-      const omniquest = makeOmniQuest({ key: 'quest-1', objectives: [] });
-      globalThis.J.OMNI.EXT.QUEST.Metadata.quests = [ omniquest ];
-
-      // Act/Assert (no throw)
-      expect(() => party.updateTrackedOmniQuestsFromConfig()).not.toThrow();
-      expect(existingObjective.populateFulfillmentData).not.toHaveBeenCalled();
     });
 
     it('sorts the resulting trackings alphabetically by key', () =>
@@ -496,22 +505,22 @@ describe('Game_Party (omni ext/quest, direct src import)', () =>
       // Arrange
       const party = new globalThis.Game_Party();
       const objective = {
-        id: 3,
+        key: 'fetch-herbs',
         questKey: 'quest-1',
         isFetchTarget: vi.fn().mockReturnValue(true),
         synchronizeFetchTargetItemQuantity: vi.fn(),
         hasFetchedEnoughItems: vi.fn().mockReturnValue(true),
       };
       FakeQuestManager.getValidFetchObjectives.mockReturnValue([ objective ]);
-      const quest = { flagObjectiveAsCompleted: vi.fn(), progressObjectives: vi.fn() };
+      const quest = { completeObjective: vi.fn() };
       FakeQuestManager.quest.mockReturnValue(quest);
 
       // Act
       party.processItemCheck({});
 
       // Assert
-      expect(quest.flagObjectiveAsCompleted).toHaveBeenCalledWith(3);
-      expect(quest.progressObjectives).toHaveBeenCalled();
+      expect(FakeQuestManager.quest).toHaveBeenCalledWith('quest-1');
+      expect(quest.completeObjective).toHaveBeenCalledWith('fetch-herbs');
     });
   });
 });

@@ -3,7 +3,7 @@ type: overview
 title: The Plugin Overview
 description: The general overview for what this plugin is about along with the when and how you might use it.
 tags: [omni-quest, overview]
-version: "2.1.0"
+version: "3.0.0"
 ---
 
 # Overview
@@ -34,7 +34,7 @@ below) These data points together define the metadata of a quest. They include:
 - `overview`
 - `recommendedLevel`
 - `objectives`
-  - `id`
+  - `key`
   - `type`
   - `description`
   - `fulfillmentData`
@@ -86,6 +86,29 @@ match your heart's deepest desires for quests, you too can do questopedic things
 TLDR;
 Use my "`rmmz-data-editor`" to actually construct the data, please don't try to hack this together manually by writing
 JSON.
+
+### Objective keys
+
+Every objective carries a `key`, a short name like `ask-millie`, and the key is how everything else names it: the
+[Progress Quest](commands/progress-quest.md) command, the [quest conditional tags](notetags/quest-conditionals.md), and
+the script calls `QuestManager.progressQuest`, `QuestManager.canDoObjective` and `QuestManager.isObjectiveCompleted`.
+A key:
+
+- is unique within its quest; two quests may each have an objective with the same key.
+- is made only of letters, digits, underscores, dots and dashes.
+- is never one of the five state words, `inactive`, `active`, `completed`, `failed` or `missed`, in any casing, because
+  a tag naming a state word where an objective key would go means the quest's own state.
+
+The key only names an objective. Where the objective sits in the quest's list is what orders it: the next objective is
+always the first one from the top that has not started yet. Moving, inserting or removing an objective in the list
+therefore never changes what anything naming the others points at.
+
+Completing an objective by its key completes it wherever it sits, and completing one that is already done does nothing,
+so an event can complete its step without checking first. The quest moves along on its own once nothing is in progress,
+opening the next objective not yet done, or completing when none is left.
+
+A named quest or objective key that the data does not define stops the game with an error naming it, rather than
+quietly doing nothing.
 
 ### Mutant hunts
 

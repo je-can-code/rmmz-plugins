@@ -371,6 +371,10 @@ export function installRegionsSkillsStackHostGlobals(sandbox = globalThis)
   installJabsTimerStub(sandbox);
   installRegionsBaseGameCharacterPrototype(sandbox);
 
+  // a region skill rolls through J-ABS's shared fate, the real one: the ground's harm resisted by the walker's fate, or
+  // the walker's own roll for a boon.
+  installJabsFate(sandbox);
+
   sandbox.$jabsEngine = {
     mapDamageBattler: null,
 

@@ -88,5 +88,20 @@ describe('J-ABS Game_Battler last-hit-source tracking (direct src import)', () =
       expect(battler.getLastHitSource()).toEqual({ uuid: 'second-uuid', id: 2 });
     });
   });
+
+  describe('ignoredTeamIds', () =>
+  {
+    it('ignores no team at all for a plain battler', () =>
+    {
+      // Arrange
+      const battler = buildBattler();
+
+      // Act
+      const result = battler.ignoredTeamIds();
+
+      // Assert
+      expect(result).toEqual([]);
+    });
+  });
 });
 //endregion plugins/abs/core/objects/game-battler-last-hit-source.test.js

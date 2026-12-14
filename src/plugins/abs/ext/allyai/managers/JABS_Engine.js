@@ -237,6 +237,9 @@ JABS_Engine.prototype.rallyAllyToward = function(ally, foe)
   // only an ally this foe could alert is rallied by it.
   if (!this.canBeAlerted(foe, ally)) return;
 
+  // an ally ignoring this foe is not rallied toward it, unless the foe struck the leader to start this.
+  if (ally.isIgnoring(foe)) return;
+
   // point the ally at where the foe stands, for as long as an alert lasts.
   ally.setAlertedCoordinates(foe.getX(), foe.getY());
   ally.setAlertedCounter(ally.getAlertDuration());

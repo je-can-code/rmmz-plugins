@@ -61,10 +61,146 @@ J.OMNI.EXT.QUEST.Aliased.Window_JabsRemapActions = new Map();
  * All regular expressions used by this plugin.
  */
 J.OMNI.EXT.QUEST.RegExp = {};
-J.OMNI.EXT.QUEST.RegExp.EventQuest = /<pageQuestCondition:[ ]?(\[[\w.-]+])>/i;
-J.OMNI.EXT.QUEST.RegExp.EventQuestObjective = /<pageQuestCondition:[ ]?(\[([\w.-]+),[ ]?\d+])>/i;
-J.OMNI.EXT.QUEST.RegExp.EventQuestObjectiveForState = /<pageQuestCondition:[ ]?(\[([\w.-]+),[ ]?(-?\d+),[ ]?(inactive|active|completed|failed|missed)])>/i;
-J.OMNI.EXT.QUEST.RegExp.ChoiceQuest = /<choiceQuestCondition:[ ]?(\[[\w.-]+])>/i;
-J.OMNI.EXT.QUEST.RegExp.ChoiceQuestObjective = /<choiceQuestCondition:[ ]?(\[([\w.-]+),[ ]?\d+])>/i;
-J.OMNI.EXT.QUEST.RegExp.ChoiceQuestObjectiveForState = /<choiceQuestCondition:[ ]?(\[([\w.-]+),[ ]?(-?\d+),[ ]?(inactive|active|completed|failed|missed)])>/i;
+
+/**
+ * Gates an event page behind a quest being active.
+ *
+ * <pre>
+ * Structure:
+ *  <pageQuestCondition:[QUEST_KEY]>
+ *
+ * Example:
+ *  <pageQuestCondition:[main-004]>
+ *
+ * Translation:
+ *  This page is valid while the quest "main-004" is active.
+ * </pre>
+ * @type {RegExp}
+ */
+J.OMNI.EXT.QUEST.RegExp.EventQuest = /<pageQuestCondition: ?\[([\w.-]+)]>/i;
+
+/**
+ * Gates an event page behind a quest being in a given state.<br/>
+ * A state word in the second slot always means the quest's own state, never an objective: no objective key may be one
+ * of the five state words, and the tag parser tries this shape before {@link EventQuestObjective}, which would match
+ * a state word as well.
+ *
+ * <pre>
+ * Structure:
+ *  <pageQuestCondition:[QUEST_KEY, STATE]>
+ *
+ * Example:
+ *  <pageQuestCondition:[main-004, completed]>
+ *
+ * Translation:
+ *  This page is valid while the quest "main-004" is completed.
+ * </pre>
+ * @type {RegExp}
+ */
+J.OMNI.EXT.QUEST.RegExp.EventQuestState = /<pageQuestCondition: ?\[([\w.-]+), ?(inactive|active|completed|failed|missed)]>/i;
+
+/**
+ * Gates an event page behind one of a quest's objectives being active, the objective named by its key.
+ *
+ * <pre>
+ * Structure:
+ *  <pageQuestCondition:[QUEST_KEY, OBJECTIVE_KEY]>
+ *
+ * Example:
+ *  <pageQuestCondition:[main-004, ask-millie]>
+ *
+ * Translation:
+ *  This page is valid while the objective "ask-millie" of the quest "main-004" is active.
+ * </pre>
+ * @type {RegExp}
+ */
+J.OMNI.EXT.QUEST.RegExp.EventQuestObjective = /<pageQuestCondition: ?\[([\w.-]+), ?([\w.-]+)]>/i;
+
+/**
+ * Gates an event page behind one of a quest's objectives being in a given state, the objective named by its key.
+ *
+ * <pre>
+ * Structure:
+ *  <pageQuestCondition:[QUEST_KEY, OBJECTIVE_KEY, STATE]>
+ *
+ * Example:
+ *  <pageQuestCondition:[main-004, ask-millie, completed]>
+ *
+ * Translation:
+ *  This page is valid while the objective "ask-millie" of the quest "main-004" is completed.
+ * </pre>
+ * @type {RegExp}
+ */
+J.OMNI.EXT.QUEST.RegExp.EventQuestObjectiveForState = /<pageQuestCondition: ?\[([\w.-]+), ?([\w.-]+), ?(inactive|active|completed|failed|missed)]>/i;
+
+/**
+ * Gates a single "Show Choices" branch behind a quest being active.
+ *
+ * <pre>
+ * Structure:
+ *  <choiceQuestCondition:[QUEST_KEY]>
+ *
+ * Example:
+ *  <choiceQuestCondition:[main-004]>
+ *
+ * Translation:
+ *  This choice is shown while the quest "main-004" is active.
+ * </pre>
+ * @type {RegExp}
+ */
+J.OMNI.EXT.QUEST.RegExp.ChoiceQuest = /<choiceQuestCondition: ?\[([\w.-]+)]>/i;
+
+/**
+ * Gates a single "Show Choices" branch behind a quest being in a given state.<br/>
+ * As with {@link EventQuestState}, a state word in the second slot always means the quest's own state, and the tag
+ * parser tries this shape before {@link ChoiceQuestObjective}.
+ *
+ * <pre>
+ * Structure:
+ *  <choiceQuestCondition:[QUEST_KEY, STATE]>
+ *
+ * Example:
+ *  <choiceQuestCondition:[main-004, completed]>
+ *
+ * Translation:
+ *  This choice is shown while the quest "main-004" is completed.
+ * </pre>
+ * @type {RegExp}
+ */
+J.OMNI.EXT.QUEST.RegExp.ChoiceQuestState = /<choiceQuestCondition: ?\[([\w.-]+), ?(inactive|active|completed|failed|missed)]>/i;
+
+/**
+ * Gates a single "Show Choices" branch behind one of a quest's objectives being active, the objective named by its key.
+ *
+ * <pre>
+ * Structure:
+ *  <choiceQuestCondition:[QUEST_KEY, OBJECTIVE_KEY]>
+ *
+ * Example:
+ *  <choiceQuestCondition:[main-004, ask-millie]>
+ *
+ * Translation:
+ *  This choice is shown while the objective "ask-millie" of the quest "main-004" is active.
+ * </pre>
+ * @type {RegExp}
+ */
+J.OMNI.EXT.QUEST.RegExp.ChoiceQuestObjective = /<choiceQuestCondition: ?\[([\w.-]+), ?([\w.-]+)]>/i;
+
+/**
+ * Gates a single "Show Choices" branch behind one of a quest's objectives being in a given state, the objective named
+ * by its key.
+ *
+ * <pre>
+ * Structure:
+ *  <choiceQuestCondition:[QUEST_KEY, OBJECTIVE_KEY, STATE]>
+ *
+ * Example:
+ *  <choiceQuestCondition:[main-004, ask-millie, completed]>
+ *
+ * Translation:
+ *  This choice is shown while the objective "ask-millie" of the quest "main-004" is completed.
+ * </pre>
+ * @type {RegExp}
+ */
+J.OMNI.EXT.QUEST.RegExp.ChoiceQuestObjectiveForState = /<choiceQuestCondition: ?\[([\w.-]+), ?([\w.-]+), ?(inactive|active|completed|failed|missed)]>/i;
 //endregion initialization

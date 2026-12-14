@@ -11,6 +11,10 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 1.5.1
+  - Fixed a character pressed up against someone or something under vector movement never turning toward it. A push
+    neither axis can take now faces the nearest cardinal of its angle, the same as a refused step in the base engine,
+    and so does a push the overlap guard rolls back.
 ### 1.5.0
   - Fixed path searches never reaching their goal from a fractional position. Path searches are much faster and remember
     a failed search briefly. Requires J-Base 4.2.0.

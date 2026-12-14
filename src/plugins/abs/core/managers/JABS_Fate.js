@@ -6,7 +6,10 @@
  * on-hit or on-crit tag, an evasion, an aura, a spread or an expiry chain- so the recipient's resistances and the two
  * battlers' fate weigh on every one of them alike, and the luck between them weighs on every harmful one. Nothing here
  * adds the state: each caller adds it once per proc through whichever add method it needs, and every one of those adds
- * checks immunity on its own.
+ * checks immunity on its own.<br/>
+ * The ground rolls here too. Harm the ground aims at a battler standing on it, a region's hazard or harmful state, has
+ * no fate of its own, so the battler's own fate is what resists it, as {@link JABS_Fate.resolveGroundHarmProcCount}
+ * describes.
  */
 class JABS_Fate
 {
@@ -53,7 +56,8 @@ class JABS_Fate
    * recipient's bad fate: harm aimed at a cursed recipient gets one more chance to land for every curse it carries, so
    * the recipient has to survive each of them, while help aimed at it has to clear every curse it carries to land at
    * all. A battler aiming at itself brings its fate once, as the roller. Lucky rolls belong to the roller alone; the
-   * recipient's never weigh on a roll aimed at it.
+   * recipient's never weigh on a roll another battler aims at it. Harm from the ground is the one place a recipient's
+   * luck speaks, since no one rolls it, as {@link JABS_Fate.groundHarmRolls} describes.
    * @param {Game_Battler} roller The battler making the roll.
    * @param {Game_Battler} recipient The battler the roll is aimed at.
    * @param {RPG_UsableItem|null} skill The skill the roll is made with, or null when there is none.
@@ -219,7 +223,8 @@ class JABS_Fate
 
   /**
    * Resolves how many times a state lands on its recipient when no action aims it: an evasion's state, an aura, a
-   * spread, an expiry chain or a region's state.<br/>
+   * spread, an expiry chain, or a helpful state a region applies, which
+   * {@link JABS_Fate.resolveGroundStateProcCount} hands here.<br/>
    * With no action to say whether it was aimed at a friend or a foe, the state decides: one carrying the
    * `<type:negative>` classifier, as its recipient sees the state, arrives as harm, and any other as help. That
    * decides which side of the roll the recipient's curse weighs on, as {@link JABS_Fate.rollsAgainst} describes.
@@ -269,6 +274,93 @@ class JABS_Fate
 
     // roll the state against the target's resistances with that fate.
     return this.resolveStateProcCountWithRolls(subject, target, stateId, percent, rolls, positiveRoller);
+  }
+
+  /**
+   * The rolls harm from the ground brings against the battler standing on it: a region's hazard, or a harmful state a
+   * region applies.<br/>
+   * The ground has no fate of its own, so the battler's fate is all that weighs, and it weighs as that battler's own
+   * resistance to the harm: every curse it carries is one more chance for the harm to land, and every lucky roll it
+   * carries is one more roll the harm has to pass as well. The battler-wide totals alone speak, since the battler is
+   * not the one using whatever the ground casts.
+   * @param {Game_Battler} recipient The battler standing on the ground.
+   * @returns {number[]}
+   */
+  static groundHarmRolls(recipient)
+  {
+    // every curse the battler carries is one more chance for the harm to land.
+    const positiveRolls = 1 + recipient.getNegativeRolls();
+
+    // every lucky roll it carries is one more roll the harm has to pass.
+    const negativeRolls = recipient.getPositiveRolls();
+
+    return [ positiveRolls, negativeRolls ];
+  }
+
+  /**
+   * Resolves whether harm from the ground lands on the battler standing on it: once at most.<br/>
+   * Fate only weighs where there is something left to resist. A chance at or below nothing never lands, and a certain
+   * one always does, with no roll either way and no flag to say otherwise. Between the two, the battler's `<veryLucky>`
+   * shakes the harm off outright and its `<veryCursed>` leaves it nothing to shake it off with, luck winning when it
+   * carries both, as it does on every roll; anything else is one roll with the fate {@link JABS_Fate.groundHarmRolls}
+   * describes. No Accumulate Mode or Encore weighs, since both repeat a battler's own landings, never harm aimed at it.
+   * @param {Game_Battler} recipient The battler standing on the ground.
+   * @param {number} percent The chance the harm lands, as a percent from 0 to 100.
+   * @returns {number}
+   */
+  static resolveGroundHarmProcCount(recipient, percent)
+  {
+    // a chance of nothing leaves nothing to land, however cursed the battler.
+    if (percent <= 0) return 0;
+
+    // a certainty needs no roll, and no amount of luck turns it aside.
+    if (percent >= 100) return 1;
+
+    // an absolute blessing shakes off anything short of certain.
+    if (recipient.isVeryLucky()) return 0;
+
+    // an absolute curse leaves nothing to shake it off with.
+    if (recipient.isVeryCursed()) return 1;
+
+    // the battler's own fate, as its resistance to the harm.
+    const [ positiveRolls, negativeRolls ] = this.groundHarmRolls(recipient);
+
+    // one roll, and one landing at most.
+    const isLanded = RPGManager.chanceIn100(percent, positiveRolls, negativeRolls);
+    return isLanded ? 1 : 0;
+  }
+
+  /**
+   * Resolves how many times a state a region applies lands on the battler standing on it.<br/>
+   * The state as that battler sees it decides how. A helpful state is a boon the battler reaches for, so it is a state
+   * the battler gives itself, rolled as {@link JABS_Fate.resolveStateProcCount} rolls one: its fate counts once,
+   * Accumulate Mode and Encore included. A state carrying `<immuneToFate>` takes the same road, which sets all fate
+   * aside for one plain roll. Any other harmful state is harm from the ground: its chance meets the battler's own
+   * resistances to the state, by its id and by its type, and the resisted chance is the one
+   * {@link JABS_Fate.resolveGroundHarmProcCount} weighs the battler's fate against, so a weakness can make it certain
+   * and a full resistance can make it nothing.
+   * Nothing is added here; the caller adds the state once per proc.
+   * @param {Game_Battler} recipient The battler standing on the region.
+   * @param {number} stateId The id of the state being applied.
+   * @param {number} percent The authored chance, as a percent from 0 to 100.
+   * @returns {number}
+   */
+  static resolveGroundStateProcCount(recipient, stateId, percent)
+  {
+    // the state as the battler standing on the region sees it.
+    const state = recipient.state(stateId);
+
+    // a helpful state, or one no fate can touch, is a state the battler gives itself.
+    if (state.isNegativeType() === false || state.isImmuneToFate())
+    {
+      return this.resolveStateProcCount(recipient, recipient, stateId, percent);
+    }
+
+    // the chance the harm lands, after the battler's own resistances; it holds no luck over itself.
+    const d100 = this.stateApplicationD100(recipient, recipient, stateId, percent);
+
+    // harm from the ground is resisted by the battler's own fate.
+    return this.resolveGroundHarmProcCount(recipient, d100);
   }
 }
 

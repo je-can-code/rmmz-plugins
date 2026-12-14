@@ -369,6 +369,21 @@ describe('J-ABS Game_Enemy (unit, all downstream dependencies mocked)', () =>
     });
   });
 
+  describe('ignoredTeamIds()', () =>
+  {
+    it('reads the ignored teams from the enemy\'s notes', () =>
+    {
+      // Arrange
+      const enemy = buildEnemy({ databaseData: () => buildReferenceData({ jabsIgnoredTeamIds: [ 3, 4 ] }) });
+
+      // Act
+      const result = enemy.ignoredTeamIds();
+
+      // Assert
+      expect(result).toEqual([ 3, 4 ]);
+    });
+  });
+
   describe('ai()', () =>
   {
     it('returns the tagged battler ai', () =>
