@@ -11,6 +11,17 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 3.0.0
+  - Every objective carries a `key`, and the key is how everything names it: the Progress Quest command takes
+    `objectiveKey`, the quest conditional tags name objectives by key, and `QuestManager.progressQuest`,
+    `canDoObjective` and `isObjectiveCompleted` take keys. An objective's place in its quest's list is its order. Data,
+    events and scripts that name objectives by number need their keys.
+  - A quest or objective key the data does not define stops the game with an error naming it.
+  - Completing an objective is one operation wherever it sits: completing one already done does nothing, and finishing
+    the last one in progress moves the quest on to whatever comes next.
+  - Unlocking a quest opens the first objective in its list not yet done.
+  - A saved game's tracked objectives rejoin the config by key, and a quest's own state is worked out from its
+    objectives.
 ### 2.1.0
   - A slay objective can hunt mutants instead of naming an enemy: `mutant`, narrowed by `minTier` and `stateIds`, and
     named in the log by `label`. A kill counts when J-Passive-Affix calls the enemy a mutant and every narrowing holds.

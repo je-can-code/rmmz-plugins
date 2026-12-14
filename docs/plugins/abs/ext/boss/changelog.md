@@ -11,6 +11,11 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 2.2.0
+  - Added `end` reactions, which answer a fight being over, won or not: `end-encounter`, or the party leaving the map.
+    A new game or a loaded save forgets a fight without answering it. An `end` reaction holds only switch steps.
+  - Added the `turnOnSwitch` and `turnOffSwitch` steps, which turn the switch named by `switch` on or off. A switch the
+    game does not have stops the fight from starting.
 ### 2.1.0
   - Updated fight participants to resist every push and pull.
   - Requires J-ABS 4.30.0.

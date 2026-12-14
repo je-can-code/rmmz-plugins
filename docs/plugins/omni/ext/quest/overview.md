@@ -3,7 +3,7 @@ type: overview
 title: The Plugin Overview
 description: The general overview for what this plugin is about along with the when and how you might use it.
 tags: [omni-quest, overview]
-version: "2.1.0"
+version: "3.0.0"
 ---
 
 # Overview
