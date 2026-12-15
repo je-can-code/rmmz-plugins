@@ -1,8 +1,9 @@
 //region Sprite_MessageBubble
+import BubbleFace from '../services/BubbleFace.js';
 import BubbleShape from '../services/BubbleShape.js';
 
 /**
- * The drawn backdrop a floating message sits on.
+ * The drawn backdrop a floating message sits on, with the speaker's portrait and name.
  *
  * Drawn rather than stamped from a windowskin, which is the decision everything else about this
  * ship follows from. A nine-sliced image can be stretched to any size but it cannot have a hole cut
@@ -15,9 +16,16 @@ import BubbleShape from '../services/BubbleShape.js';
  * entirely outside that rectangle by design - it would be neatly cut off at the exact line it is
  * supposed to cross.
  *
+ * The portrait lives here too, rather than in whatever hosts the bubble, because of the name. The
+ * name straddles the top border, so the tails of its letters hang down into the top-left corner -
+ * exactly where a portrait sits. Whatever draws later covers whatever drew first, and the only
+ * order that keeps a "p" whole is backdrop, then portrait, then name. Owning all three is the one
+ * way to promise that order to every host at once.
+ *
  * This class decides nothing. Where the border runs, where the tail leaves from and how wide the
- * legend's gap is are all {@link BubbleShape}'s, because a sprite is not somewhere logic can be
- * tested. What is left here is issuing the drawing calls in order, which is all a sprite should be.
+ * legend's gap is are all {@link BubbleShape}'s, and where the portrait sits is {@link BubbleFace}'s,
+ * because a sprite is not somewhere logic can be tested. What is left here is issuing the drawing
+ * calls in order, which is all a sprite should be.
  */
 class Sprite_MessageBubble
   extends Sprite
@@ -77,9 +85,11 @@ class Sprite_MessageBubble
 
     this.initMembers();
 
+    // back to front, because the order they are attached in is the order they are drawn in: the
+    // backdrop first, the portrait sitting on it, and the name last of all - over the border it is set
+    // into, and over the top of the portrait its letters hang down into.
     this.createGraphics();
-
-    // after the graphics, so the name draws on top of the border it is set into rather than under it.
+    this.createPortrait();
     this.createLegend();
   }
 
@@ -124,6 +134,21 @@ class Sprite_MessageBubble
     this._j._bordered = true;
 
     /**
+     * Whether this bubble draws its backdrop and name at all.
+     *
+     * Separate from the sprite's own visibility, because a message written with no backdrop still
+     * carries its speaker's portrait, and hiding the whole sprite would take the portrait with it.
+     * @type {boolean}
+     */
+    this._j._drawn = true;
+
+    /**
+     * The speaker's portrait, drawn over the backdrop and under the name.
+     * @type {Sprite}
+     */
+    this._j._portrait = null;
+
+    /**
      * The speaker's name, set into the border the way a legend is set into a fieldset.
      * @type {Sprite_BaseText}
      */
@@ -139,6 +164,92 @@ class Sprite_MessageBubble
 
     this.setGraphics(graphics);
     this.addChild(graphics);
+  }
+
+  /**
+   * Creates the sprite the speaker's portrait is drawn on and attaches it, hidden.
+   *
+   * Built once and empty, rather than when a message first names a face, so the stacking order is
+   * settled by construction: a bubble that never shows a portrait still has the slot between the
+   * backdrop and the name, and nothing shown in it later can land on the wrong side of either.
+   */
+  createPortrait()
+  {
+    const portrait = new Sprite();
+    portrait.visible = false;
+
+    this.setPortrait(portrait);
+    this.addChild(portrait);
+  }
+
+  /**
+   * The sprite the speaker's portrait is drawn on.
+   * @returns {Sprite}
+   */
+  portrait()
+  {
+    return this._j._portrait;
+  }
+
+  /**
+   * Sets the sprite the speaker's portrait is drawn on.
+   * @param {Sprite} portrait The portrait sprite.
+   */
+  setPortrait(portrait)
+  {
+    this._j._portrait = portrait;
+  }
+
+  /**
+   * Shows the speaker's portrait beside the words, or none for a message that named no face.
+   *
+   * A bubble reused from one line to the next must be handed a face sheet that has finished loading.
+   * A sprite given a bitmap still in flight draws nothing of it and goes on showing whichever face it
+   * held last, which in a reused bubble is the previous speaker's. A freshly built bubble has never
+   * held a face, so it simply shows nothing until the sheet arrives.
+   * @param {string} faceName The face image the message named, or empty when it named none.
+   * @param {number} faceIndex Which portrait on the sheet the message named.
+   * @param {number} padding How far the contents sit inside the bubble's edge.
+   * @param {number} contentHeight How tall the bubble's contents are, in logical pixels.
+   */
+  showPortrait(faceName, faceIndex, padding, contentHeight)
+  {
+    // most messages name no portrait at all.
+    if (BubbleFace.isPresent(faceName) === false)
+    {
+      this.hidePortrait();
+
+      return;
+    }
+
+    const portrait = this.portrait();
+    portrait.bitmap = ImageManager.loadFace(faceName);
+
+    // one tile out of the sheet, shrunk rather than cropped - see BubbleFace for why.
+    const origin = BubbleFace.sourceOrigin(faceIndex);
+    portrait.setFrame(origin.x, origin.y, ImageManager.faceWidth, ImageManager.faceHeight);
+
+    const scale = BubbleFace.scale();
+    portrait.scale.set(scale, scale);
+
+    const placement = BubbleFace.placement(faceName, padding, contentHeight);
+    portrait.x = placement.x;
+    portrait.y = placement.y;
+
+    portrait.visible = true;
+  }
+
+  /**
+   * Takes the speaker's portrait out of the bubble.
+   *
+   * The live message reuses one bubble for every line of the game, so this is how a line starts:
+   * whatever face the last one showed is put away before anybody else's words go in.
+   */
+  hidePortrait()
+  {
+    const portrait = this.portrait();
+
+    portrait.visible = false;
   }
 
   /**
@@ -301,6 +412,24 @@ class Sprite_MessageBubble
   }
 
   /**
+   * Whether this bubble draws its backdrop and name at all.
+   * @returns {boolean}
+   */
+  isDrawn()
+  {
+    return this._j._drawn;
+  }
+
+  /**
+   * Sets whether this bubble draws its backdrop and name at all.
+   * @param {boolean} drawn Whether to draw them. The portrait shows either way.
+   */
+  flagDrawn(drawn)
+  {
+    this._j._drawn = drawn;
+  }
+
+  /**
    * Draws this bubble at the given size, pointing wherever it is pointing right now.
    *
    * Redrawn whole rather than in pieces, and redrawn on every frame the caller asks for. The tail
@@ -320,12 +449,22 @@ class Sprite_MessageBubble
    */
   drawBubble(bounds, tail)
   {
+    const graphics = this.graphics();
+    graphics.clear();
+
+    // a message written with no backdrop gets exactly that: floating words, beside a portrait if it
+    // named one. The name goes with the backdrop, because a legend is a gap in a border, and with no
+    // border there is nothing for it to be set into.
+    if (this.isDrawn() === false)
+    {
+      this.hideLegend();
+
+      return;
+    }
+
     // the name has to be measured before the border is drawn, because how much border to leave out
     // is a question about how wide the name turned out to be.
     const legendGap = BubbleShape.legendGapFor(bounds, this.legendWidth());
-
-    const graphics = this.graphics();
-    graphics.clear();
 
     this.fillBody(graphics, bounds, tail);
     this.strokeBorder(graphics, bounds, tail, legendGap);
@@ -343,20 +482,32 @@ class Sprite_MessageBubble
    */
   placeLegend(bounds, legendGap)
   {
-    const legend = this.legend();
-
     // no gap means either nobody is speaking or the name was too long to carve room for; either way
     // there is nowhere to put it that is not on top of the border.
     if (legendGap === null)
     {
-      legend.visible = false;
+      this.hideLegend();
 
       return;
     }
 
+    const legend = this.legend();
     legend.visible = true;
     legend.x = legendGap.start + BubbleShape.LegendPadding - legend.padding();
     legend.y = bounds.top - (legend.bitmap.height / 2);
+  }
+
+  /**
+   * Takes the speaker's name off the bubble.
+   *
+   * Shared by both of the reasons a bubble goes without its name: there is no backdrop to set it
+   * into, or there is no gap in the border to set it in.
+   */
+  hideLegend()
+  {
+    const legend = this.legend();
+
+    legend.visible = false;
   }
 
   /**

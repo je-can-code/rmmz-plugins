@@ -13,9 +13,11 @@
  * and the whole message is laid out around that size: the text is indented past it, the bubble is
  * floored at it, and a message too short to reach it is nudged down to sit level with it.
  *
- * Nothing here touches a window or a sprite. The live message and the spent bubble it leaves behind
- * are both callers, and they have to agree exactly - a portrait that moved by four pixels at the
- * moment a character stopped talking would read as the bubble twitching.
+ * Nothing here touches a window or a sprite. The message window lays its text out around the
+ * portrait, and the bubble sprite places the portrait itself - for the live message and for the spent
+ * bubble it leaves behind alike, from the same measurement. The two have to agree exactly: a portrait
+ * that moved by four pixels at the moment a character stopped talking would read as the bubble
+ * twitching.
  */
 class BubbleFace
 {
@@ -129,6 +131,41 @@ class BubbleFace
     if (contentHeight <= BubbleFace.DrawSize) return 0;
 
     return (contentHeight - BubbleFace.DrawSize) / 2;
+  }
+
+  /**
+   * Where a portrait's top-left corner sits, measured from the bubble's outer edge.
+   *
+   * From the outer edge rather than from the contents, because the bubble sprite that draws the
+   * portrait begins there: the contents start one padding further in on both axes, and a portrait
+   * placed against the contents' origin would land a padding up and to the left of where the text
+   * beside it expects it.
+   * @param {string} faceName The face image the message named, or empty when it named none.
+   * @param {number} padding How far the contents sit inside the bubble's edge.
+   * @param {number} contentHeight How tall the bubble's contents are, in logical pixels.
+   * @returns {{x: number, y: number}} The portrait's top-left corner, in logical pixels.
+   */
+  static placement(faceName, padding, contentHeight)
+  {
+    const offsetY = BubbleFace.faceOffset(faceName, contentHeight);
+
+    return {
+      x: padding + BubbleFace.EdgeMargin,
+      y: padding + offsetY,
+    };
+  }
+
+  /**
+   * How much a portrait is shrunk by to fit a bubble.
+   *
+   * Asked of the source tile rather than fixed at a half, because a project that changed its face size
+   * still wants its portraits drawn at {@link BubbleFace.DrawSize}, and the reduction that gets there is
+   * whatever that project's own tile makes it.
+   * @returns {number} The scale to draw a portrait at, where one is its source size.
+   */
+  static scale()
+  {
+    return BubbleFace.DrawSize / ImageManager.faceWidth;
   }
 
   /**
