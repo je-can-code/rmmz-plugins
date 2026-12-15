@@ -11,6 +11,9 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 1.3.1
+  - A speaker's name now draws over their portrait, so the tails of letters like "p" and "y" no longer disappear behind
+    the face.
 ### 1.3.0
   - Choices shown with a bubble line up with it and stay on screen.
 ### 1.2.1

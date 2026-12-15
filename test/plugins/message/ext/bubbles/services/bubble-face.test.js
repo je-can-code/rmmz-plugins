@@ -229,6 +229,40 @@ describe('J-Message-Bubbles BubbleFace (direct src import)', () =>
     });
   });
 
+  describe('placement', () =>
+  {
+    it('places a portrait one padding in from the bubble edge, centered against a taller message', () =>
+    {
+      // Arrange- three lines of text, so the portrait is centred eighteen pixels down the contents.
+      const faceName = 'face_rp';
+      const padding = 12;
+      const threeLines = 108;
+
+      // Act.
+      const result = BubbleFace.placement(faceName, padding, threeLines);
+
+      // Assert- the edge margin and the centring both land on top of the padding.
+      expect(result.x).toBe(16);
+      expect(result.y).toBe(30);
+    });
+  });
+
+  describe('scale', () =>
+  {
+    it('shrinks whatever face size the project uses down to the bubble portrait size', () =>
+    {
+      // Arrange- a project with a smaller face tile than the engine default, so a scale fixed at a
+      // half would answer differently from one derived from the tile.
+      globalThis.ImageManager.faceWidth = 96;
+
+      // Act.
+      const result = BubbleFace.scale();
+
+      // Assert.
+      expect(result).toBe(0.75);
+    });
+  });
+
   describe('sourceOrigin', () =>
   {
     it('finds the first portrait on the sheet', () =>

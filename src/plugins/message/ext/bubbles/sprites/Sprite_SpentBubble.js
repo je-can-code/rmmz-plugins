@@ -1,5 +1,4 @@
 //region Sprite_SpentBubble
-import BubbleFace from '../services/BubbleFace.js';
 import BubbleLayout from '../services/BubbleLayout.js';
 import BubbleTargetResolver from '../services/BubbleTargetResolver.js';
 import Sprite_MessageBubble from './Sprite_MessageBubble.js';
@@ -46,7 +45,6 @@ class Sprite_SpentBubble
     this.setEntry(entry);
 
     this.createBubble();
-    this.createFace();
     this.createGlyphs();
 
     this.alpha = Sprite_SpentBubble.SpentAlpha;
@@ -85,12 +83,6 @@ class Sprite_SpentBubble
      * @type {Sprite}
      */
     this._j._glyphPlane = null;
-
-    /**
-     * The speaker's portrait, for a message that named one.
-     * @type {?Sprite}
-     */
-    this._j._face = null;
   }
 
   /**
@@ -166,76 +158,29 @@ class Sprite_SpentBubble
   }
 
   /**
-   * Builds the backdrop, in the colours the message was drawn in.
+   * Builds the backdrop, in the colours the message was drawn in and with the portrait it was drawn
+   * beside.
    */
   createBubble()
   {
-    const { style, speakerName } = this.entry();
+    const { style, speakerName, faceName, faceIndex, padding, content } = this.entry();
     const bubble = new Sprite_MessageBubble();
 
     bubble.setFillColor(style.fillColor);
     bubble.setFillAlpha(style.fillAlpha);
     bubble.setBorderColor(style.borderColor);
     bubble.flagBordered(style.bordered);
+    bubble.flagDrawn(style.drawn);
     bubble.setLegendColor(style.legendColor);
     bubble.setSpeakerName(speakerName);
-    bubble.visible = style.drawn;
+
+    // rebuilt from the values the message was carrying rather than copied from anything: the live
+    // bubble it came from belongs to a window that has already moved on to whoever spoke next. The
+    // same measurement the live one placed it from, so the face does not jump at the handover.
+    bubble.showPortrait(faceName, faceIndex, padding, content.bottom);
 
     this.setBubble(bubble);
     this.addChild(bubble);
-  }
-
-  /**
-   * The speaker's portrait.
-   * @returns {?Sprite} The portrait, or null for a message that named no face.
-   */
-  face()
-  {
-    return this._j._face;
-  }
-
-  /**
-   * Sets the speaker's portrait.
-   * @param {Sprite} face The portrait.
-   */
-  setFace(face)
-  {
-    this._j._face = face;
-  }
-
-  /**
-   * Redraws the speaker's portrait beside the words they said.
-   *
-   * The live message drew this into its own contents, which belong to a window that has since been
-   * resized for whoever spoke next - so it is rebuilt here from the same two values the message was
-   * carrying rather than copied from anything.
-   */
-  createFace()
-  {
-    const { faceName, faceIndex, padding, content } = this.entry();
-
-    // most messages name no portrait at all, and an idle chatterer never does.
-    if (BubbleFace.isPresent(faceName) === false) return;
-
-    const bitmap = ImageManager.loadFace(faceName);
-    const origin = BubbleFace.sourceOrigin(faceIndex);
-    const sprite = new Sprite(bitmap);
-
-    sprite.setFrame(origin.x, origin.y, ImageManager.faceWidth, ImageManager.faceHeight);
-
-    // the same reduction the live message applied a moment ago. If the two ever disagreed the
-    // portrait would visibly jump at the instant its speaker stopped talking.
-    const scale = BubbleFace.DrawSize / ImageManager.faceWidth;
-    sprite.scale.set(scale, scale);
-
-    // the same centring the live message applied, against the same measured contents.
-    const offsetY = BubbleFace.faceOffset(faceName, content.bottom);
-
-    sprite.x = padding + BubbleFace.EdgeMargin;
-    sprite.y = padding + offsetY;
-
-    this.setFace(sprite);
-    this.addChild(sprite);
   }
 
   /**

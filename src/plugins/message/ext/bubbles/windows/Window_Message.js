@@ -248,15 +248,23 @@ Window_Message.prototype.refreshMessageBubble = function()
     return;
   }
 
+  // shown for every floating message, even one with nothing behind its words, because the bubble
+  // also carries the speaker's portrait. Whether the backdrop and the name draw is its own flag.
+  sprite.visible = true;
+
   // the Background dropdown the author already filled in decides how this looks: a window, a hush,
   // or nothing behind the words at all.
   const style = BubbleStyle.forBackground($gameMessage.background());
-  sprite.visible = style.drawn;
+  sprite.flagDrawn(style.drawn);
   sprite.setFillColor(style.fillColor);
   sprite.setFillAlpha(style.fillAlpha);
   sprite.setBorderColor(style.borderColor);
   sprite.flagBordered(style.bordered);
   sprite.setLegendColor(style.legendColor);
+
+  // the bubble is reused from one line to the next, so whatever face the last line showed is put
+  // away first. This line's own arrives once its face sheet has loaded - see drawBubbleMessageFace.
+  sprite.hidePortrait();
 
   // the plate is started by the original `startMessage` whether or not anybody wants it, so closing
   // it is a separate act from declining to give it a name.
@@ -340,7 +348,7 @@ Window_Message.prototype.newLineX = function(textState)
 
 /**
  * Extends {@link #drawMessageFace}.<br/>
- * Also draws a floating message's portrait scaled down rather than cropped.
+ * Also hands a floating message's portrait to its bubble, rather than drawing it into the contents.
  */
 J.MESSAGE.EXT.BUBBLES.Aliased.Window_Message.set('drawMessageFace', Window_Message.prototype.drawMessageFace);
 Window_Message.prototype.drawMessageFace = function()
@@ -358,34 +366,29 @@ Window_Message.prototype.drawMessageFace = function()
 };
 
 /**
- * Draws this message's portrait at the size a bubble wants it.
+ * Hands this message's portrait to the bubble, to be drawn between its backdrop and the speaker's name.
  *
- * The distinction from the engine's own is entirely in the last two arguments. `drawFace` hands
- * `blt` no destination size, so the source rows it selected land one for one and a short window
- * simply receives fewer of them; naming a destination size shrinks the whole portrait into it
- * instead.
+ * Not drawn into the contents the way the engine draws a face. The contents sit above the whole
+ * bubble, name included, and the name straddles the top border with the tails of its letters hanging
+ * down into the corner the portrait fills - so a face drawn there cuts the bottom off every "p" and
+ * "y" in the name above it.
+ *
+ * Reached only once the face sheet has finished loading, because that is when the engine calls for
+ * the face at all, and the bubble needs it that way: a sprite handed a sheet that is still loading
+ * shows the last face it held until the new one arrives.
  */
 Window_Message.prototype.drawBubbleMessageFace = function()
 {
   const faceName = $gameMessage.faceName();
   const faceIndex = $gameMessage.faceIndex();
-  const bitmap = ImageManager.loadFace(faceName);
-  const origin = BubbleFace.sourceOrigin(faceIndex);
-  const drawSize = BubbleFace.DrawSize;
 
-  // the inner height rather than the contents bitmap's, which J-Base rebuilds at device scale.
-  const offsetY = BubbleFace.faceOffset(faceName, this.innerHeight);
+  // the measured contents rather than the window's inner height, because the spent bubble this
+  // message leaves behind places its portrait from the same measurement - the two have to agree, or
+  // the face jumps at the moment its speaker stops talking.
+  const content = this.bubbleContent();
 
-  this.contents.blt(
-    bitmap,
-    origin.x,
-    origin.y,
-    ImageManager.faceWidth,
-    ImageManager.faceHeight,
-    BubbleFace.EdgeMargin,
-    offsetY,
-    drawSize,
-    drawSize);
+  this.bubbleSprite()
+    .showPortrait(faceName, faceIndex, this.padding, content.bottom);
 };
 
 /**
