@@ -74,6 +74,7 @@ Game_Event.filterCommentCommandsByEventTimeConditional = function(command)
     YearPage,
     TimeOfDayPage,
     SeasonOfYearPage,
+    DayOfWeekPage,
     TimeRangePage,
     MinuteRangePage,
     HourRangePage,
@@ -90,6 +91,7 @@ Game_Event.filterCommentCommandsByEventTimeConditional = function(command)
     YearPage,
     TimeOfDayPage,
     SeasonOfYearPage,
+    DayOfWeekPage,
     TimeRangePage,
     MinuteRangePage,
     HourRangePage,
@@ -121,6 +123,7 @@ Game_Event.filterCommentCommandsByChoiceTimeConditional = function(command)
     YearChoice,
     TimeOfDayChoice,
     SeasonOfYearChoice,
+    DayOfWeekChoice,
     TimeRangeChoice,
     MinuteRangeChoice,
     HourRangeChoice,
@@ -137,6 +140,7 @@ Game_Event.filterCommentCommandsByChoiceTimeConditional = function(command)
     YearChoice,
     TimeOfDayChoice,
     SeasonOfYearChoice,
+    DayOfWeekChoice,
     TimeRangeChoice,
     MinuteRangeChoice,
     HourRangeChoice,
@@ -210,6 +214,7 @@ Game_Event._timeConditionalDirectMet = function(timeConditional)
     seconds,
     timeOfDay,
     seasonOfYear,
+    dayOfWeek,
   } = timeConditional;
 
   // validate if the data points are something other than -1, that they match.
@@ -221,6 +226,9 @@ Game_Event._timeConditionalDirectMet = function(timeConditional)
   if (seconds !== -1 && seconds !== currentTime.seconds) return false;
   if (timeOfDay !== -1 && timeOfDay !== currentTime._timeOfDayId) return false;
   if (seasonOfYear !== -1 && seasonOfYear !== currentTime._seasonOfYearId) return false;
+
+  // the weekday is derived from the date rather than stored on the snapshot, so it is asked for.
+  if (dayOfWeek !== -1 && dayOfWeek !== currentTime.dayOfWeekId()) return false;
 
   // everything that isn't -1 must match, so conditional met!
   return true;

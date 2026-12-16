@@ -10,7 +10,7 @@
 
 * [No Tone Change](notetags/maps/no-tone-change.md) - The map tag that keeps the system from changing the screen tone when transferring to that map.
 * [Time Block](notetags/maps/time-block.md) - The map tag that blocks TIME from flowing while the player is on that map.
-* [Exact Value](notetags/time-gated/exact-value.md) - The tags gating event pages or choices on one exact minute, hour, day, month, year, time of day or season.
+* [Exact Value](notetags/time-gated/exact-value.md) - The tags gating event pages or choices on one exact minute, hour, day, month, year, time of day, season or weekday.
 * [Range](notetags/time-gated/range.md) - The tags gating event pages or choices on an inclusive span of minutes, hours, days, months or years.
 * [Time Range](notetags/time-gated/time-range.md) - The tags gating event pages or choices on an hour:minute clock-time span within a single day.
 * [Full Date Range](notetags/time-gated/full-date-range.md) - The tags gating event pages or choices on an inclusive span across a full calendar date and time.

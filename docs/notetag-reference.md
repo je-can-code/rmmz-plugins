@@ -8406,14 +8406,21 @@ Event pages (comment, `Page` variant, gates the whole page); "Show Choices" bran
 page condition evaluation / choice list building
 
 **Effect:**
-gates visibility to an exact time value. `{unit}` is one of: `minute`, `hour`, `day`, `month`,
-`year`, `timeOfDay` (0-5 index or name: moontide/dawn/morning/afternoon/evening/night), or
-`seasonOfYear` (0-3 index or name: spring/summer/autumn/winter).
+gates visibility to an exact time value. `{unit}` is one of: `minute`, `hour`, `day` (of the
+month), `month`, `year`, `timeOfDay` (0-5 index or name: moontide/dawn/morning/afternoon/evening/night),
+`seasonOfYear` (0-3 index or name: spring/summer/autumn/winter), or `dayOfWeek` (0-6 index counting
+from Monday, or name: monday/tuesday/wednesday/thursday/friday/saturday/sunday).
 
 ```
 <timeOfDayPage:morning>
 ```
 This event page is only active while it's currently morning.
+
+```
+<dayOfWeekPage:sunday>
+```
+This event page is only active on Sundays. Every time tag on a page has to hold at once, so adding
+`<timeRangePage:20:00-0:00>` narrows it to Sunday nights.
 
 **See also:** `<{unit}RangePage>`, `<{unit}RangeChoice>`
 

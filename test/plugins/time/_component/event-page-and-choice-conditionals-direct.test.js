@@ -276,6 +276,147 @@ describe('J-TIME event page + choice conditionals (direct src import)', () =>
       });
     });
 
+    describe('dayOfWeekPage tag', () =>
+    {
+      it('returns true on the day of the week the tag names', () =>
+      {
+        // Arrange
+        // day 2 of month 1, 2020 falls on a Sunday in the artificial calendar.
+        const ev = new globalThis.Game_Event();
+        globalThis.$gameTime.setTime(0, 0, 21, 2, 1, 2020);
+
+        // Act
+        const result = ev.meetsConditions(pageWithComments([ '<dayOfWeekPage:sunday>' ]));
+
+        // Assert
+        expect(result).toBe(true);
+      });
+
+      it('returns false on any other day of the week', () =>
+      {
+        // Arrange
+        // day 3 of month 1, 2020 is the Monday right after. The page carries nothing but the weekday,
+        // so if the tag never reached the time check, nothing else could refuse this page.
+        const ev = new globalThis.Game_Event();
+        globalThis.$gameTime.setTime(0, 0, 21, 3, 1, 2020);
+
+        // Act
+        const result = ev.meetsConditions(pageWithComments([ '<dayOfWeekPage:sunday>' ]));
+
+        // Assert
+        expect(result).toBe(false);
+      });
+    });
+
+    describe('dayOfWeekPage beside a timeRangePage that closes at midnight', () =>
+    {
+      // a Sunday-night-only page: both tags have to hold at once, and the range ends on the stroke of
+      // midnight, which is the shape a page takes when it should vanish as the day turns over.
+      const sundayNightPage = () => pageWithComments([ '<dayOfWeekPage:sunday>', '<timeRangePage:20:00-0:00>' ]);
+
+      it('is closed at 19:59 on the named day, before the range opens', () =>
+      {
+        // Arrange
+        // day 2 of month 1, 2020 is a Sunday, so only the range can refuse here.
+        const ev = new globalThis.Game_Event();
+        globalThis.$gameTime.setTime(0, 59, 19, 2, 1, 2020);
+
+        // Act
+        const result = ev.meetsConditions(sundayNightPage());
+        const weekdayAlone = ev.meetsConditions(pageWithComments([ '<dayOfWeekPage:sunday>' ]));
+
+        // Assert
+        // the weekday alone holds at this moment, so the refusal belongs to the range.
+        expect(result).toBe(false);
+        expect(weekdayAlone).toBe(true);
+      });
+
+      it('is still closed at exactly 20:00:00, because the range does not count its own first second', () =>
+      {
+        // Arrange
+        const ev = new globalThis.Game_Event();
+        globalThis.$gameTime.setTime(0, 0, 20, 2, 1, 2020);
+
+        // Act
+        const result = ev.meetsConditions(sundayNightPage());
+
+        // Assert
+        expect(result).toBe(false);
+      });
+
+      it('is open thirty seconds after the range opens', () =>
+      {
+        // Arrange
+        const ev = new globalThis.Game_Event();
+        globalThis.$gameTime.setTime(30, 0, 20, 2, 1, 2020);
+
+        // Act
+        const result = ev.meetsConditions(sundayNightPage());
+
+        // Assert
+        expect(result).toBe(true);
+      });
+
+      it('is still open at 23:59 on the named day', () =>
+      {
+        // Arrange
+        // a range read as running from 20:00 back round to 0:00 on the same day would hold nothing at all,
+        // and would refuse here.
+        const ev = new globalThis.Game_Event();
+        globalThis.$gameTime.setTime(0, 59, 23, 2, 1, 2020);
+
+        // Act
+        const result = ev.meetsConditions(sundayNightPage());
+
+        // Assert
+        expect(result).toBe(true);
+      });
+
+      it('is closed at exactly midnight as the next day begins', () =>
+      {
+        // Arrange
+        const ev = new globalThis.Game_Event();
+        globalThis.$gameTime.setTime(0, 0, 0, 3, 1, 2020);
+
+        // Act
+        const result = ev.meetsConditions(sundayNightPage());
+
+        // Assert
+        expect(result).toBe(false);
+      });
+
+      it('leaves the range alone closed at 00:01, so the page cannot spill into the next day', () =>
+      {
+        // Arrange
+        // no weekday tag on this page, so the range is the only thing that can refuse it.
+        const ev = new globalThis.Game_Event();
+        globalThis.$gameTime.setTime(0, 1, 0, 3, 1, 2020);
+
+        // Act
+        const result = ev.meetsConditions(pageWithComments([ '<timeRangePage:20:00-0:00>' ]));
+
+        // Assert
+        expect(result).toBe(false);
+      });
+
+      it('is closed at 23:59 on the day before, while the range alone is open', () =>
+      {
+        // Arrange
+        // day 1 of month 1, 2020 is the Saturday before, so only the weekday can refuse here.
+        const ev = new globalThis.Game_Event();
+        globalThis.$gameTime.setTime(0, 59, 23, 1, 1, 2020);
+
+        // Act
+        const result = ev.meetsConditions(sundayNightPage());
+        const rangeAlone = ev.meetsConditions(pageWithComments([ '<timeRangePage:20:00-0:00>' ]));
+
+        // Assert
+        // the range alone holds at this moment, so the refusal belongs to the weekday.
+        expect(result).toBe(false);
+        expect(rangeAlone).toBe(true);
+      });
+    });
+
     describe('hourRangePage tag', () =>
     {
       it('returns true when the current hour is inside the range', () =>
@@ -421,6 +562,49 @@ describe('J-TIME event page + choice conditionals (direct src import)', () =>
         // Arrange
         const interp = interpreterWithDayChoice();
         globalThis.$gameTime.setTime(0, 0, 12, 2, 6, 2024);
+
+        // Act
+        const result = interp.shouldHideChoiceBranch(0);
+
+        // Assert
+        expect(result).toBe(true);
+      });
+    });
+
+    describe('dayOfWeekChoice tag', () =>
+    {
+      function interpreterWithWeekdayChoice()
+      {
+        const interp = new globalThis.Game_Interpreter();
+        interp.eventId = () => 1;
+        interp.currentCommand = () => ({ indent: 0 });
+        interp.list = () => [ { code: 108, indent: 0, parameters: [ '<dayOfWeekChoice:sunday>' ] } ];
+        globalThis.$gameMap = { event: spawningEventPage };
+
+        return interp;
+      }
+
+      it('shows the choice branch on the day of the week the tag names', () =>
+      {
+        // Arrange
+        // day 2 of month 1, 2020 falls on a Sunday in the artificial calendar.
+        const interp = interpreterWithWeekdayChoice();
+        globalThis.$gameTime.setTime(0, 0, 12, 2, 1, 2020);
+
+        // Act
+        const result = interp.shouldHideChoiceBranch(0);
+
+        // Assert
+        expect(result).toBe(false);
+      });
+
+      it('hides the choice branch on any other day of the week', () =>
+      {
+        // Arrange
+        // day 3 of month 1, 2020 is the Monday right after; a tag the choice filter never recognized
+        // would leave this branch showing, so hiding it proves the tag was read and judged.
+        const interp = interpreterWithWeekdayChoice();
+        globalThis.$gameTime.setTime(0, 0, 12, 3, 1, 2020);
 
         // Act
         const result = interp.shouldHideChoiceBranch(0);

@@ -3,7 +3,7 @@ type: overview
 title: The Plugin Overview
 description: The general overview for what this plugin is about along with the when and how you might use it.
 tags: [time, overview]
-version: "2.1.0"
+version: "2.2.0"
 ---
 
 # Overview
@@ -78,7 +78,7 @@ the winter months if you want.
 ## Time-gated event pages and choices
 
 Ever wanted an event page (or a "Show Choices" branch) to only be active during a specific minute, hour, day, month,
-year, time of day, season, or combination thereof? Well now you can! There are two parallel tag families- "Page" tags
+year, time of day, season, day of the week, or combination thereof? Well now you can! There are two parallel tag families- "Page" tags
 gate an entire event page condition; "Choice" tags gate a single choice in a "Show Choices" branch. Both families share
 identical unit names and behavior, just swap "Page" for "Choice" in the tag name.
 

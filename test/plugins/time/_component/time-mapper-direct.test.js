@@ -8,6 +8,7 @@ import TimeMapper from '../../../../src/plugins/time/core/objects/TimeMapper.js'
 const MinuteChoice = /<minuteChoice:[ ]?(\d+)>/i;
 const HourChoice = /<hourChoice:[ ]?(\d+)>/i;
 const TimeOfDayChoice = /<timeOfDayChoice:[ ]?([0-5]|moontide|dawn|morning|afternoon|evening|night)>/i;
+const DayOfWeekChoice = /<dayOfWeekChoice:[ ]?([0-6]|monday|tuesday|wednesday|thursday|friday|saturday|sunday)>/i;
 const TimeRangeChoice = /<timeRangeChoice:[ ]?(\d{1,2}):(\d{1,2})-(\d{1,2}):(\d{1,2})>/i;
 const FullDateRangeChoice = /<fullDateRangeChoice:[ ]?(\[\d+, ?\d+, ?\d+, ?\d+, ?\d+])-(\[\d+, ?\d+, ?\d+, ?\d+, ?\d+])>/i;
 const MinuteRangeChoice = /<minuteRangeChoice:[ ]?(\d+)-(\d+)>/i;
@@ -80,6 +81,35 @@ describe('TimeMapper (direct import)', () =>
 
       // Assert
       expect(conditional.timeOfDay).toBe(3);
+    });
+  });
+
+  describe('dayOfWeekToConditional', () =>
+  {
+    it('translates a named day of the week into its id', () =>
+    {
+      // Arrange
+      // mixed case on purpose: the tags are case-insensitive, so the translation has to be as well.
+      const comment = '<dayOfWeekChoice:Sunday>';
+
+      // Act
+      const conditional = TimeMapper.dayOfWeekToConditional(comment, DayOfWeekChoice);
+
+      // Assert
+      expect(conditional.dayOfWeek).toBe(6);
+    });
+
+    it('takes a numeric day of the week as the id it already is', () =>
+    {
+      // Arrange
+      // Monday's 0, because a 0 that slipped through as "unset" would come back as -1 instead.
+      const comment = '<dayOfWeekChoice:0>';
+
+      // Act
+      const conditional = TimeMapper.dayOfWeekToConditional(comment, DayOfWeekChoice);
+
+      // Assert
+      expect(conditional.dayOfWeek).toBe(0);
     });
   });
 

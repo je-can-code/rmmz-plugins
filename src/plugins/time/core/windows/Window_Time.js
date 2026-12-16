@@ -20,9 +20,22 @@ class Window_Time
    * Declared for the same reason as {@link Window_Time.RowCount}: the scene sizes the window from
    * it before any window exists to measure text with, and an extension whose line runs longer has
    * one number to raise.
+   *
+   * Sized to the longest line the clock can draw, "Wednesday • 12:00 PM • Afternoon": thirty glyphs
+   * of a 24px monospace main font at thirteen pixels apiece, two inline icons at thirty-six, and a
+   * half-size meridiem, which comes to just under four hundred and eighty.
    * @type {number}
    */
-  static ContentWidth = 200;
+  static ContentWidth = 480;
+
+  /**
+   * What sits between the day, the clock and the part of the day on their shared line.
+   *
+   * The three are peers rather than a sentence, so a dot sets each apart without any of them
+   * reading as a qualifier of the one before it.
+   * @type {string}
+   */
+  static Separator = ' • ';
 
   /**
    * @constructor
@@ -169,11 +182,12 @@ class Window_Time
 
   /**
    * Implements {@link #drawContent}.<br/>
-   * Renders the TIME into the window.
+   * Renders the TIME into the window: the day of the week, the clock and the part of the day, all
+   * on one line.
    */
   drawContent()
   {
-    this.drawTimeAndPhase();
+    this.drawDayTimeAndPhase();
   };
 
   /**
@@ -199,14 +213,18 @@ class Window_Time
   }
 
   /**
-   * Draws the clock and the part of the day it falls in, together.
+   * Draws the day of the week, the clock and the part of the day it falls in, together.
    *
-   * One line, because they are the same fact at two zoom levels - "00:50" and "Moontide" both
-   * answer when it is, and a reader who wants one is already looking at the other.
+   * One line, because they are the same fact at three zoom levels - "Wednesday", "00:50" and
+   * "Moontide" all answer when it is, and a reader who wants one is already looking at the others.
    */
-  drawTimeAndPhase()
+  drawDayTimeAndPhase()
   {
-    const line = `${this.timeText()} ${this.timePhaseText()}`;
+    // every fragment leaves the font the size it found it, so they can be strung together safely.
+    const fragments = [ this.dayOfWeekText(), this.timeText(), this.timePhaseText() ];
+
+    // the dots go between the facts, never around them.
+    const line = fragments.join(Window_Time.Separator);
 
     this.drawTextEx(line, 0, this.contentLineY(0), this.contentWidth());
   }
@@ -253,6 +271,18 @@ class Window_Time
     } = this.time;
 
     return `\\I[${timeOfDayIcon}]${timeOfDayName}`;
+  }
+
+  /**
+   * Which day of the week it is, as the text the clock's line opens with.
+   *
+   * Kept apart from the drawing, the way the clock's own fragments are, so anything that wants to
+   * dress the day up has one method to extend rather than a draw call to rebuild.
+   * @returns {string}
+   */
+  dayOfWeekText()
+  {
+    return this.time.dayOfWeekName;
   }
 }
 
