@@ -11,9 +11,6 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
-### 3.0.4
-  - Moved the dia log down beneath the strip along the top edge of the screen, so it no longer draws over the HUD chrome
-    that lives there, like a clock.
 ### 3.0.3
   - EXP, SDP, AP and gold take their names from TextManager.
 ### 3.0.2
