@@ -51,7 +51,49 @@ J.CLASS.EXT.APT.Metadata = new J_ClassAptPluginMetadata(__PLUGIN_NAME__, __PLUGI
 J.CLASS.EXT.APT.Aliased = {};
 J.CLASS.EXT.APT.Aliased.ApManager = new Map();
 J.CLASS.EXT.APT.Aliased.Game_Actor = new Map();
+J.CLASS.EXT.APT.Aliased.Game_Event = new Map();
 J.CLASS.EXT.APT.Aliased.Scene_Classes = new Map();
 J.CLASS.EXT.APT.Aliased.Window_AptitudeSourceDetails = new Map();
 J.CLASS.EXT.APT.Aliased.Window_ClassList = new Map();
+
+/**
+ * All regular expressions used by this plugin.
+ */
+J.CLASS.EXT.APT.RegExp = {};
+
+/**
+ * Holds an event page back until an actor has mastered a class: learned every skill it teaches, from that class or
+ * any other. Written in a comment on the page, one condition per tag; a page carrying several waits on all of them.
+ *
+ * <pre>
+ * Structure:
+ *  <pageClassMasteredCondition:[ACTOR_ID, CLASS_ID]>
+ *
+ * Example:
+ *  <pageClassMasteredCondition:[1, 2]>
+ *
+ * Translation:
+ *  This page is only active once actor 1 has mastered class 2.
+ * </pre>
+ * @type {RegExp}
+ */
+J.CLASS.EXT.APT.RegExp.PageClassMastered = /<pageClassMasteredCondition: ?\[(\d+), ?(\d+)]>/i;
+
+/**
+ * The classes an actor has to master before a class unlocks for them on its own. Written on the class waiting to
+ * unlock; a class carrying several tags waits on every class any of them names.
+ *
+ * <pre>
+ * Structure:
+ *  <needsClasses:[CLASS_IDS]>
+ *
+ * Example:
+ *  <needsClasses:[2, 5]>
+ *
+ * Translation:
+ *  This class unlocks for an actor the moment they have mastered both class 2 and class 5.
+ * </pre>
+ * @type {RegExp}
+ */
+J.CLASS.EXT.APT.RegExp.NeedsClasses = /<needsClasses: ?(\[[\d, ]+])>/i;
 //endregion initialization

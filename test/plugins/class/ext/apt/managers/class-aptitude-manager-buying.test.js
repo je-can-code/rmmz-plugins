@@ -701,9 +701,9 @@ describe('ClassAptitudeManager (buying)', () =>
         .toBe('MASTERED');
     });
 
-    it('lists nothing beside a class that teaches nothing, since it has nothing to bank toward', () =>
+    it('lists a class that teaches nothing as MASTERED, since it never had anything to sell', () =>
     {
-      // Arrange- Hermit is unlocked and showing.
+      // Arrange- Hermit is unlocked and showing, with nothing learned anywhere.
       const actor = globalThis.$gameActors.actor(1);
       actor.unlockClass(4);
 
@@ -712,7 +712,7 @@ describe('ClassAptitudeManager (buying)', () =>
 
       // Assert
       expect(text)
-        .toBe('');
+        .toBe('MASTERED');
     });
 
     it('lists how far along the actor is while classes teach as AP is earned', () =>

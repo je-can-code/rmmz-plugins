@@ -11,6 +11,11 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 2.2.0
+  - Added the dayOfWeekPage and dayOfWeekChoice tags, which gate an event page or a single choice on the day of the
+    week, given as a 0-6 id counting from Monday or as the day's name.
+  - The HUD's line opens with the day of the week, with a dot between each fact: "Wednesday • 12:00 PM • Afternoon".
+    The window is wide enough for the longest line it can draw.
 ### 2.1.0
   - The HUD is the clock and the phase on one line, and nothing else. The season and the full date are gone, the seconds
     with them - the alternating colon already says the clock is running. drawContent splits into named draws and the

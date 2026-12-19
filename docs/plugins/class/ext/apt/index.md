@@ -6,6 +6,11 @@
 
 * [Dependencies](dependencies.md) - The list of dependencies- required and optional- for this plugin.
 
+# notetag
+
+* [Needs Classes](notetags/needs-classes.md) - The class tag that unlocks a class on its own, once an actor has mastered the classes it names.
+* [Page Class Mastered Condition](notetags/page-class-mastered-condition.md) - The event page comment that holds a page back until an actor has mastered a class.
+
 # plugin-parameter
 
 * [Parameter Group: SETUP](parameters/parent-config.md) - The heading the SETUP parameters sit under in the plugin manager.

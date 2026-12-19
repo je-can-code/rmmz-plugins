@@ -8406,14 +8406,21 @@ Event pages (comment, `Page` variant, gates the whole page); "Show Choices" bran
 page condition evaluation / choice list building
 
 **Effect:**
-gates visibility to an exact time value. `{unit}` is one of: `minute`, `hour`, `day`, `month`,
-`year`, `timeOfDay` (0-5 index or name: moontide/dawn/morning/afternoon/evening/night), or
-`seasonOfYear` (0-3 index or name: spring/summer/autumn/winter).
+gates visibility to an exact time value. `{unit}` is one of: `minute`, `hour`, `day` (of the
+month), `month`, `year`, `timeOfDay` (0-5 index or name: moontide/dawn/morning/afternoon/evening/night),
+`seasonOfYear` (0-3 index or name: spring/summer/autumn/winter), or `dayOfWeek` (0-6 index counting
+from Monday, or name: monday/tuesday/wednesday/thursday/friday/saturday/sunday).
 
 ```
 <timeOfDayPage:morning>
 ```
 This event page is only active while it's currently morning.
+
+```
+<dayOfWeekPage:sunday>
+```
+This event page is only active on Sundays. Every time tag on a page has to hold at once, so adding
+`<timeRangePage:20:00-0:00>` narrows it to Sunday nights.
 
 **See also:** `<{unit}RangePage>`, `<{unit}RangeChoice>`
 
@@ -8636,3 +8643,51 @@ never teased. List several actors in one tag, or repeat the tag; all of them com
 <unlockableForActors:[1]>
 ```
 Only actor 1 can unlock this class, and it waits in their class list as "???" until they do.
+
+---
+
+## J-Classes-Aptitude (`src/plugins/class/ext/apt/`)
+
+Connects J-Classes to J-Aptitude: the class scene shows what each class teaches, classes can sell their skills, and
+a class is mastered once every skill it teaches has been learned, from that class or any other.
+
+### `<needsClasses:[CLASS_IDS]>`
+
+**Applies to:**
+Classes
+
+**When:**
+whenever an actor learns a skill an aptitude teaches, earned or bought
+
+**Effect:**
+the class unlocks for an actor the moment they have mastered every class CLASS_IDS names, recorded exactly as
+the `unlock-classes` command records an unlock. The actor whose mastery counts is the one the class would unlock
+for, so a class set aside through `<unlockableForActors>` only ever waits on that actor. A class that teaches
+nothing is mastered from the start. Several tags on one class combine. With J-Log installed, the dia log
+announces each unlock with the actor's face. A save that had already mastered the named classes picks the class
+up the next time that actor learns any skill.
+
+```
+<needsClasses:[2, 5]>
+```
+This class unlocks for an actor once they have mastered both class 2 and class 5.
+
+### `<pageClassMasteredCondition:[ACTOR_ID, CLASS_ID]>`
+
+**Applies to:**
+Event pages (comment, gates the whole page)
+
+**When:**
+page condition evaluation
+
+**Effect:**
+the page is only active once ACTOR_ID has mastered CLASS_ID. A class that teaches nothing is mastered from the
+start, so a page naming one is active right away. Several tags on one page must all be met, and the page's own
+conditions are checked first. Learning any skill an aptitude teaches, earned or bought, makes the map check its
+pages again, so the page appears the moment the class is mastered. An actor or class id the database lacks
+stops the game with an error.
+
+```
+<pageClassMasteredCondition:[1, 2]>
+```
+This event page is only active once actor 1 has mastered class 2.

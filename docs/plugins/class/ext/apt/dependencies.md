@@ -24,6 +24,10 @@ dependencies:
     version: 1.3.0
     base: false
     orderAfter: true
+  - key: J-Log
+    version: 3.0.0
+    base: false
+    orderAfter: true
 ---
 
 # Dependencies
@@ -54,3 +58,7 @@ skills alone, so the bank only ever holds plain AP.
 
 Supplies the `<unslottedSkills>` tag whose skills are listed above the learnings as "Always known"; without it that
 section is left out.
+
+## J-Log
+
+Announces each class unlocked through `<needsClasses>` in the dia log; without it the class still unlocks, quietly.

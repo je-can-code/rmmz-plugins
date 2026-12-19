@@ -173,6 +173,20 @@ describe('Game_Event ext/time augments (direct src import)', () =>
       // Assert
       expect(result).toBe(true);
     });
+
+    it('accepts a comment carrying a day-of-week page tag', () =>
+    {
+      // Arrange
+      // this list is written out by hand rather than read from TimeMapper's kinds, so a tag left off it
+      // is never gated at all: its page would show on every day of the week, without a word.
+      const command = comment('<dayOfWeekPage:sunday>');
+
+      // Act
+      const result = globalThis.Game_Event.filterCommentCommandsByEventTimeConditional(command);
+
+      // Assert
+      expect(result).toBe(true);
+    });
   });
 
   describe('filterCommentCommandsByChoiceTimeConditional', () =>
@@ -196,6 +210,19 @@ describe('Game_Event ext/time augments (direct src import)', () =>
       // Assert
       expect(result).toBe(true);
     });
+
+    it('accepts a comment carrying a day-of-week choice tag', () =>
+    {
+      // Arrange
+      // the choice list is the page list's hand-written twin, and fails open the same silent way.
+      const command = comment('<dayOfWeekChoice:sunday>');
+
+      // Act
+      const result = globalThis.Game_Event.filterCommentCommandsByChoiceTimeConditional(command);
+
+      // Assert
+      expect(result).toBe(true);
+    });
   });
 
   describe('toTimeConditional', () =>
@@ -213,6 +240,8 @@ describe('Game_Event ext/time augments (direct src import)', () =>
       [ '<timeOfDayPage:night>', 'timeOfDay', 5 ],
       [ '<seasonOfYearPage:2>', 'seasonOfYear', 2 ],
       [ '<seasonOfYearPage:winter>', 'seasonOfYear', 3 ],
+      [ '<dayOfWeekPage:0>', 'dayOfWeek', 0 ],
+      [ '<dayOfWeekPage:sunday>', 'dayOfWeek', 6 ],
       [ '<minuteChoice:42>', 'minutes', 42 ],
       [ '<hourChoice:9>', 'hours', 9 ],
       [ '<dayChoice:12>', 'days', 12 ],
@@ -222,6 +251,8 @@ describe('Game_Event ext/time augments (direct src import)', () =>
       [ '<timeOfDayChoice:evening>', 'timeOfDay', 4 ],
       [ '<seasonOfYearChoice:2>', 'seasonOfYear', 2 ],
       [ '<seasonOfYearChoice:summer>', 'seasonOfYear', 1 ],
+      [ '<dayOfWeekChoice:4>', 'dayOfWeek', 4 ],
+      [ '<dayOfWeekChoice:Monday>', 'dayOfWeek', 0 ],
     ];
 
     scalarTags.forEach(([ tag, field, expected ]) =>
@@ -444,6 +475,35 @@ describe('Game_Event ext/time augments (direct src import)', () =>
 
       // Assert
       expect(result).toBe(false);
+    });
+
+    it('is unsatisfied on a mismatched day of week, even when the day asked for is Monday', () =>
+    {
+      // Arrange
+      // day 4 of month 1, 2020 falls on a Tuesday in the artificial calendar. Monday is asked for
+      // because its id is 0: a check that mistook 0 for "unset" would wave this page through.
+      globalThis.$gameTime.setTime(0, 0, 9, 4, 1, 2020);
+      const conditional = conditionalOf({ dayOfWeek: 0 });
+
+      // Act
+      const result = globalThis.Game_Event._timeConditionalDirectMet(conditional);
+
+      // Assert
+      expect(result).toBe(false);
+    });
+
+    it('is satisfied on a matched day of week', () =>
+    {
+      // Arrange
+      // day 2 of month 1, 2020 falls on a Sunday in the artificial calendar.
+      globalThis.$gameTime.setTime(0, 0, 9, 2, 1, 2020);
+      const conditional = conditionalOf({ dayOfWeek: 6 });
+
+      // Act
+      const result = globalThis.Game_Event._timeConditionalDirectMet(conditional);
+
+      // Assert
+      expect(result).toBe(true);
     });
   });
 

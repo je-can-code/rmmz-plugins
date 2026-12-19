@@ -3,7 +3,7 @@ type: overview
 title: The Plugin Overview
 description: The general overview for what this plugin is about along with the when and how you might use it.
 tags: [log, overview]
-version: "3.0.3"
+version: "3.0.4"
 ---
 
 # Overview
@@ -83,8 +83,9 @@ portion of the plugin has nothing to do with JABS and is not influenced by it.
 
 To add messages to the DiaLog, you'll need to utilize a [plugin command](commands/add-dia-log.md). In it, you will find
 the parameters are similar to that of a regular message window, except that it is smaller, and in the upper right
-corner. You can specify the message (max of three lines), and optionally a face image and index to accompany the message
-to enable chatter that doesn't interrupt the flow of gameplay.
+corner, just beneath the strip along the top edge where HUD chrome like a clock lives. You can specify the message (max
+of three lines), and optionally a face image and index to accompany the message to enable chatter that doesn't
+interrupt the flow of gameplay.
 
 It is worth noting that the DiaLog window is an extended version of the Action Log window, and bears many of the same
 sorts of functionality, including the ability to scroll with the mouse and not control it with the keyboard/controller.

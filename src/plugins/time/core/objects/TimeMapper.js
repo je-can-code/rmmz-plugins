@@ -76,6 +76,31 @@ class TimeMapper
     return timeConditional;
   }
 
+  /**
+   * Parses a day-of-week tag into a conditional on the day of the week.<br/>
+   * The tag carries either the 0-6 id counting from Monday or the day's name, the same two forms
+   * {@link Time_Snapshot.DaysOfWeekName} and {@link Time_Snapshot.DaysOfWeekId} translate between.
+   * @param {string} comment The comment carrying the tag.
+   * @param {RegExp} regex The day-of-week regex for the comment's family, page or choice.
+   * @returns {TimeConditional}
+   */
+  static dayOfWeekToConditional(comment, regex)
+  {
+    // pull the day out of the tag; the regex only lets a single digit or a day's name through.
+    const [ , dayOfWeek ] = regex.exec(comment);
+
+    // a digit is already the id, while a name has to be translated into one.
+    const numericDayOfWeek = parseInt(dayOfWeek);
+    const dayOfWeekId = isNaN(numericDayOfWeek)
+      ? Time_Snapshot.DaysOfWeekId(dayOfWeek)
+      : numericDayOfWeek;
+
+    // the conditional asks about the day of the week and nothing else.
+    const timeConditional = new TimeConditional();
+    timeConditional.dayOfWeek = dayOfWeekId;
+    return timeConditional;
+  }
+
   static timeRangeToConditional(comment, regex)
   {
     const [ , startHour, startMinute, endHour, endMinute ] = regex.exec(comment);
@@ -218,6 +243,7 @@ class TimeMapper
     { key: 'Year', map: TimeMapper.yearToConditional },
     { key: 'TimeOfDay', map: TimeMapper.timeOfDayToConditional },
     { key: 'SeasonOfYear', map: TimeMapper.seasonOfYearToConditional },
+    { key: 'DayOfWeek', map: TimeMapper.dayOfWeekToConditional },
     { key: 'TimeRange', map: TimeMapper.timeRangeToConditional },
     { key: 'FullDateRange', map: TimeMapper.fullDateRangeToConditional },
     { key: 'MinuteRange', map: TimeMapper.minuteRangeToConditional },

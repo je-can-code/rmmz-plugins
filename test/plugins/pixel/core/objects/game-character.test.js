@@ -66,9 +66,11 @@ describe('J-Pixelistics Game_Character move routes (direct src import)', () =>
     character._waitCount = 0;
 
     character.processedCommands = [];
+    character.routeStepFlags = [];
     character.processMoveCommand = function(command)
     {
       this.processedCommands.push(command);
+      this.routeStepFlags.push(this.isTakingRouteStep());
       this.setMovePressed(false);
     };
 
@@ -480,6 +482,45 @@ describe('J-Pixelistics Game_Character move routes (direct src import)', () =>
       // Assert
       expect(character.moveRouteIndex())
         .toBe(1);
+    });
+
+    it('flags a movement command as a route step while it runs', () =>
+    {
+      // Arrange
+      const character = makeRoutedCharacter([ { code: 1 } ]);
+
+      // Act
+      character.handlePixelRoutineMove();
+
+      // Assert: the command saw itself flagged as a route step.
+      expect(character.routeStepFlags)
+        .toEqual([ true ]);
+    });
+
+    it('does not flag a command that is not a movement as a route step', () =>
+    {
+      // Arrange: a script command that moves the character moves it as a script does, not as a route step.
+      const character = makeRoutedCharacter([ { code: 45 }, { code: 1 } ]);
+
+      // Act
+      character.handlePixelRoutineMove();
+
+      // Assert
+      expect(character.routeStepFlags)
+        .toEqual([ false ]);
+    });
+
+    it('lowers the route-step flag once the command has run', () =>
+    {
+      // Arrange: mid-cycle, so the command is flagged while it runs.
+      const character = makeRoutedCharacter([ { code: 1 } ]);
+
+      // Act
+      character.handlePixelRoutineMove();
+
+      // Assert: whatever moves the character between frames moves it as itself, not as the route step.
+      expect(character.isTakingRouteStep())
+        .toBe(false);
     });
   });
   //endregion handlePixelRoutineMove

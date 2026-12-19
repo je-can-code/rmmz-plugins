@@ -268,6 +268,7 @@ describe('J-Pixelistics Game_CharacterBase pixel movement helpers (direct src im
         _moveCooldown: 0,
         _repeatMoveActive: false,
         _repeatMoveCount: 0,
+        _takingRouteStep: false,
         _movedThisFrame: false,
         _mrDir: 0,
         _mrFrames: 0,

@@ -82,6 +82,14 @@ Game_CharacterBase.prototype.initPixelMovementMembers = function()
   this._j._pixel._repeatMoveCount ??= 0;
 
   /**
+   * Whether the move this character is making right now is a step of its move route.
+   * Raised only while the route's own movement command runs, and lowered the moment it returns, so a move from
+   * anywhere else- the player's input, AI, a script- never travels a route step's distances.
+   * @type {boolean}
+   */
+  this._j._pixel._takingRouteStep ??= false;
+
+  /**
    * Flag indicating whether a pixel step occurred this frame.
    * Used to preserve walk animation even when render coords snap each update.
    * @type {boolean}
@@ -194,6 +202,27 @@ Game_CharacterBase.prototype.decrementRepeatMoveCount = function()
 };
 
 /**
+ * Gets whether the move this character is making right now is a step of its move route.<br/>
+ * True only while the route's own movement command runs ({@link Game_Character#handlePixelRoutineMove}), so it is
+ * false for every move made between a route step's frames, as well as for moves with no route at all.
+ * @returns {boolean} True while a route's movement command is running, false otherwise.
+ */
+Game_CharacterBase.prototype.isTakingRouteStep = function()
+{
+  return this._pixelState()._takingRouteStep === true;
+};
+
+/**
+ * Raises or lowers the flag marking the move this character is making as a step of its move route.
+ * @param {boolean} takingRouteStep Whether the move about to be made is a route step's.
+ */
+Game_CharacterBase.prototype.flagTakingRouteStep = function(takingRouteStep)
+{
+  // record whether this move belongs to a route step.
+  this._pixelState()._takingRouteStep = takingRouteStep;
+};
+
+/**
  * Gets the default repeat count for a single route command based on collision density.
  * This ensures that scripted movement commands cover the full intended tile distance.
  * @returns {number} The collision step count.
@@ -202,6 +231,31 @@ Game_CharacterBase.prototype.pixelRepeatCountForRoute = function()
 {
   // repeat enough frames to cover exactly one full tile at this character's speed.
   return Math.ceil(1.0 / this.distancePerFrame());
+};
+
+/**
+ * Gets how far one frame of a move route's step travels, along each axis the step moves on.<br/>
+ * A route step always ends exactly one tile on, whatever this character's speed: speed decides only how many frames
+ * the step takes ({@link Game_CharacterBase#pixelRepeatCountForRoute}), never how far it goes. Every frame but the
+ * last covers the full per-frame distance, and the last covers only what is left of the tile, which is how the
+ * engine's own movement comes to rest on its target tile. A speed that divides a tile evenly, as every engine speed
+ * does, makes the last frame a full one too.
+ * @returns {number} The distance in tiles that this frame of the step travels.
+ */
+Game_CharacterBase.prototype.pixelRouteFrameDistance = function()
+{
+  // the full distance a frame covers at this character's speed.
+  const perFrame = this.distancePerFrame();
+
+  // every frame of the step but its last covers the full distance.
+  if (this.getRepeatMoveCount() > 1) return perFrame;
+
+  // the frames of the step before this one have covered all but the last piece of the tile.
+  const framesBefore = this.pixelRepeatCountForRoute() - 1;
+  const coveredBefore = framesBefore * perFrame;
+
+  // so the last frame covers only what is left, and the step lands exactly one tile on.
+  return 1 - coveredBefore;
 };
 
 /**
@@ -661,6 +715,38 @@ Game_CharacterBase.prototype.stopPixelMoving = function()
 Game_CharacterBase.prototype.diagonalDistancePerFrame = function()
 {
   return this.distancePerFrame() * Math.SQRT1_2;
+};
+
+/**
+ * Gets how far a straight move travels this frame.<br/>
+ * A move route's step walks its tile in exact pieces ({@link Game_CharacterBase#pixelRouteFrameDistance}). Any other
+ * straight move- the player's input, AI, a script- covers this character's full per-frame distance, as always.
+ * @returns {number} The distance in tiles to move.
+ */
+Game_CharacterBase.prototype.straightMoveDistance = function()
+{
+  // a route step walks its tile in exact pieces.
+  if (this.isTakingRouteStep()) return this.pixelRouteFrameDistance();
+
+  // anything else covers the full distance a frame covers.
+  return this.distancePerFrame();
+};
+
+/**
+ * Gets how far a diagonal move travels this frame, along each of its two axes.<br/>
+ * A move route's diagonal step lands on the corner tile, one tile along each axis, in the same frames a straight step
+ * takes, just as the engine's own diagonal steps do- so along each axis it moves a route step's full piece. Any other
+ * diagonal- the player's input, AI, a script- keeps the reduced distance, so that walking diagonally is no faster than
+ * walking straight.
+ * @returns {number} The distance in tiles to move along each axis.
+ */
+Game_CharacterBase.prototype.diagonalMoveDistance = function()
+{
+  // a route step heads for the corner tile, covering its full piece along both axes.
+  if (this.isTakingRouteStep()) return this.pixelRouteFrameDistance();
+
+  // anything else moves the reduced diagonal distance.
+  return this.diagonalDistancePerFrame();
 };
 
 /**
@@ -1194,13 +1280,19 @@ Game_CharacterBase.prototype.regionId = function()
 /**
  * Moves straight in a given direction.
  * If there is an underlying diagonal direction, then move diagonally.
+ * How far it moves comes from {@link Game_CharacterBase#straightMoveDistance}: a move route's step walks its tile in
+ * exact pieces, and any other move covers the full per-frame distance. Passability is checked over that same
+ * distance, so a route step's short last piece can still come to rest flush against a wall.
  * @param {number} direction The direction being moved.
  */
 J.PIXEL.Aliased.Game_CharacterBase.set('moveStraight', Game_CharacterBase.prototype.moveStraight);
 Game_CharacterBase.prototype.moveStraight = function(direction)
 {
-  // Evaluate pixel-aware straight passability including character collision.
-  this.setMovementSuccess(this.canPassStraight(direction));
+  // how far this move goes: a route step's exact piece of its tile, or the full distance a frame covers.
+  const distance = this.straightMoveDistance();
+
+  // Evaluate pixel-aware straight passability including character collision, over the distance actually moved.
+  this.setMovementSuccess(this.canPassStraight(direction, distance));
 
   // Always face the attempted direction, matching rmmz default behavior.
   // Enemies that are blocked must still update their facing so the projectile
@@ -1210,7 +1302,7 @@ Game_CharacterBase.prototype.moveStraight = function(direction)
   // If passable, perform a pixel-distance straight move.
   if (this.isMovementSucceeded())
   {
-    this.movePixelDistance(direction, this.distancePerFrame());
+    this.movePixelDistance(direction, distance);
   }
   else
   {
@@ -1227,18 +1319,26 @@ Game_CharacterBase.prototype.moveStraight = function(direction)
  * cardinals 2/4/6/8 and produces a fractional, corrupted sprite-sheet row for anything else.
  * This mirrors the facing convention this plugin already uses for its other diagonal-movement
  * path in {@link Game_CharacterBase#pixelMoveByInput}'s `tryDiagonal` helper.
+ * How far it moves along each axis comes from {@link Game_CharacterBase#diagonalMoveDistance}: a move route's step
+ * heads for the corner tile, and any other diagonal keeps the reduced distance. Passability is checked over the
+ * distances actually moved, legs and landing both.
  * @param {4|6} horz The horizontal component direction (4=left, 6=right).
  * @param {2|8} vert The vertical component direction (2=down, 8=up).
  */
 J.PIXEL.Aliased.Game_CharacterBase.set('moveDiagonally', Game_CharacterBase.prototype.moveDiagonally);
 Game_CharacterBase.prototype.moveDiagonally = function(horz, vert)
 {
-  this.setMovementSuccess(this.canPassDiagonally(this.x, this.y, horz, vert));
+  // how far each leg is probed, and how far along each axis the diagonal itself lands.
+  const legDistance = this.straightMoveDistance();
+  const diagonalDistance = this.diagonalMoveDistance();
+
+  // check passability over exactly the distances this move covers.
+  this.setMovementSuccess(this.canPassDiagonally(this.x, this.y, horz, vert, legDistance, diagonalDistance));
 
   if (this.isMovementSucceeded())
   {
     const direction = this.directionFromHorzVert(horz, vert);
-    this.movePixelDistance(direction, this.diagonalDistancePerFrame());
+    this.movePixelDistance(direction, diagonalDistance);
 
     // face the vertical component instead of the raw diagonal code; keeps _direction a
     // valid cardinal at all times for sprite rendering and for anything downstream that
@@ -1639,14 +1739,25 @@ Game_CharacterBase.prototype.pixelMoveByInput = function(direction)
  * Overwrites {@link Game_CharacterBase.canPassDiagonally} with Cyclone-like semantics.
  * Requires both legs at current, re-validates at new X and at new Y, validates reverse
  * at destination, and rejects if a character occupies the diagonal landing point.
+ * The two probe distances default to one frame of ordinary movement; a move route's diagonal step passes its own,
+ * since it moves farther along each axis and its last piece is shorter.
  * @param {number} x The current x.
  * @param {number} y The current y.
  * @param {4|6} horz The horizontal leg.
  * @param {2|8} vert The vertical leg.
+ * @param {number=} straightStep How far each leg is probed, in tiles; defaults to one frame's straight distance.
+ * @param {number=} diagStep How far the landing point lies along each axis, in tiles; defaults to one frame's
+ *   diagonal distance.
  * @returns {boolean} True if diagonal is permitted.
  */
 // eslint-disable-next-line complexity
-Game_CharacterBase.prototype.canPassDiagonally = function(x, y, horz, vert)
+Game_CharacterBase.prototype.canPassDiagonally = function(
+  x,
+  y,
+  horz,
+  vert,
+  straightStep = this.distancePerFrame(),
+  diagStep = this.diagonalDistancePerFrame())
 {
   // TODO: reduce complexity (collision kernel); extract pure helpers without changing semantics.
   // Snapshot current to restore after checks.
@@ -1667,12 +1778,6 @@ Game_CharacterBase.prototype.canPassDiagonally = function(x, y, horz, vert)
     this.setY(oldY);
     return true;
   }
-
-  // Compute step lengths.
-  const straightStep = this.distancePerFrame();
-
-  // Compute the diagonal step length.
-  const diagStep = this.diagonalDistancePerFrame();
 
   // Update radius and hitbox metrics.
   const radius = this.getEffectiveRadius();

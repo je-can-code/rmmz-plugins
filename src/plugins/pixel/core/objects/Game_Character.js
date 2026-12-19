@@ -142,6 +142,9 @@ Game_Character.prototype.updateRoutineMove = function()
  * Handles updating event move routes with pixel-aware repetition.
  * Repeats each movement command by the collision step count before advancing
  * to the next command in the route, so scripted movement covers the full tile.
+ * While a movement command runs, the character is flagged as taking a route step, which is what lands each step
+ * exactly one tile on ({@link Game_CharacterBase#pixelRouteFrameDistance}). The flag is lowered as soon as the
+ * command returns, so the player's input, AI and anything else moving the character never travel by it.
  */
 Game_Character.prototype.handlePixelRoutineMove = function()
 {
@@ -174,8 +177,14 @@ Game_Character.prototype.handlePixelRoutineMove = function()
     this.setRepeatMoveCount(this.pixelRepeatCountForRoute());
   }
 
+  // a movement command mid-cycle is a route step, which lands exactly one tile on however fast this character is.
+  this.flagTakingRouteStep(this.isRepeatMoveActive());
+
   // process the move command.
   this.processMoveCommand(command);
+
+  // the step's move for this frame is made; whatever moves this character next is not this route step.
+  this.flagTakingRouteStep(false);
 
   // decrement the repeat count if a repeat is active.
   if (this.isRepeatMoveActive())

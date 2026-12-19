@@ -14,6 +14,15 @@ class TimeConditional
   seasonOfYear = -1;
 
   /**
+   * The day of the week this conditional requires, as an id running 0-6 from Monday.
+   *
+   * Like every field above it, -1 means the conditional does not care. That is also why the id
+   * cannot start from 1 to dodge the question: Monday is a real 0 here, and only -1 is "unset".
+   * @type {number}
+   */
+  dayOfWeek = -1;
+
+  /**
    * The start range for a time if there are two numbers in the array, or a full date range if there are 5 numbers.
    * @type {[number, number]|[number,number,number,number,number]}
    */
