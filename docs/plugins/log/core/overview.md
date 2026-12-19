@@ -3,7 +3,7 @@ type: overview
 title: The Plugin Overview
 description: The general overview for what this plugin is about along with the when and how you might use it.
 tags: [log, overview]
-version: "3.0.3"
+version: "3.0.4"
 ---
 
 # Overview

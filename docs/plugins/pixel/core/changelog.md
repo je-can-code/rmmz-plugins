@@ -11,6 +11,13 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 1.5.2
+  - Fixed move route steps travelling past the next tile when a character's distance a frame does not divide a tile
+    evenly, as with a boosted movement speed: a 10% boost at speed 4 travelled 1.03 tiles a step, and at speed 5, 1.1.
+    Every step now lands exactly one tile on, in the same number of frames as before.
+  - Fixed diagonal move route steps stopping short of the corner tile, at 0.71 of a tile along each axis. They now land
+    on the corner tile, in the same frames as a straight step.
+  - Movement from the player's input, AI, and anything else outside a move route is unchanged.
 ### 1.5.1
   - Fixed a character pressed up against someone or something under vector movement never turning toward it. A push
     neither axis can take now faces the nearest cardinal of its angle, the same as a refused step in the base engine,
