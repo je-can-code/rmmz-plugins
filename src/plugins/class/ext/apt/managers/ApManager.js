@@ -47,4 +47,31 @@ ApManager.applyApToSource = function(actor, sourceKey, teachables, amount, cause
   // bank it with the class, toward whichever of its skills the actor buys.
   ClassAptitudeManager.bankAp(actor, sourceKey, amount);
 };
+
+/**
+ * Extends {@link ApManager.learnFromSource}.<br/>
+ * Also unlocks any class the skill just learned has opened through `<needsClasses>`, and asks the map to look at
+ * its event pages again, since the skill may have finished a class.
+ *
+ * Every skill an aptitude teaches is learned through here, earned and bought alike, so it is the one place a
+ * class's mastery can change. A class waiting on that mastery would otherwise stay locked, and a page waiting on
+ * it with `<pageClassMasteredCondition>` would sit unnoticed until something unrelated, like a switch, happened to
+ * refresh the map.
+ * @param {Game_Actor} actor The actor learning the skill.
+ * @param {string} sourceKey The stable key of the source teaching it.
+ * @param {number} skillId The id of the skill being learned.
+ */
+J.CLASS.EXT.APT.Aliased.ApManager.set('learnFromSource', ApManager.learnFromSource);
+ApManager.learnFromSource = function(actor, sourceKey, skillId)
+{
+  // perform original logic.
+  J.CLASS.EXT.APT.Aliased.ApManager.get('learnFromSource')
+    .call(this, actor, sourceKey, skillId);
+
+  // a class may be mastered now, which may open a class waiting on it.
+  ClassAptitudeManager.unlockMasteredClasses(actor);
+
+  // and a page may be waiting on exactly that mastery.
+  $gameMap.requestRefresh();
+};
 //endregion ApManager

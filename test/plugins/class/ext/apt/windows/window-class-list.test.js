@@ -87,14 +87,14 @@ describe('Window_ClassList (J-Classes-Aptitude)', () =>
         .toBe('1/2');
     });
 
-    it('leaves the row as it was for a class that teaches nothing', () =>
+    it('leaves the row as it was for a class with nothing to say, one still to unlock', () =>
     {
-      // Arrange
+      // Arrange- Pathfinder is set aside for actor 1, but still "???".
       const window = buildList();
       const restore = standInBeneath('classRightText', () => 'from beneath');
 
       // Act
-      const rightText = window.classRightText(globalThis.$dataClasses[4]);
+      const rightText = window.classRightText(globalThis.$dataClasses[6]);
       restore();
 
       // Assert

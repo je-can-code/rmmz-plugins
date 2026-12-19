@@ -180,7 +180,10 @@ Scene_Map.prototype.buildDiaLogWindow = function()
 };
 
 /**
- * Creates the rectangle representing the window for the dia log.
+ * Creates the rectangle representing the window for the dia log.<br/>
+ * Anchored to the top-right corner, but beneath the strip along the top edge rather than in it: that
+ * strip belongs to HUD chrome like a clock, and a dia log drawn across it buries the chrome and its
+ * own first line together.
  * @returns {Rectangle}
  */
 Scene_Map.prototype.diaLogWindowRect = function()
@@ -197,8 +200,12 @@ Scene_Map.prototype.diaLogWindowRect = function()
   // define the origin x of the window.
   const x = Graphics.boxWidth - width;
 
-  // define the origin y of the window.
-  const y = Graphics.verticalPadding;
+  // room for a two-row window along the top edge, which is as tall as the chrome up there runs- a
+  // clock and the weather beneath it.
+  const topClearance = this.calcWindowHeight(2, false);
+
+  // define the origin y of the window, just beneath that chrome.
+  const y = Graphics.verticalPadding + topClearance;
 
   // return the built rectangle.
   return new Rectangle(x, y, width, height);

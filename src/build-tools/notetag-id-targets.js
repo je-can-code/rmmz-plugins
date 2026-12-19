@@ -162,6 +162,10 @@ export const NotetagIdTargets = {
   // J-Classes.
   unlockableForActors: [ { position: 'each', table: 'Actors' } ],
 
+  // J-Classes-Aptitude.
+  needsClasses: [ { position: 'each', table: 'Classes' } ],
+  pageClassMasteredCondition: [ { position: 0, table: 'Actors' }, { position: 1, table: 'Classes' } ],
+
   // J-CriticalFactors.
   critAlwaysIfState: [ { position: 'each', table: 'States' } ],
   critChanceIfState: [ { position: 0, table: 'States' } ],

@@ -83,6 +83,10 @@ export async function loadSkillSlotsNamespace()
  * The realm's sword teaches Wide Swing too, for less than Brawler does. Gear keeps teaching as AP is earned even
  * once classes sell their skills, so the two give every question about buying a source beside the class that
  * reaches the same skill another way.
+ *
+ * Pathfinder, set aside for actor 1, waits on Brawler and Scholar both, across two `<needsClasses>` tags. Warden,
+ * set aside for actor 2, waits on Scholar alone, so mastering Scholar is a near miss for actor 1 on both: one
+ * still needs Brawler, and the other was never theirs to unlock.
  * @returns {Promise<void>}
  */
 export async function installClassAptRealm()
@@ -103,6 +107,17 @@ export async function installClassAptRealm()
     globalThis.$dataClasses[3].note = [
       '<aptitude:[3, 100]>',
       '<unslottedSkills:[2]>',
+    ].join('\n');
+
+    // the two classes set aside for one actor each unlock by mastery.
+    globalThis.$dataClasses[6].note = [
+      '<unlockableForActors:[1]>',
+      '<needsClasses:[2]>',
+      '<needsClasses: [3]>',
+    ].join('\n');
+    globalThis.$dataClasses[7].note = [
+      '<unlockableForActors:[2]>',
+      '<needsClasses:[3]>',
     ].join('\n');
 
     // the sword teaches Wide Swing as well, the way gear can teach what a class sells.

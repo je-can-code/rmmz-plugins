@@ -1,5 +1,5 @@
 //region plugins/class/ext/apt/managers/ap-manager.test.js
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { installClassAptRealm } from '../_component/fixtures/install-class-apt-realm.js';
 
@@ -162,6 +162,33 @@ describe('ApManager (J-Classes-Aptitude)', () =>
       const [ wideSwing ] = teachingsOf(globalThis.$dataClasses, 2);
       expect(ClassAptitudeManager.purchaseStatus(actor, 2, wideSwing))
         .toBe('known');
+    });
+  });
+
+  describe('learnFromSource()', () =>
+  {
+    it('learns the skill, unlocks the class it opened, then asks the map to look at its event pages again', () =>
+    {
+      // Arrange- Brawler is already mastered, so Scholar is all Pathfinder still waits on.
+      const actor = globalThis.$gameActors.actor(1);
+      actor.learnAptitudeSkill(1, ClassAptitudeManager.classSourceKey(2));
+      actor.learnAptitudeSkill(2, ClassAptitudeManager.classSourceKey(2));
+      const sourceKey = ClassAptitudeManager.classSourceKey(3);
+      const requestRefresh = vi.spyOn(globalThis.$gameMap, 'requestRefresh');
+
+      // Act
+      globalThis.ApManager.learnFromSource(actor, sourceKey, 3);
+
+      // Assert- Ponder is learned, so Scholar is mastered, Pathfinder opened, and the map was asked to refresh.
+      expect(actor.isClassMastered(3))
+        .toBe(true);
+      expect(actor.isClassUnlocked(6))
+        .toBe(true);
+      expect(requestRefresh)
+        .toHaveBeenCalledTimes(1);
+
+      // a spy on a global outlives the test unless it is put back by hand.
+      requestRefresh.mockRestore();
     });
   });
 });
