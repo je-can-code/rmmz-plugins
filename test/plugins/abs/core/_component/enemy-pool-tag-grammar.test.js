@@ -108,5 +108,28 @@ describe('enemy pool tag grammar (real regexes, real JsonMapper)', () =>
       expect(JsonMapper.parseObject(match[1])).toEqual([ 302, 30 ]);
     });
   });
+
+  describe('<enemy-pool-level-gap:GAP>', () =>
+  {
+    it('captures its gap, with or without the space after the colon', () =>
+    {
+      // Act
+      const tight = globalThis.J.ABS.RegExp.EnemyPoolLevelGap.exec('<enemy-pool-level-gap:25>');
+      const spaced = globalThis.J.ABS.RegExp.EnemyPoolLevelGap.exec('<enemy-pool-level-gap: 25>');
+
+      // Assert
+      expect(tight[1]).toBe('25');
+      expect(spaced[1]).toBe('25');
+    });
+
+    it('does not mistake a weight override for a gap', () =>
+    {
+      // Act
+      const match = globalThis.J.ABS.RegExp.EnemyPoolLevelGap.exec('<enemy-weight-override:[302, 30]>');
+
+      // Assert
+      expect(match).toBeNull();
+    });
+  });
 });
 //endregion plugins/abs/core/_component/enemy-pool-tag-grammar.test.js

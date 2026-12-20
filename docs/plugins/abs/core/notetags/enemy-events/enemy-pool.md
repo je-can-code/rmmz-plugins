@@ -21,6 +21,13 @@ speed and its comments, so it arrives at its own default level rather than the s
 
 The page's conditions stay the spot's, so a time-gated spot stays time-gated whoever it rolls.
 
+## NOTE ABOUT LEVELS
+
+A spot never rolls anyone more than the
+[Default Enemy Pool Level Gap](../../parameters/default-enemy-pool-level-gap.md) above the party leader's level, checked
+on every roll, a respawn's included. The spot's own enemy is never measured, so it always stands. A map can set its own
+gap with [Enemy Pool Level Gap](enemy-pool-level-gap.md).
+
 ## NOTE ABOUT THE SPOT'S OWN ENEMY
 
 List the spot's own id in the pool if it should ever roll itself. It rolls by the

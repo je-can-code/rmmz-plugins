@@ -180,14 +180,21 @@ describe('SKS -> JABS quick menus -> passive states, end-to-end pipeline (direct
    * Builds a real Game_Actor-prototype-backed instance with just enough stubbed RMMZ surface for
    * abs/core's Game_Actor.js patches to function, plus a hand-built JABS_SkillSlotManager double
    * so the unequip-cleanup hook has something real to observe.
+   *
+   * The passive rebuild is the one piece stood in for. The real one runs J-Passive's whole source
+   * scan, which this fixture does not stand up; what this pipeline proves is when a slot change
+   * reaches the rebuild, and which skills the rebuild would have read as sources when it did.
    * @param {number[]} skillIds The ids of the skills this actor knows.
-   * @returns {{actor: object, jabsSlots: Map<string, number>}}
+   * @returns {{actor: object, jabsSlots: Map<string, number>, passiveRebuilds: number[][]}}
    */
   function buildActor(skillIds)
   {
     const actor = Object.create(globalThis.Game_Actor.prototype);
     actor.initJabsMembers();
     actor.initMembers();
+
+    // every passive rebuild, as the sorted source skill ids it would have read at that moment.
+    const passiveRebuilds = [];
 
     const jabsSlots = new Map();
     const skillSlotManager = {
@@ -238,9 +245,15 @@ describe('SKS -> JABS quick menus -> passive states, end-to-end pipeline (direct
       refreshPositiveRolls: vi.fn(),
       refreshNegativeRolls: vi.fn(),
       refreshEncoreRepeats: vi.fn(),
+      refreshPassiveStates: () =>
+      {
+        const sourceIds = actor.getPassiveStateSourcedSkills()
+          .map(skill => skill.id);
+        passiveRebuilds.push(sourceIds.sort((a, b) => a - b));
+      },
     });
 
-    return { actor, jabsSlots };
+    return { actor, jabsSlots, passiveRebuilds };
   }
 
   it('carries an equip/unequip through SKS, the JABS quick menu, and passive state sourcing together', () =>
@@ -258,7 +271,7 @@ describe('SKS -> JABS quick menus -> passive states, end-to-end pipeline (direct
         id: 3, stypeId: 1, name: 'Skill C', note: '<unslotted>', damage: { elementId: 0 },
       }),
     ];
-    const { actor, jabsSlots } = buildActor([ 1, 2, 3 ]);
+    const { actor, jabsSlots, passiveRebuilds } = buildActor([ 1, 2, 3 ]);
 
     // Act & Assert- with nothing SKS-equipped, only the exempt skill is candidate/passive-eligible.
     expect(actor.equippedSkills()).toEqual([]);
@@ -280,6 +293,9 @@ describe('SKS -> JABS quick menus -> passive states, end-to-end pipeline (direct
       .map(s => s.id)
       .sort()).toEqual([ 1, 3 ]);
 
+    // Assert- the equip rebuilt the passives once, against slots that already held Skill A.
+    expect(passiveRebuilds).toEqual([ [ 1, 3 ] ]);
+
     // Act- pin Skill A to a live JABS combat slot, as if the player assigned it via the quick menu.
     actor.getSkillSlotManager()
       .setSlot('combat', 1);
@@ -288,14 +304,43 @@ describe('SKS -> JABS quick menus -> passive states, end-to-end pipeline (direct
     // Act- SKS-unequip Skill A.
     actor.unequipSkillFromSlot(0);
 
-    // Assert- the JABS slot was cleared, and Skill A dropped from both the pool and the passive list-
-    // one actor action produced all three downstream effects.
+    // Assert- the JABS slot was cleared, Skill A dropped from both the pool and the passive list, and
+    // the passives were rebuilt without it- one actor action produced every downstream effect.
     expect(jabsSlots.has('combat')).toBe(false);
     expect(actor.equippedSkills()).toEqual([]);
     expect(actor.buildCombatSkillCandidatePool()
       .map(s => s.id)).toEqual([ 3 ]);
     expect(actor.getPassiveStateSourcedSkills()
       .map(s => s.id)).toEqual([ 3 ]);
+    expect(passiveRebuilds).toEqual([ [ 1, 3 ], [ 3 ] ]);
+  });
+
+  it('rebuilds the passives once when a skill moves between slots, after it has landed', () =>
+  {
+    // Arrange- Skill A (equippable) sits in slot 0; Skill C (unslotted) is always a source.
+    globalThis.$dataSkills = [
+      null,
+      skillData({
+        id: 1, stypeId: 1, name: 'Skill A', note: '<slotCost:1>', damage: { elementId: 0 },
+      }),
+      null,
+      skillData({
+        id: 3, stypeId: 1, name: 'Skill C', note: '<unslotted>', damage: { elementId: 0 },
+      }),
+    ];
+    const { actor, passiveRebuilds } = buildActor([ 1, 3 ]);
+    actor.equipSkillToSlot(0, 1);
+
+    // Act- move Skill A from slot 0 to slot 1.
+    actor.equipSkillToSlot(1, 1);
+
+    // Assert- the move landed.
+    expect(actor.getSkillIdInSlot(0)).toBe(0);
+    expect(actor.getSkillIdInSlot(1)).toBe(1);
+
+    // Assert- one rebuild for the arranging equip, then exactly one for the move, which already saw
+    // Skill A as a source. A rebuild partway through the move would show up here as a [ 3 ] between them.
+    expect(passiveRebuilds).toEqual([ [ 1, 3 ], [ 1, 3 ] ]);
   });
 
   it('blocks equipping a second skill once slots are exhausted, proving real enforcement is live', () =>

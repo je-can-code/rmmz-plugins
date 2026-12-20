@@ -145,6 +145,10 @@ class J_AbsPluginMetadata
     // older parameter sets predate this one too, and a home weight of zero would mean no pooled spot
     // ever rolled the enemy actually placed there, so the fallback is the shipped default.
     this.DefaultEnemyPoolHomeWeight = Number(this.parsedPluginParameters['defaultEnemyPoolHomeWeight'] || 85);
+
+    // older parameter sets predate the level gap as well. parameters arrive as strings, so a deliberate
+    // "0" survives the fallback and only a missing one takes the shipped default.
+    this.DefaultEnemyPoolLevelGap = Number(this.parsedPluginParameters['defaultEnemyPoolLevelGap'] || 10);
   }
 
   /**
