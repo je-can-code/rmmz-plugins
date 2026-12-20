@@ -11,6 +11,8 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 1.10.1
+  - Fixed saving failing while an item held a merged skill, such as the skill menu's memory of the last skill used.
 ### 1.10.0
   - Added `<applyStateWhenAfflicted>` and `<thisApplyStateWhenAfflicted>`, which apply a state on hit only to a target
     already afflicted with another state before the hit landed, rolled like `<applyState>`.

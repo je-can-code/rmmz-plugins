@@ -11,6 +11,9 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 4.32.0
+  - Added the `defaultEnemyPoolLevelGap` parameter and the `<enemy-pool-level-gap:GAP>` map tag, capping how far above
+    the party leader's level a pooled spot may roll in place of its own enemy.
 ### 4.31.0
   - Added `<ignoreTeams:[TEAMS]>` for actors, classes, enemies and enemy events: the battler's AI passes over anything
     on those teams as a target or a threat until that very battler strikes it or the leader. Every battler remembers
