@@ -1014,6 +1014,24 @@ J.ABS.RegExp = {
    * @type {RegExp}
    */
   EnemyWeightOverride: /<enemy-weight-override:[ ]?(\[\d+,[ ]?\d+])>/i,
+
+  /**
+   * One map's own gap: how many levels above the party leader a pooled spot on this map may roll in
+   * place of its own enemy, replacing the plugin's gap while on this map.
+   *
+   * <pre>
+   * Structure:
+   *  <enemy-pool-level-gap:GAP>
+   *
+   * Example:
+   *  <enemy-pool-level-gap:25>
+   *
+   * Translation:
+   *  On this map, a pooled spot may roll anyone up to 25 levels above the party leader.
+   * </pre>
+   * @type {RegExp}
+   */
+  EnemyPoolLevelGap: /<enemy-pool-level-gap:[ ]?(\d+)>/i,
   TeamId: /<teamId:[ ]?(\d+)>/i,
 
   /**

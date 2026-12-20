@@ -13,6 +13,7 @@ describe('JABS_EnemyPool (unit, the engine mocked down to its clone list)', () =
   let getEnemyCloneList;
   let warnSpy;
   let noteWeights;
+  let leaderLevel;
 
   beforeAll(async () =>
   {
@@ -25,8 +26,8 @@ describe('JABS_EnemyPool (unit, the engine mocked down to its clone list)', () =
 
     globalThis.J = {
       ABS: {
-        Metadata: { DefaultEnemyPoolHomeWeight: 85 },
-        RegExp: { EnemyWeightOverride: 'the-override-regex' },
+        Metadata: { DefaultEnemyPoolHomeWeight: 85, DefaultEnemyPoolLevelGap: 10 },
+        RegExp: { EnemyWeightOverride: 'the-override-regex', EnemyPoolLevelGap: 'the-gap-regex' },
       },
     };
 
@@ -36,21 +37,34 @@ describe('JABS_EnemyPool (unit, the engine mocked down to its clone list)', () =
 
   beforeEach(() =>
   {
-    // the enemy map is keyed by event id: 302 and 303 have events here, and 304 deliberately does not.
+    // the enemy map is keyed by event id: 302, 303 and 305 have events here, and 304 deliberately does not.
     const clones = [];
     clones[301] = { pages: [ 'page-301' ] };
     clones[302] = { pages: [ 'page-302' ] };
     clones[303] = { pages: [ 'page-303' ] };
+    clones[305] = { pages: [ 'page-305' ] };
     getEnemyCloneList.mockReset();
     getEnemyCloneList.mockReturnValue(clones);
 
-    // what each enemy's own note says about it.
-    noteWeights = { 301: 85, 302: 8, 303: 4 };
-    globalThis.$gameEnemies = { enemy: vi.fn(enemyId => ({ enemyWeight: () => noteWeights[enemyId] })) };
+    // J-LevelMaster is installed unless a test says otherwise.
+    globalThis.J.LEVEL = {};
+
+    // what each enemy's own note says about it: its weight in a pool, and the level it stands at.
+    noteWeights = { 301: 85, 302: 8, 303: 4, 305: 1 };
+    const enemyLevels = { 301: 5, 302: 23, 303: 40, 304: 60, 305: 100 };
+    globalThis.$gameEnemies = {
+      enemy: vi.fn(enemyId => ({ enemyWeight: () => noteWeights[enemyId], level: enemyLevels[enemyId] })),
+    };
+
+    // a leader high enough that nobody in the shared fixtures is capped, unless a test lowers it.
+    leaderLevel = 50;
+    globalThis.$gameParty = { leader: () => ({ level: leaderLevel }) };
+
     globalThis.$dataMap = { note: 'the-map-note' };
     globalThis.RPGManager = {
       weightedMapChoice: vi.fn(() => 302),
       getArraysFromNotesByRegex: vi.fn(() => []),
+      getNumberFromNoteByRegex: vi.fn(() => null),
     };
 
     // Diagnostics is installed globally by test setup; per-repo convention the spy is restored
@@ -135,6 +149,121 @@ describe('JABS_EnemyPool (unit, the engine mocked down to its clone list)', () =
       // Assert
       expect([ ...result.entries() ]).toEqual([ [ 304, 85 ], [ 302, 8 ] ]);
       expect(warnSpy).not.toHaveBeenCalled();
+    });
+
+    it('leaves out anyone above the level cap, keeping anyone standing at it or under it', () =>
+    {
+      // Arrange
+      leaderLevel = 13;
+
+      // Act
+      const result = JABS_EnemyPool.weightsFor(301, [ 301, 302, 303 ]);
+
+      // Assert
+      expect([ ...result.keys() ]).toEqual([ 301, 302 ]);
+      expect(warnSpy).not.toHaveBeenCalled();
+    });
+
+    it('keeps the spot\'s own enemy however far above the level cap it stands', () =>
+    {
+      // Arrange
+      leaderLevel = 13;
+
+      // Act
+      const result = JABS_EnemyPool.weightsFor(303, [ 303, 305 ]);
+
+      // Assert
+      expect([ ...result.entries() ]).toEqual([ [ 303, 85 ] ]);
+      expect(warnSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('levelCap()', () =>
+  {
+    it('adds the current map\'s gap to the party leader\'s level', () =>
+    {
+      // Arrange
+      leaderLevel = 13;
+      globalThis.RPGManager.getNumberFromNoteByRegex.mockReturnValue(7);
+
+      // Act
+      const result = JABS_EnemyPool.levelCap();
+
+      // Assert
+      expect(result).toBe(20);
+    });
+  });
+
+  describe('levelGap()', () =>
+  {
+    it('takes the gap the current map\'s note names', () =>
+    {
+      // Arrange
+      globalThis.RPGManager.getNumberFromNoteByRegex.mockReturnValue(25);
+
+      // Act
+      const result = JABS_EnemyPool.levelGap();
+
+      // Assert
+      expect(result).toBe(25);
+      expect(globalThis.RPGManager.getNumberFromNoteByRegex)
+        .toHaveBeenCalledWith(globalThis.$dataMap, 'the-gap-regex', true);
+    });
+
+    it('keeps a map\'s gap of zero rather than taking the plugin\'s', () =>
+    {
+      // Arrange
+      globalThis.RPGManager.getNumberFromNoteByRegex.mockReturnValue(0);
+
+      // Act
+      const result = JABS_EnemyPool.levelGap();
+
+      // Assert
+      expect(result).toBe(0);
+    });
+
+    it('falls back to the plugin\'s gap when the map names none', () =>
+    {
+      // Act
+      const result = JABS_EnemyPool.levelGap();
+
+      // Assert
+      expect(result).toBe(10);
+    });
+  });
+
+  describe('isAboveLevelCap()', () =>
+  {
+    it('is true for an enemy whose level is above the cap', () =>
+    {
+      // Act
+      const result = JABS_EnemyPool.isAboveLevelCap(303, 23);
+
+      // Assert
+      expect(result).toBe(true);
+    });
+
+    it('is false for an enemy standing exactly at the cap', () =>
+    {
+      // Act
+      const result = JABS_EnemyPool.isAboveLevelCap(302, 23);
+
+      // Assert
+      expect(result).toBe(false);
+      expect(globalThis.$gameEnemies.enemy).toHaveBeenCalledWith(302);
+    });
+
+    it('measures nobody when J-LevelMaster is not installed', () =>
+    {
+      // Arrange
+      delete globalThis.J.LEVEL;
+
+      // Act
+      const result = JABS_EnemyPool.isAboveLevelCap(305, 0);
+
+      // Assert
+      expect(result).toBe(false);
+      expect(globalThis.$gameEnemies.enemy).not.toHaveBeenCalled();
     });
   });
 

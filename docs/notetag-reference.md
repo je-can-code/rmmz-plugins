@@ -2025,7 +2025,9 @@ spot's own `<enemyId>` leaves the page as authored, with every tag on it applyin
 else swaps in that enemy's whole page from the enemy map: its sprite, its speed and its comments, so
 it arrives at its own default level rather than the spot's. The page's conditions stay the spot's, so
 a time-gated spot stays time-gated whoever it rolls. List the spot's own id if it should ever roll
-itself. Named ids must have an event on the enemy map.
+itself. Named ids must have an event on the enemy map. Nobody more than the
+`defaultEnemyPoolLevelGap` plugin parameter (10 levels unless changed) above the party leader rolls in
+place of the spot's own enemy, which always stands, whatever its level.
 
 ```
 <enemyId:301>
@@ -2033,7 +2035,7 @@ itself. Named ids must have an event on the enemy map.
 ```
 This spot usually holds enemy 301, and can roll any of the other four.
 
-**See also:** `<enemyId>`, `<enemy-weight>`, `<enemy-weight-override>`
+**See also:** `<enemyId>`, `<enemy-weight>`, `<enemy-weight-override>`, `<enemy-pool-level-gap>`
 
 ---
 
@@ -2077,7 +2079,30 @@ the enemy out of this map's rolls. One tag per enemy, one per line.
 ```
 On this map, enemy 302 carries a weight of 30 in any pool that names it.
 
-**See also:** `<enemyIds>`, `<enemy-weight>`
+**See also:** `<enemyIds>`, `<enemy-weight>`, `<enemy-pool-level-gap>`
+
+---
+
+### `<enemy-pool-level-gap:GAP>`
+
+**Applies to:**
+Maps (note box)
+
+**When:**
+a pooled spot on this map rolls
+
+**Effect:**
+sets how many levels above the party leader a pooled spot on this map may roll in place of its own
+enemy, replacing the `defaultEnemyPoolLevelGap` plugin parameter while on this map. A gap of 0 lets
+nobody above the leader's own level roll there. The spot's own enemy is never measured, so it always
+stands. Levels come from J-LevelMaster; without it the gap never applies.
+
+```
+<enemy-pool-level-gap:25>
+```
+On this map, a pooled spot may roll anyone up to 25 levels above the party leader.
+
+**See also:** `<enemyIds>`, `<enemy-weight-override>`
 
 ---
 

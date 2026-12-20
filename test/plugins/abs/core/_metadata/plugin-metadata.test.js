@@ -186,6 +186,7 @@ describe('J-ABS _pluginMetadata.js (direct src import, via initialization.js con
       [ 'defaultRespawnParam', 'DefaultRespawnParam', '300', '300', '' ],
       [ 'defaultRespawnAnimationId', 'DefaultRespawnAnimationId', '25', 25, 0 ],
       [ 'defaultEnemyPoolHomeWeight', 'DefaultEnemyPoolHomeWeight', '60', 60, 85 ],
+      [ 'defaultEnemyPoolLevelGap', 'DefaultEnemyPoolLevelGap', '0', 0, 10 ],
     ];
 
     it.each(FALLBACK_PARAMETERS)(
