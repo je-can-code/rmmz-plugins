@@ -28,10 +28,11 @@ All plugins in this ecosystem require the base plugin.
 ## J-Passive
 
 Supplies `getPassiveStateSourcedSkills`, the seam deciding which of an actor's skills count as passive state sources,
-which this plugin narrows down.
+which this plugin narrows down, and `refreshPassiveStates`, which this plugin calls whenever a slot changes.
 
 ## J-SkillSlots
 
 Supplies the skills an actor has equipped into slots, each skill's `unslotted` exemption (`<unslotted>`, or a skill
 type ineligible for slotting), and the actor's own `<unslottedSkills:[SKILL_ID, SKILL_ID, ...]>` exemptions, which
-together decide which skills this plugin keeps.
+together decide which skills this plugin keeps. Also supplies the two slot actions, `equipSkillToSlot` and
+`unequipSkillFromSlot`, which this plugin extends so passives rebuild the moment a slot changes.
