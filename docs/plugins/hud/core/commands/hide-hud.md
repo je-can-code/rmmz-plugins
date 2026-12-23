@@ -17,4 +17,4 @@ Hides the HUD on the map.
 
 An event that runs Hide HUD takes the HUD over until it ends, exactly the way [Show HUD](show-hud.md) does. A scene can
 hide the HUD at its start and then bring it back with Show HUD at exactly the line that needs it, and the party and
-input frames come back with the rest instead of waiting for the scene to finish.
+input frames and the food bar come back with the rest instead of waiting for the scene to finish.

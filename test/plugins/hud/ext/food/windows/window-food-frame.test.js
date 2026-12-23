@@ -5,8 +5,8 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
  * The food strip's visibility.
  *
  * The strip is part of the HUD, so it steps aside whenever the HUD is hidden, even with a food chain
- * running underneath it. A cutscene hides the HUD, and a food bar left hanging over the dialogue is the
- * failure this guards.
+ * running underneath it, and whenever an event or a message is in the way of it. A food bar drawn across
+ * the dialogue is the failure both guard.
  */
 describe('J-HUD-Food Window_FoodFrame (unit, all downstream dependencies mocked)', () =>
 {
@@ -26,15 +26,18 @@ describe('J-HUD-Food Window_FoodFrame (unit, all downstream dependencies mocked)
 
   /**
    * Builds a strip with a food chain running on the leader- a battler, a leader, a plan, and a live
-   * segment- so the HUD itself is the only thing left to decide whether it shows.
+   * segment- so the HUD and whatever is in the way of it are the only things left to decide whether it
+   * shows.
+   * @param {boolean} eventInterfering Whether an event or a message is in the way of the strip.
    * @returns {Window_FoodFrame}
    */
-  function buildRunningChainWindow()
+  function buildRunningChainWindow(eventInterfering)
   {
     const player = { getUuid: () => 'leader-uuid' };
     const plan = { isEmpty: () => false };
     globalThis.$jabsEngine = { getPlayer1: () => player, getFoodChainPlanByUuid: () => plan };
     globalThis.$gameParty = { leader: () => ({}) };
+    globalThis.HudInterferenceResolver = { isEventInterfering: () => eventInterfering };
 
     const window = Object.create(Window_FoodFrame.prototype);
     window.contents = { clear: vi.fn() };
@@ -51,8 +54,8 @@ describe('J-HUD-Food Window_FoodFrame (unit, all downstream dependencies mocked)
   {
     it('hides with the rest of the HUD, even with a chain running', () =>
     {
-      // Arrange- everything else about this strip says show.
-      const window = buildRunningChainWindow();
+      // Arrange- everything else about this strip says show, nothing in the way of it included.
+      const window = buildRunningChainWindow(false);
       globalThis.$hudManager = { canShowHud: () => false };
 
       // Act
@@ -69,10 +72,30 @@ describe('J-HUD-Food Window_FoodFrame (unit, all downstream dependencies mocked)
         .toHaveBeenCalled();
     });
 
-    it('shows the running chain while the HUD is up', () =>
+    it('steps aside while an event or a message is in the way, even with the HUD up and a chain running', () =>
+    {
+      // Arrange- the HUD is up and the chain is running, so the event in the way is the only reason left.
+      const window = buildRunningChainWindow(true);
+      globalThis.$hudManager = { canShowHud: () => true };
+
+      // Act
+      window.refresh();
+
+      // Assert
+      expect(window.hide)
+        .toHaveBeenCalled();
+      expect(window.show)
+        .not
+        .toHaveBeenCalled();
+      expect(window.drawVerticalBar)
+        .not
+        .toHaveBeenCalled();
+    });
+
+    it('shows the running chain while the HUD is up and nothing is in the way', () =>
     {
       // Arrange
-      const window = buildRunningChainWindow();
+      const window = buildRunningChainWindow(false);
       globalThis.$hudManager = { canShowHud: () => true };
 
       // Act

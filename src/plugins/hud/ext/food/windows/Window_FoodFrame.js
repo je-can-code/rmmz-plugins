@@ -16,7 +16,9 @@
  *      extra phases may clip). The icon and bar never resize.
  *
  * The window hides itself entirely when no food chain is active, and whenever the rest of the HUD is
- * hidden, so a cutscene never has a food bar hanging over it.
+ * hidden, so a cutscene never has a food bar hanging over it. It also steps aside while an event or a
+ * message is in the way, the same as the party and input frames, so a message reaching the right edge
+ * of the screen never has the strip drawn across its text.
  */
 class Window_FoodFrame
   extends Window_Base
@@ -174,8 +176,8 @@ class Window_FoodFrame
   }
 
   /**
-   * Refreshes the window contents. Hides the frame when no food chain is running, or when the HUD itself
-   * is hidden.
+   * Refreshes the window contents. Hides the frame when no food chain is running, when the HUD itself
+   * is hidden, or when an event or a message is in the way of it.
    */
   refresh()
   {
@@ -184,6 +186,14 @@ class Window_FoodFrame
     // whatever hides the rest of the HUD hides this too- cutscenes, menus, and the like.
     if (!$hudManager.canShowHud())
     {
+      this.hide();
+      return;
+    }
+
+    // check if an event or a message is in the way, which the shared resolver decides for every frame.
+    if (HudInterferenceResolver.isEventInterfering())
+    {
+      // step aside, so the strip is never drawn across a message's text.
       this.hide();
       return;
     }

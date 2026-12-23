@@ -31,10 +31,10 @@ JABS-tastical fun? Well now you can! By leveraging the plugin commands below, yo
 The "HUD" is controlled as a collection of its frames. The below plugin commands all work to show/hide all portions of
 the "HUD" at once.
 
-NOTE: The Party and Input frames both step aside while a message is on screen or an event is running, so a portrait or a
-button never sits on top of the text. The exception is an event that runs Show HUD or Hide HUD itself: it has taken the
-HUD over, so until it ends both frames follow Show HUD and Hide HUD like the rest of the HUD does. See
-[Show HUD](commands/show-hud.md) for which events can take it over.
+NOTE: The Party and Input frames, and `J-HUD-Food`'s food bar, step aside while a message is on screen or an event is
+running, so a portrait, a button or a gauge never sits on top of the text. The exception is an event that runs Show HUD
+or Hide HUD itself: it has taken the HUD over, so until it ends those frames follow Show HUD and Hide HUD like the rest of
+the HUD does. See [Show HUD](commands/show-hud.md) for which events can take it over.
 
 ### Show/hide commands
 
