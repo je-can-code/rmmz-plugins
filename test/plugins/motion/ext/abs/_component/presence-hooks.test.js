@@ -78,6 +78,7 @@ describe('J-Motion-ABS presence hooks (direct src import)', () =>
 
     // literal import paths, so Stryker can map mutants in these files back to this test file.
     await import('../../../../../../src/plugins/motion/ext/abs/core/registerFoldMotionTypes.js');
+    await import('../../../../../../src/plugins/motion/ext/abs/core/registerCollapseMotionType.js');
     ({ default: PresenceMotionCoordinator } =
       await import('../../../../../../src/plugins/motion/ext/abs/managers/PresenceMotionCoordinator.js'));
     ({ default: CharacterMotionComposer } =
@@ -231,6 +232,31 @@ describe('J-Motion-ABS presence hooks (direct src import)', () =>
       // Assert
       expect(event.battler.waits).toEqual([ 30 ]);
       expect(composition.valueFor(MotionChannels.SCALE_X)).toBeCloseTo(0.7071067811865476, 10);
+    });
+
+    it('takes a fallen battler\'s collapse off before the battler on the new page unfolds', () =>
+    {
+      // Arrange- the last battler's death has squashed the event to the bottom of its fade.
+      const event = anEvent();
+      const collapse = new globalThis.MotionDeclaration('collapse', [ 'swift', 30 ], 'combat:death');
+      CharacterMotionComposer.declare(event, 'combat:death', [ collapse ]);
+      for (let frame = 0; frame < 30; frame++)
+      {
+        CharacterMotionComposer.compose(event);
+      }
+
+      // Act
+      event.onPageChanged(0);
+      let composition = null;
+      for (let frame = 0; frame < 30; frame++)
+      {
+        composition = CharacterMotionComposer.compose(event);
+      }
+
+      // Assert- the newcomer has finished turning to face the player, and is drawn whole.
+      expect(composition.valueFor(MotionChannels.OPACITY)).toBe(1);
+      expect(composition.valueFor(MotionChannels.SCALE_Y)).toBe(1);
+      expect(composition.valueFor(MotionChannels.SCALE_X)).toBe(1);
     });
   });
 

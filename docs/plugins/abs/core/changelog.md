@@ -11,6 +11,11 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 4.32.1
+  - A defeat whose own commands turn its event to a page carrying another battler, like a crumbling wall's next stage,
+    now stands that battler up the moment the page turns, instead of holding it off the map for the whole respawn
+    wait. The wait, `<noRespawn>` included, belongs to the battler that fell and leaves with its page; the next stage
+    files its own when it falls in turn. A defeat that turns its event to a page with no battler on it keeps its wait.
 ### 4.32.0
   - Added the `defaultEnemyPoolLevelGap` parameter and the `<enemy-pool-level-gap:GAP>` map tag, capping how far above
     the party leader's level a pooled spot may roll in place of its own enemy.

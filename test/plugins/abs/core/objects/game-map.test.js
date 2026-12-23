@@ -43,6 +43,7 @@ describe('J-ABS Game_Map (unit, all downstream dependencies mocked)', () =>
       addOrUpdateBattlers: vi.fn(),
       convertEventsToBattlers: vi.fn(() => []),
       getBattlerByUuid: vi.fn(),
+      releaseHandoffRespawn: vi.fn(),
       removeBattler: vi.fn(),
       convertEventToBattler: vi.fn(),
       addOrUpdateBattler: vi.fn(),
@@ -147,27 +148,39 @@ describe('J-ABS Game_Map (unit, all downstream dependencies mocked)', () =>
 
   describe('refreshOneBattler()', () =>
   {
-    it('removes an existing tracked battler before converting', () =>
+    it('offers the leaving battler\'s wait up and removes it from tracking before converting', () =>
     {
+      // Arrange
       const currentBattler = { tag: 'current' };
       JABS_AiManagerMock.getBattlerByUuid.mockReturnValue(currentBattler);
       const event = { getJabsBattlerUuid: () => 'uuid', isErased: () => false };
       const map = buildMap();
 
+      // Act
       map.refreshOneBattler(event);
 
+      // Assert- the wait is settled for the battler leaving, before the new page's battler is built.
+      expect(JABS_AiManagerMock.releaseHandoffRespawn).toHaveBeenCalledWith(event, currentBattler);
       expect(JABS_AiManagerMock.removeBattler).toHaveBeenCalledWith(currentBattler);
+      const [ releaseOrder ] = JABS_AiManagerMock.releaseHandoffRespawn.mock.invocationCallOrder;
+      const [ conversionOrder ] = JABS_AiManagerMock.convertEventToBattler.mock.invocationCallOrder;
+      expect(releaseOrder).toBeLessThan(conversionOrder);
     });
 
-    it('does not remove when there is no currently-tracked battler', () =>
+    it('neither offers a wait up nor removes anything when there is no currently-tracked battler', () =>
     {
+      // Arrange
       JABS_AiManagerMock.getBattlerByUuid.mockReturnValue(undefined);
       const event = { getJabsBattlerUuid: () => 'uuid', isErased: () => false };
       const map = buildMap();
 
+      // Act
       map.refreshOneBattler(event);
 
+      // Assert- the conversion still ran, so the refresh itself happened.
+      expect(JABS_AiManagerMock.releaseHandoffRespawn).not.toHaveBeenCalled();
       expect(JABS_AiManagerMock.removeBattler).not.toHaveBeenCalled();
+      expect(JABS_AiManagerMock.convertEventToBattler).toHaveBeenCalledWith(event);
     });
 
     it('adds the newly converted battler when the event is not erased', () =>

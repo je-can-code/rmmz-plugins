@@ -1241,6 +1241,83 @@ describe('JABS_AiManager (unit, all downstream dependencies mocked)', () =>
     });
   });
 
+  describe('isDefeatHandoff()', () =>
+  {
+    it('returns false when the battler leaving its page is still standing', () =>
+    {
+      // Arrange- the new page carries a battler, so only the living battler rules the handoff out.
+      const event = { isJabsBattler: () => true };
+      const previousBattler = { isDying: () => false };
+
+      // Act
+      const result = JABS_AiManager.isDefeatHandoff(event, previousBattler);
+
+      // Assert
+      expect(result).toBe(false);
+    });
+
+    it('returns false when the defeat turned the event to a page with no battler on it', () =>
+    {
+      // Arrange- the battler is dying, so only the plain page rules the handoff out.
+      const event = { isJabsBattler: () => false };
+      const previousBattler = { isDying: () => true };
+
+      // Act
+      const result = JABS_AiManager.isDefeatHandoff(event, previousBattler);
+
+      // Assert
+      expect(result).toBe(false);
+    });
+
+    it('returns true when the defeat turned the event to a page carrying another battler', () =>
+    {
+      // Arrange
+      const event = { isJabsBattler: () => true };
+      const previousBattler = { isDying: () => true };
+
+      // Act
+      const result = JABS_AiManager.isDefeatHandoff(event, previousBattler);
+
+      // Assert
+      expect(result).toBe(true);
+    });
+  });
+
+  describe('releaseHandoffRespawn()', () =>
+  {
+    it('clears the wait filed against the event when its defeat handed it on', () =>
+    {
+      // Arrange
+      const event = {
+        isJabsBattler: () => true,
+        eventId: () => 6,
+      };
+      const previousBattler = { isDying: () => true };
+
+      // Act
+      JABS_AiManager.releaseHandoffRespawn(event, previousBattler);
+
+      // Assert- the map comes first and the event second, the order the registry is keyed in.
+      expect($gameSystem.clearRespawnRecord).toHaveBeenCalledWith(7, 6);
+    });
+
+    it('leaves any wait where it is when the page change was not a defeat handing the event on', () =>
+    {
+      // Arrange- a battler page, so only the living battler stands between this and the clear.
+      const event = {
+        isJabsBattler: () => true,
+        eventId: () => 6,
+      };
+      const previousBattler = { isDying: () => false };
+
+      // Act
+      JABS_AiManager.releaseHandoffRespawn(event, previousBattler);
+
+      // Assert
+      expect($gameSystem.clearRespawnRecord).not.toHaveBeenCalled();
+    });
+  });
+
   describe('convertEventToBattler()', () =>
   {
     it('takes a refused battler off the map when its respawn record is what refused it', () =>
