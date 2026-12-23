@@ -272,6 +272,74 @@ describe('J-Base tiny Game_* object patches (direct src import)', () =>
       // Assert
       expect(interpreter.index()).toBe(3);
     });
+
+    it('reads back the interpreter running the common event this one called', () =>
+    {
+      // Arrange- a Call Common Event runs its list on a child interpreter rather than on the caller.
+      const interpreter = new globalThis.Game_Interpreter();
+      const child = new globalThis.Game_Interpreter();
+      interpreter._childInterpreter = child;
+
+      // Act & Assert
+      expect(interpreter.childInterpreter()).toBe(child);
+    });
+  });
+
+  describe('Game_Interpreter#ownsInterpreter', () =>
+  {
+    /**
+     * Builds an interpreter, optionally waiting on a called common event's child interpreter.
+     * @param {Game_Interpreter|null} child The child it is waiting on, or null for none.
+     * @returns {Game_Interpreter}
+     */
+    const interpreterRunning = child =>
+    {
+      const interpreter = new globalThis.Game_Interpreter();
+      interpreter._childInterpreter = child;
+      return interpreter;
+    };
+
+    it('owns itself', () =>
+    {
+      // Arrange
+      const interpreter = interpreterRunning(null);
+
+      // Act & Assert
+      expect(interpreter.ownsInterpreter(interpreter)).toBe(true);
+    });
+
+    it('does not own an unrelated interpreter when it is running no common event', () =>
+    {
+      // Arrange- the chain ends at once, so the search has nowhere else to look.
+      const interpreter = interpreterRunning(null);
+      const stranger = interpreterRunning(null);
+
+      // Act & Assert
+      expect(interpreter.ownsInterpreter(stranger)).toBe(false);
+    });
+
+    it('owns the interpreter of a common event called two levels down', () =>
+    {
+      // Arrange- the page called a common event, which called another; the command ran in the innermost.
+      const grandchild = interpreterRunning(null);
+      const child = interpreterRunning(grandchild);
+      const interpreter = interpreterRunning(child);
+
+      // Act & Assert
+      expect(interpreter.ownsInterpreter(grandchild)).toBe(true);
+    });
+
+    it('does not own an interpreter outside its chain of calls, even while running a common event', () =>
+    {
+      // Arrange- a parallel event's interpreter running a common event of its own sits beside this chain, not in it.
+      const child = interpreterRunning(null);
+      const interpreter = interpreterRunning(child);
+      const parallelChild = interpreterRunning(null);
+      interpreterRunning(parallelChild);
+
+      // Act & Assert
+      expect(interpreter.ownsInterpreter(parallelChild)).toBe(false);
+    });
   });
 
   describe('Game_Item accessors', () =>

@@ -13,7 +13,7 @@ dependencies:
     base: true
     orderAfter: true
   - key: J-HUD
-    version: 2.3.0
+    version: 2.5.0
     base: true
     orderAfter: true
 ---
@@ -34,4 +34,5 @@ every key on the frame is drawn from, along with the usable-item slot drawn besi
 ## J-HUD
 
 Supplies the `Window_Frame` base class, the `$hudManager` that hides the frame and requests its refreshes, and the
-`HudInterferenceResolver` that fades it while the player stands on top of it.
+`HudInterferenceResolver` that fades it while the player stands on top of it and tucks it away while an event or a
+message is in the way.

@@ -47,7 +47,7 @@ export const DEFAULT_HUD_PARTY_PLUGIN_PARAMS = {};
 export function setPluginContextToJBase(sandbox = globalThis)
 {
   sandbox.__PLUGIN_NAME__ = 'J-Base';
-  sandbox.__PLUGIN_VERSION__ = '3.2.0';
+  sandbox.__PLUGIN_VERSION__ = '4.6.0';
 }
 
 /**
@@ -57,7 +57,7 @@ export function setPluginContextToJBase(sandbox = globalThis)
 export function setPluginContextToJHud(sandbox = globalThis)
 {
   sandbox.__PLUGIN_NAME__ = 'J-HUD';
-  sandbox.__PLUGIN_VERSION__ = '2.4.0';
+  sandbox.__PLUGIN_VERSION__ = '2.5.0';
 }
 
 /**

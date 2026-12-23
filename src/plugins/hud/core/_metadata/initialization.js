@@ -10,7 +10,7 @@ globalThis.J ||= {};
 (() =>
 {
   // Check to ensure we have the minimum required version of the J-Base plugin.
-  const requiredBaseVersion = '3.2.0';
+  const requiredBaseVersion = '4.6.0';
   const hasBaseRequirement = J.BASE.Helpers.satisfies(J.BASE.Metadata.Version, requiredBaseVersion);
   if (hasBaseRequirement === false)
   {
@@ -48,6 +48,7 @@ J.HUD.Metadata = new JHud_PluginMetadata(__PLUGIN_NAME__, __PLUGIN_VERSION__);
  * A collection of all aliased methods for this plugin.
  */
 J.HUD.Aliased = {
+  Game_Map: new Map(),
   Game_System: new Map(),
   Scene_Map: new Map(),
   DataManager: new Map(),
@@ -58,19 +59,33 @@ globalThis.$hudManager ??= null;
 
 //region plugin commands
 /**
- * Plugin command for hiding the hud.
+ * Plugin command for hiding the hud.<br/>
+ * Run by the map's own event, it also hands that event the hud until it finishes- see
+ * {@link HudManager#holdForMapEvent}. A plain function rather than an arrow, because the engine runs every plugin
+ * command with the interpreter that executed it bound as `this`, and that is how the hud learns who asked.
  */
-PluginManager.registerCommand(J.HUD.Metadata.name, 'hideHud', () =>
+PluginManager.registerCommand(J.HUD.Metadata.name, 'hideHud', function()
 {
+  // ask for the hud to be hidden.
   $hudManager.requestHideHud();
+
+  // and hand the hud to the event that asked, if it is the one the map is running.
+  $hudManager.holdForMapEvent(this);
 });
 
 /**
- * Plugin command for showing the hud.
+ * Plugin command for showing the hud.<br/>
+ * Run by the map's own event, it also hands that event the hud until it finishes- see
+ * {@link HudManager#holdForMapEvent}. A plain function rather than an arrow, because the engine runs every plugin
+ * command with the interpreter that executed it bound as `this`, and that is how the hud learns who asked.
  */
-PluginManager.registerCommand(J.HUD.Metadata.name, 'showHud', () =>
+PluginManager.registerCommand(J.HUD.Metadata.name, 'showHud', function()
 {
+  // ask for the hud to be shown.
   $hudManager.requestShowHud();
+
+  // and hand the hud to the event that asked, if it is the one the map is running.
+  $hudManager.holdForMapEvent(this);
 });
 
 /**

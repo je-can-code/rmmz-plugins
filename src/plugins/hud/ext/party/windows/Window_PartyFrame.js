@@ -613,12 +613,14 @@ class Window_PartyFrame
   }
 
   /**
-   * Close and open the window based on whether or not the message window is up.
+   * Close and open the window based on whether an event or a message is in the way of it.<br/>
+   * What counts as in the way, including an event that holds the hud, is decided by
+   * {@link HudInterferenceResolver.isEventInterfering}.
    */
   handleMessageWindowInterference()
   {
-    // check if the message window is up.
-    if ($gameMessage.isBusy() || $gameMap.isEventRunning())
+    // check if an event or a message is in the way.
+    if (HudInterferenceResolver.isEventInterfering())
     {
       // check to make sure we haven't closed this window yet.
       if (!this.isClosed())
@@ -630,7 +632,7 @@ class Window_PartyFrame
         this.close();
       }
     }
-    // otherwise, the message window isn't there.
+    // otherwise, nothing is in the way.
     else
     {
       // just open the window.

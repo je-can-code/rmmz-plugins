@@ -315,6 +315,18 @@ describe('J-Base engine accessor layer', () =>
       expect(map.rawEvents().length)
         .toBe(3);
     });
+
+    it('hands back the interpreter that runs the map\'s own events', () =>
+    {
+      // Arrange: the one interpreter the engine asks about when deciding whether an event is running.
+      const map = new globalThis.Game_Map();
+      const interpreter = { running: 'the map event' };
+      map._interpreter = interpreter;
+
+      // Act & Assert
+      expect(map.interpreter())
+        .toBe(interpreter);
+    });
   });
   //endregion the map's event table
 

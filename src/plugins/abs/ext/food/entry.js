@@ -19,3 +19,5 @@ import './objects/Game_Actor.js';
 import './scenes/Scene_Boot.js';
 
 import './allyai/JABS_SkillSlotManager.js';
+
+import './_metadata/pluginCommands.js';

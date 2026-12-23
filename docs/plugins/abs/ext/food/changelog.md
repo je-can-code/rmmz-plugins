@@ -11,6 +11,10 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 2.1.0
+  - Added the Eat Food plugin command, which feeds the party leader one of a food from the party's bag so a story event
+    can have somebody eat on screen. It is the same meal the food slot serves, chain and food bar included, minus the
+    slot's cooldown and upkeep.
 ### 2.0.0
   - Food chains gained a second type, an alternative to healing.
   - Retired Overstuffed along with it: <overstuffedImpervious> is gone, replaced by <foodChainImpervious>, and

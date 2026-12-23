@@ -195,6 +195,30 @@ class JABS_FoodChainResolver
   }
 
   /**
+   * Feeds the party leader one of the given food from the party's bag.
+   *
+   * This is how a story event has somebody eat on screen. It is the same meal the food slot serves- one
+   * is spent from the bag, its effects reach the whole party, and its chain starts on the leader, food
+   * bar and all- minus the slot's own upkeep. No cooldown starts, and the slot is never cleared when the
+   * last one goes, because this meal never came from the slot.
+   * @param {number} itemId The database id of the food item to eat.
+   */
+  static feedLeader(itemId)
+  {
+    // a food chain is the leader's, so the leader is the one who eats.
+    const leader = $jabsEngine.getPlayer1();
+
+    // spend the meal through the battler rather than the party, the same as the food slot does, so
+    // anything listening for an item being consumed hears this one too.
+    const foodItem = $dataItems[itemId];
+    leader.getBattler()
+      .consumeItem(foodItem);
+
+    // everything else is the very same eat the food slot runs.
+    JABS_FoodChainResolver.resolveEat(itemId, leader);
+  }
+
+  /**
    * Applies all food item effects to all party members, explicitly skipping
    * effect code 21 (Add State) so that chain states are handled separately.
    *

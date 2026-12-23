@@ -368,5 +368,73 @@ describe('HudManager (direct src import)', () =>
       expect(manager.hasRequestRefreshInputFrame()).toEqual(false);
     });
   });
+
+  describe('event hold', () =>
+  {
+    /**
+     * The interpreter running a common event the map's own event called- part of the map event's run.
+     * @type {object}
+     */
+    const calledCommonEvent = { runs: 'Hide UI, called from a scene' };
+
+    /**
+     * An interpreter running a parallel event- beside the map event's run, never part of it.
+     * @type {object}
+     */
+    const parallelEvent = { runs: 'a parallel event' };
+
+    /**
+     * The map's own interpreter, which owns only its own chain of called common events.
+     * @type {{ownsInterpreter: Function}}
+     */
+    let mapInterpreter;
+
+    beforeEach(() =>
+    {
+      mapInterpreter = {
+        ownsInterpreter: vi.fn(candidate => candidate === calledCommonEvent),
+      };
+
+      globalThis.$gameMap = { interpreter: () => mapInterpreter };
+    });
+
+    it('holds the hud for the map\'s event when a common event it called ran the command', () =>
+    {
+      // Arrange
+      const manager = new HudManager();
+
+      // Act
+      manager.holdForMapEvent(calledCommonEvent);
+
+      // Assert
+      expect(manager.isHeldByEvent()).toEqual(true);
+    });
+
+    it('takes no hold when the command ran outside the map\'s event', () =>
+    {
+      // Arrange
+      const manager = new HudManager();
+
+      // Act
+      manager.holdForMapEvent(parallelEvent);
+
+      // Assert- the map was asked about this very interpreter, and turned it down.
+      expect(mapInterpreter.ownsInterpreter).toHaveBeenCalledWith(parallelEvent);
+      expect(manager.isHeldByEvent()).toEqual(false);
+    });
+
+    it('lets go of the hold when released', () =>
+    {
+      // Arrange
+      const manager = new HudManager();
+      manager.holdForMapEvent(calledCommonEvent);
+
+      // Act
+      manager.releaseEventHold();
+
+      // Assert
+      expect(manager.isHeldByEvent()).toEqual(false);
+    });
+  });
 });
 //endregion plugins/hud/core/managers/hud-manager.test.js

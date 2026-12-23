@@ -11,6 +11,14 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 2.5.0
+  - An event that runs Show HUD or Hide HUD itself now takes the HUD over until it ends, so a scene can bring the party
+    and input frames and the food bar back partway through and keep them up through its own messages. The hold belongs
+    to the event the map is running, along with any common event it calls, and ends the moment that event does.
+    Parallel events never take it.
+  - Added HudInterferenceResolver.isEventInterfering, the one question the party, input and food frames ask before
+    stepping aside for an event or a message.
+  - Requires J-Base 4.6.0.
 ### 2.4.0
   - Afflictions can now sit on one shared row of smaller icons, each on a colored square that marks it a buff or a
     debuff, for frames that are short on room.

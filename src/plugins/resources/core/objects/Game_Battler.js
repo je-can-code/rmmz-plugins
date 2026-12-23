@@ -271,6 +271,22 @@ Game_Battler.prototype.gainTpFromResource = function(amount)
   this.gainTp(amount);
 };
 
+/**
+ * Overwrites {@link #chargeTpByDamage}.<br/>
+ * Taking damage never charges TP, for actors and enemies alike.
+ *
+ * The engine pays a battler TP for every hit it takes, scaled by how much of its max HP the hit was worth,
+ * which turns TP into a rage meter that fills by getting hurt. Here TP is earned by acting instead, from
+ * what skills give back and from regeneration, so a hit taken pays nothing. Anything meant to reward being
+ * hit opts in through tags, like J-Resources-ABS's when-hit gains.
+ *
+ * Overwritten rather than aliased because the original body is nothing but that payout.
+ * @param {number} _damageRate The share of max HP the hit took, unused because no hit pays TP at any size.
+ */
+Game_Battler.prototype.chargeTpByDamage = function(_damageRate)
+{
+};
+
 //region properties
 //endregion properties
 

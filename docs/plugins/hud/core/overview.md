@@ -3,7 +3,7 @@ type: overview
 title: The Plugin Overview
 description: The general overview for what this plugin is about along with the when and how you might use it.
 tags: [hud, overview]
-version: "2.4.0"
+version: "2.5.0"
 ---
 
 # Overview
@@ -31,8 +31,10 @@ JABS-tastical fun? Well now you can! By leveraging the plugin commands below, yo
 The "HUD" is controlled as a collection of its frames. The below plugin commands all work to show/hide all portions of
 the "HUD" at once.
 
-NOTE: The Party and Input frames both are forcefully hidden while the message window is open and the `$gameInterpreter`
-believes an event is running.
+NOTE: The Party and Input frames, and `J-HUD-Food`'s food bar, step aside while a message is on screen or an event is
+running, so a portrait, a button or a gauge never sits on top of the text. The exception is an event that runs Show HUD
+or Hide HUD itself: it has taken the HUD over, so until it ends those frames follow Show HUD and Hide HUD like the rest of
+the HUD does. See [Show HUD](commands/show-hud.md) for which events can take it over.
 
 ### Show/hide commands
 

@@ -387,5 +387,35 @@ describe('J-ABS-Food JABS_FoodChainResolver (unit, all downstream dependencies m
       expect(globalThis.$mapLogs.loot.addLog).not.toHaveBeenCalled();
     });
   });
+
+  describe('feedLeader', () =>
+  {
+    it('spends the named food through the leader, then runs the very same eat', () =>
+    {
+      // Arrange- the named food sits beside a near-miss sibling, so "spends the food it was told"
+      // and "spends whatever food is nearby" cannot both pass.
+      const pudding = { id: 518, jabsFoodType: 'protein' };
+      const sibling = { id: 517, jabsFoodType: 'protein' };
+      globalThis.$dataItems = { 517: sibling, 518: pudding };
+      const battler = { consumeItem: vi.fn() };
+      const leader = { getBattler: () => battler };
+      globalThis.$jabsEngine = { getPlayer1: () => leader };
+      const resolveEat = vi.spyOn(JABS_FoodChainResolver, 'resolveEat')
+        .mockImplementation(() => {});
+
+      // Act
+      JABS_FoodChainResolver.feedLeader(518);
+
+      // Assert- exactly one is spent, and through the battler, which is what lets anything listening
+      // for a consumed item hear this meal the way it hears one eaten from the food slot.
+      expect(battler.consumeItem).toHaveBeenCalledTimes(1);
+      expect(battler.consumeItem).toHaveBeenCalledWith(pudding);
+
+      // and the leader eats it exactly the way the food slot would have them eat it.
+      expect(resolveEat).toHaveBeenCalledWith(518, leader);
+
+      resolveEat.mockRestore();
+    });
+  });
 });
 //endregion plugins/abs/ext/food/models/jabs-food-chain-resolver.test.js

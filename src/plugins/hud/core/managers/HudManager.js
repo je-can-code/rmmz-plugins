@@ -49,6 +49,15 @@ class HudManager
   #requestHideHud = false;
 
   /**
+   * Whether the event the map is running took the hud over by showing or hiding it itself.<br/>
+   * While it holds the hud, the frames that otherwise step aside for any running event leave what shows entirely to
+   * that event's own Show HUD and Hide HUD. The hold is let go whenever the map's own interpreter goes idle.
+   * @type {boolean}
+   * @private
+   */
+  #heldByEvent = false;
+
+  /**
    * Whether or not we have a request to refresh the hud.
    * @type {boolean}
    * @private
@@ -208,6 +217,52 @@ class HudManager
   {
     this.#setRequestHideHud(true);
   }
+
+  //region event hold
+  /**
+   * Hands the hud to the event the map is running, if that is who asked.<br/>
+   * Show HUD and Hide HUD call this with the interpreter that ran them. Only the map's own event can hold the hud,
+   * whether it ran the command on its own page or inside a common event it called. A command run by a parallel event
+   * or a parallel common event takes no hold, because nothing ever steps aside for those in the first place.
+   *
+   * The hold is taken right here rather than on the next update. A scene whose very last command is Show HUD can
+   * finish before the next update arrives, and a hold taken after its run has ended would belong to whatever ran
+   * next instead.
+   * @param {Game_Interpreter} interpreter The interpreter that ran the command.
+   */
+  holdForMapEvent(interpreter)
+  {
+    // the map's own interpreter runs its event, and any common event that event called runs beneath it.
+    const mapInterpreter = $gameMap.interpreter();
+
+    // a command run anywhere else belongs to no run that could hold the hud.
+    if (!mapInterpreter.ownsInterpreter(interpreter)) return;
+
+    // the hud is now the running event's to show and hide.
+    this.#setHeldByEvent(true);
+  }
+
+  /**
+   * Lets go of any hold an event had on the hud.<br/>
+   * The map calls this every time it goes looking for the next event to run, which it only ever does while its own
+   * interpreter is idle. A held event has always finished by then, so whatever starts next has to take the hud for
+   * itself- the hold can never carry from one event into another, even one starting in the same frame.
+   */
+  releaseEventHold()
+  {
+    this.#setHeldByEvent(false);
+  }
+
+  /**
+   * Whether the event the map is running holds the hud.
+   * @returns {boolean} True while the running event has shown or hidden the hud itself, false otherwise.
+   */
+  isHeldByEvent()
+  {
+    return this.#heldByEvent;
+  }
+
+  //endregion event hold
 
   //region refresh
   /**
@@ -562,6 +617,16 @@ class HudManager
   #setRequestHideHud(request)
   {
     this.#requestHideHud = request;
+  }
+
+  /**
+   * Sets whether the event the map is running holds the hud.
+   * @param {boolean} heldByEvent True to hand the hud to the running event, false to take it back.
+   * @private
+   */
+  #setHeldByEvent(heldByEvent)
+  {
+    this.#heldByEvent = heldByEvent;
   }
 
   //endregion private functions
