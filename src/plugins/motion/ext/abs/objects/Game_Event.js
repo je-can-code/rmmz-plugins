@@ -1,4 +1,5 @@
 //region Game_Event
+import BattlerMotionCoordinator from '../managers/BattlerMotionCoordinator.js';
 import PresenceMotionCoordinator from '../managers/PresenceMotionCoordinator.js';
 
 /**
@@ -25,7 +26,8 @@ Game_Event.prototype.deferPageChange = function(newPageIndex)
 
 /**
  * Extends {@link #onPageChanged}.<br/>
- * Also unfolds whatever battler the new page brought onto the map.
+ * Also takes down whatever the battler on the page being left was still showing, and unfolds whatever
+ * battler the new page brought onto the map.
  */
 J.MOTION.EXT.ABS.Aliased.Game_Event.set('onPageChanged', Game_Event.prototype.onPageChanged);
 Game_Event.prototype.onPageChanged = function(previousPageIndex)
@@ -33,6 +35,9 @@ Game_Event.prototype.onPageChanged = function(previousPageIndex)
   // perform original logic.
   J.MOTION.EXT.ABS.Aliased.Game_Event.get('onPageChanged')
     .call(this, previousPageIndex);
+
+  // the battler that page drew left with it, so nothing it was showing may outlive it.
+  BattlerMotionCoordinator.retirePreviousBattler(this);
 
   // give an arriving battler an entrance rather than a sudden appearance.
   PresenceMotionCoordinator.welcomeArrival(this, previousPageIndex);

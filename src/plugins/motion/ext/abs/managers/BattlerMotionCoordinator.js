@@ -117,6 +117,28 @@ class BattlerMotionCoordinator
   }
 
   /**
+   * Takes down everything the battler on a page being left was still showing on its event.
+   *
+   * A death collapse and a state's motions are both declared on the event rather than on the battler,
+   * because the event is what has a sprite, and neither lets go of it unprompted. A collapse holds the
+   * corpse in whatever state it reached until the engine takes the event off the map, and a state's
+   * motion runs until the state is removed, which never happens to a battler whose page is already
+   * gone. So when a page change hands the event on instead of erasing it, both go on playing over
+   * whatever the new page draws: the next stage of a crumbling wall held at the bottom of the last
+   * stage's fade, or the hole it leaves behind squashed flat. Whoever the new page brings is a battler
+   * built from scratch, so none of it was ever theirs.
+   * @param {Game_Event} event The event that has just changed page.
+   */
+  static retirePreviousBattler(event)
+  {
+    // the collapse belonged to the battler that fell, and that battler left with its page.
+    CharacterMotionComposer.removeDeclarations(event, BattlerMotionCoordinator.DEATH_SOURCE_KEY);
+
+    // and so did whatever it was afflicted with.
+    CharacterMotionComposer.removeDeclarationKind(event, 'state');
+  }
+
+  /**
    * Re-derives the state motions on the character the player is currently driving.
    *
    * `$gamePlayer` is a single character that stands in for whichever actor is leading, so a party

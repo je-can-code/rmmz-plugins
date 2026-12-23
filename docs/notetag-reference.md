@@ -2440,6 +2440,13 @@ one of the six the phases start on — the phases tile the day in four-hour bloc
 
 An unknown method (typo, or an uninstalled extension) warns via Diagnostics and tracks nothing.
 
+**A defeat that turns its event into another battler owes no wait.** When the commands a death runs
+flip a switch that brings the event to a page carrying a different battler (a crumbling wall's
+second stage, a boss's next form), that battler stands up the moment the page turns. The wait
+belonged to the battler that fell and leaves with its page; the next stage files its own when it is
+defeated in turn. A defeat that turns the event to a page with *no* battler on it (a corpse, an
+opened passage) keeps its wait, as it always has.
+
 ```
 <respawn:[seconds, 90]>
 ```
@@ -2474,7 +2481,9 @@ this battler never returns. The permanence is recorded at death and survives eve
 on — the world is allowed to be poorer for what the player did to it. Outranks any
 `<respawn:[...]>` declaration on the same battler. Use a switch instead when the *event itself*
 should become something else afterwards (a corpse, an empty throne); use this tag when a species
-should simply be finite with the bookkeeping handled for you.
+should simply be finite with the bookkeeping handled for you. The permanence belongs to the battler
+that fell, not to the spot, so a death that turns its event to another battler's page stands that
+battler up at once rather than holding it off forever.
 
 ```
 <noRespawn>
@@ -7310,6 +7319,10 @@ elite version of an ordinary creature dies harder purely because of what is stuc
 The corpse is held on the map for exactly the style's duration and not one frame longer. Rewards and
 loot still drop at the moment of defeat, so gold and items appear while the body is still coming
 apart.
+
+A death whose own commands turn the event to another page takes the collapse down with the page it
+was playing on, so whatever the new page draws (the enemy's next stage, the rubble or hole it leaves
+behind) appears whole rather than squashed at the bottom of the fade.
 
 Durations live in `data/config.motion.json` under `death`, so the pacing of every death in the game
 is one file.

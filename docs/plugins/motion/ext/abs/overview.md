@@ -3,7 +3,7 @@ type: overview
 title: The Plugin Overview
 description: The general overview for what this plugin is about along with the when and how you might use it.
 tags: [motion-abs, overview]
-version: "1.2.1"
+version: "1.2.2"
 ---
 
 # Overview
@@ -46,6 +46,11 @@ now it collapses, and the corpse is held on the map for exactly as long as that 
 Rewards and loot still drop the moment the enemy is defeated, so gold and items appear while the body is still coming
 apart.
 
+A death that turns its own event to another page, rather than ending there, takes the collapse down with the page it
+was playing on, along with any motions the enemy's states had put up. Whatever the new page draws - the next stage of a
+crumbling wall, the hole it leaves behind - appears whole instead of squashed at the bottom of the fade, and an enemy
+the new page brings in unfolds into view like any other arrival.
+
 ### Arrivals and departures
 
 Every enemy gets these too, without being asked. An enemy event whose page stops applying - a
@@ -74,7 +79,8 @@ Enemies that respawn after being defeated, and enemies brought in by the
 already play - so every way an enemy appears looks the same.
 
 Enemies already on a map when you arrive there do not unfold; that is a map loading, not an entrance. Enemies that are
-dying leave through their death animation instead.
+dying leave through their death animation instead, though one whose death turns its event into another enemy is
+followed by that enemy unfolding in.
 
 Both motions are also ordinary `J-Motion` types, `fold` and `unfold`, taking a single DURATION parameter, and can be
 declared anywhere a motion can.

@@ -441,6 +441,46 @@ describe('BattlerMotionCoordinator', () =>
     });
   });
 
+  describe('retirePreviousBattler', () =>
+  {
+    it('takes the fallen battler\'s collapse and afflictions off the event it leaves behind', () =>
+    {
+      // Arrange- a battler that was bleeding when it fell, its collapse run to the bottom of the fade.
+      const bleeding = { id: 4, note: '<motion:[sway, 8, 100, sync]>' };
+      const battler = aMapBattler([ bleeding ]);
+      BattlerMotionCoordinator.applyStateMotions(battler, 4);
+      BattlerMotionCoordinator.beginDeath({ getCharacter: () => character, getBattler: () => battler });
+      composeFor(30);
+
+      // Act
+      BattlerMotionCoordinator.retirePreviousBattler(character);
+      const composition = composeFor(25);
+
+      // Assert- whatever the new page draws is drawn whole, and the bleed's sway does not come back.
+      expect(composition.valueFor(MotionChannels.OPACITY)).toBe(1);
+      expect(composition.valueFor(MotionChannels.SCALE_Y)).toBe(1);
+      expect(composition.valueFor(MotionChannels.OFFSET_X)).toBe(0);
+    });
+
+    it('leaves the motions that were never the fallen battler\'s own still running', () =>
+    {
+      // Arrange- the near-misses: the page's own sway, and a passive filed under the same id a state
+      // would use. Neither belonged to the battler, so neither may leave with it.
+      const pageSway = new globalThis.MotionDeclaration('sway', [ 8, 100, 'sync' ], 'page');
+      CharacterMotionComposer.declare(character, 'page', [ pageSway ]);
+      const passiveFloat = new globalThis.MotionDeclaration('float', [ 20, 100, 'sync' ], 'passive:4');
+      CharacterMotionComposer.declare(character, 'passive:4', [ passiveFloat ]);
+
+      // Act
+      BattlerMotionCoordinator.retirePreviousBattler(character);
+      const composition = composeFor(25);
+
+      // Assert
+      expect(composition.valueFor(MotionChannels.OFFSET_X)).toBeCloseTo(8, 10);
+      expect(composition.valueFor(MotionChannels.OFFSET_Y)).toBeCloseTo(-10, 10);
+    });
+  });
+
   describe('sourceKeyForState', () =>
   {
     it('gives each state its own key, so similar ids cannot be confused', () =>

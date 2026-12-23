@@ -67,6 +67,9 @@ Game_Map.prototype.parseBattlers = function()
 /**
  * Refreshes a single battler on this map. Only affects existing enemies on the map.
  * This is used almost exclusively with conditional event rendering.
+ *
+ * A battler whose own defeat turned the event to another battler's page has handed the event on, so
+ * the battler on the new page stands up at once rather than waiting out the defeat's respawn.
  * @param {Game_Event} event The event to refresh.
  */
 Game_Map.prototype.refreshOneBattler = function(event)
@@ -77,6 +80,9 @@ Game_Map.prototype.refreshOneBattler = function(event)
   // check if a current battler is attached to the event.
   if (currentBattler)
   {
+    // a defeat that handed this event on to its next battler takes its respawn wait with it.
+    JABS_AiManager.releaseHandoffRespawn(event, currentBattler);
+
     // remove the current battler from tracking upon refresh.
     JABS_AiManager.removeBattler(currentBattler);
   }

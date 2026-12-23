@@ -765,6 +765,48 @@ class JABS_AiManager
   }
 
   /**
+   * Gives up the respawn wait a defeat filed against its event, when that defeat is what turned the
+   * event to a page carrying another battler.<br/>
+   * A defeat files its wait before its battler has finished dying, and the commands the death runs
+   * can flip the switch that turns the event to its next stage within that same window. A record is
+   * keyed by the event's place in the world alone, so left on file it would hold that next stage off
+   * the map for the whole wait, as though the next stage were the one that fell.
+   * @param {Game_Event} event The event that has just turned to a new page.
+   * @param {JABS_Battler} previousBattler The battler tracked on the page the event left.
+   */
+  static releaseHandoffRespawn(event, previousBattler)
+  {
+    // a page change that was not a defeat handing its event on leaves any wait where it is.
+    if (!this.isDefeatHandoff(event, previousBattler)) return;
+
+    // the wait belonged to the battler that fell, and it leaves with that battler's page.
+    $gameSystem.clearRespawnRecord($gameMap.mapId(), event.eventId());
+  }
+
+  /**
+   * Determines whether a defeat has just handed its event on to another battler: the battler on the
+   * page being left is still dying, and the page the event turned to carries a battler of its own.<br/>
+   * The dying flag is how a page change tells a defeat's consequence apart from one that happened to a
+   * living battler, since a battler is only ever dying after its defeat has filed whatever wait it
+   * owes. A defeat that turns its event to a page with no battler on it- a corpse, an opened passage-
+   * is not a handoff at all, and its wait stands.
+   * @param {Game_Event} event The event that has just turned to a new page.
+   * @param {JABS_Battler} previousBattler The battler tracked on the page the event left.
+   * @returns {boolean}
+   */
+  static isDefeatHandoff(event, previousBattler)
+  {
+    // a battler that was still standing when its page changed was not defeated.
+    if (!previousBattler.isDying()) return false;
+
+    // a page with no battler on it is the defeat's aftermath rather than anyone new to stand up.
+    if (!event.isJabsBattler()) return false;
+
+    // the defeat turned its event into the next battler.
+    return true;
+  }
+
+  /**
    * Converts a collection of followers into allies if possible.
    * @param {Game_Follower[]} followers The followers to potentially convert to battlers.
    * @returns {JABS_Battler[]} The converted collection of battlers (possibly empty).

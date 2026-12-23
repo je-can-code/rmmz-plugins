@@ -11,6 +11,10 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 1.2.2
+  - A death whose own commands turn its event to another page now takes its collapse, and any motions the enemy's
+    states put up, down with the page it played on. Whatever the new page draws appears whole instead of squashed at
+    the bottom of the fade, and an enemy it brings in unfolds into view like any other arrival.
 ### 1.2.1
   - Kept the loot expiry warning working with J-ABS 4.26.0.
 ### 1.2.0
