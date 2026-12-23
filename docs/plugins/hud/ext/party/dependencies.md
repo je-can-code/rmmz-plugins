@@ -13,7 +13,7 @@ dependencies:
     base: true
     orderAfter: true
   - key: J-HUD
-    version: 2.3.0
+    version: 2.5.0
     base: true
     orderAfter: true
   - key: J-ABS-Shield
@@ -39,7 +39,8 @@ in combat indicator.
 
 Supplies the `Scene_Map` hooks the frame is created, updated and refreshed through, the `$hudManager` that shows,
 hides and refreshes it, the `StateAfflictionHudPresenter` that draws the leader's states, and the
-`HudInterferenceResolver` that fades it while the player stands on top of it.
+`HudInterferenceResolver` that fades it while the player stands on top of it and tucks it away while an event or a
+message is in the way.
 
 ## J-ABS-Shield
 

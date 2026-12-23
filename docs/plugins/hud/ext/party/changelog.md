@@ -11,6 +11,10 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 1.5.0
+  - The frame stays up through a scene that took the HUD over with Show HUD or Hide HUD, rather than stepping aside for
+    that scene's own messages. Whether an event or a message is in the way is now asked of the shared resolver in J-HUD.
+  - Requires J-HUD 2.5.0.
 ### 1.4.0
   - Player interference is now resolved by the shared resolver in J-HUD instead of by this frame's own test against the
     player's screen position, which had this frame's corner written into it.

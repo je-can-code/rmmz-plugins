@@ -15,7 +15,8 @@
  *      bold + italic. windowHeight is the only limit on how many label rows fit (no cap —
  *      extra phases may clip). The icon and bar never resize.
  *
- * The window hides itself entirely when no food chain is active.
+ * The window hides itself entirely when no food chain is active, and whenever the rest of the HUD is
+ * hidden, so a cutscene never has a food bar hanging over it.
  */
 class Window_FoodFrame
   extends Window_Base
@@ -173,11 +174,19 @@ class Window_FoodFrame
   }
 
   /**
-   * Refreshes the window contents. Hides the frame when no food chain is running.
+   * Refreshes the window contents. Hides the frame when no food chain is running, or when the HUD itself
+   * is hidden.
    */
   refresh()
   {
     this.contents.clear();
+
+    // whatever hides the rest of the HUD hides this too- cutscenes, menus, and the like.
+    if (!$hudManager.canShowHud())
+    {
+      this.hide();
+      return;
+    }
 
     // resolve the player JABS battler for UUID lookup.
     const player = $jabsEngine.getPlayer1();

@@ -312,5 +312,74 @@ describe('HudInterferenceResolver (direct src import)', () =>
       expect(result).toBeCloseTo(0.31, 10);
     });
   });
+
+  describe('isEventInterfering', () =>
+  {
+    /**
+     * Stages everything the answer depends on: whether the running event holds the hud, whether a message is up,
+     * and whether the map is running an event at all.
+     * @param {{held: boolean, messageBusy: boolean, eventRunning: boolean}} stage What is going on right now.
+     */
+    const stage = ({ held, messageBusy, eventRunning }) =>
+    {
+      globalThis.$hudManager = { isHeldByEvent: () => held };
+      globalThis.$gameMessage = { isBusy: () => messageBusy };
+      globalThis.$gameMap = { isEventRunning: () => eventRunning };
+    };
+
+    afterEach(() =>
+    {
+      delete globalThis.$hudManager;
+      delete globalThis.$gameMessage;
+    });
+
+    it('finds nothing in the way while the running event holds the hud, message and all', () =>
+    {
+      // Arrange- a message is up and an event is running, so only the hold can be what clears the way.
+      stage({ held: true, messageBusy: true, eventRunning: true });
+
+      // Act
+      const interfering = HudInterferenceResolver.isEventInterfering();
+
+      // Assert
+      expect(interfering).toBe(false);
+    });
+
+    it('finds a message on screen in the way', () =>
+    {
+      // Arrange- no event is running, so the message alone has to be the reason.
+      stage({ held: false, messageBusy: true, eventRunning: false });
+
+      // Act
+      const interfering = HudInterferenceResolver.isEventInterfering();
+
+      // Assert
+      expect(interfering).toBe(true);
+    });
+
+    it('finds a running event in the way even between its messages', () =>
+    {
+      // Arrange- no message is up, so the running event alone has to be the reason.
+      stage({ held: false, messageBusy: false, eventRunning: true });
+
+      // Act
+      const interfering = HudInterferenceResolver.isEventInterfering();
+
+      // Assert
+      expect(interfering).toBe(true);
+    });
+
+    it('finds nothing in the way while neither a message nor an event is up', () =>
+    {
+      // Arrange
+      stage({ held: false, messageBusy: false, eventRunning: false });
+
+      // Act
+      const interfering = HudInterferenceResolver.isEventInterfering();
+
+      // Assert
+      expect(interfering).toBe(false);
+    });
+  });
 });
 //endregion plugins/hud/core/services/hud-interference-resolver.test.js

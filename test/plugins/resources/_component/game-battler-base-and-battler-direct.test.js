@@ -7,7 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  * test/plugins/_base/game-battler-notes-direct.test.js. Both files patch bare host globals
  * (Game_BattlerBase, Game_Battler) at module-evaluation time, so this suite installs minimal placeholder
  * classes with just the engine-level methods these files alias (initMembers, onBattlerDataChange,
- * skillMpCost, skillTpCost, canPaySkillCost, paySkillCost) before importing.
+ * skillMpCost, skillTpCost, canPaySkillCost, paySkillCost) before importing. chargeTpByDamage, which
+ * Game_Battler.js overwrites, is installed as a working copy of the engine's formula, so the overwrite has a
+ * real original to replace.
  */
 describe('Game_BattlerBase / Game_Battler resource extensions (resources core, direct src import)', () =>
 {
@@ -50,7 +52,16 @@ describe('Game_BattlerBase / Game_Battler resource extensions (resources core, d
     Game_Battler.prototype.gainHp = vi.fn();
     Game_Battler.prototype.gainMp = vi.fn();
     Game_Battler.prototype.gainTp = vi.fn();
+    Game_Battler.prototype.gainSilentTp = vi.fn();
     Game_Battler.prototype.tcr = 1;
+
+    // the engine's own damage-taken TP, verbatim: fifty for a hit worth all of max HP, scaled by tcr and
+    // rounded down.
+    Game_Battler.prototype.chargeTpByDamage = function(damageRate)
+    {
+      const value = Math.floor(50 * damageRate * this.tcr);
+      this.gainSilentTp(value);
+    };
 
     // J-Base's seam answers zero until J-NaturalGrowth fills it in.
     Game_Battler.prototype.naturalBonus = () => 0;
@@ -610,6 +621,23 @@ describe('Game_BattlerBase / Game_Battler resource extensions (resources core, d
       expect(battler.gainHp).toHaveBeenCalledWith(5);
       expect(battler.gainMp).toHaveBeenCalledWith(6);
       expect(battler.gainTp).toHaveBeenCalledWith(7);
+    });
+  });
+
+  describe('Game_Battler.prototype.chargeTpByDamage', () =>
+  {
+    it('pays no TP for a hit taken, however big', () =>
+    {
+      // Arrange: the stand-in underneath charges the way the engine does, so at a tcr of 1 a hit worth
+      // half of max HP would pay floor(50 x 0.5 x 1) = 25, and even a sliver would still call the gain.
+      const battler = new globalThis.Game_Battler();
+
+      // Act.
+      battler.chargeTpByDamage(0.5);
+
+      // Assert: neither the quiet gain nor the loud one ever hears about it.
+      expect(battler.gainSilentTp).not.toHaveBeenCalled();
+      expect(battler.gainTp).not.toHaveBeenCalled();
     });
   });
 });

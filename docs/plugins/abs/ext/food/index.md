@@ -18,6 +18,10 @@
 
 * [Equip Food Label Plugin Parameter](parameters/equip-food-text.md) - The label shown in the JABS quick-menu for the Equip Food command.
 
+# plugin-command
+
+* [Eat Food Plugin Command](commands/eat-food.md) - The party leader eats one of a food from the party's bag, the same meal the food slot serves. Use this when somebody eats on screen.
+
 # changelog
 
 * [Changelog](changelog.md) - The list of all version updates this plugin has gone through and major change points.

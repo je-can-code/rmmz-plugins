@@ -11,6 +11,10 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 4.6.0
+  - Added `Game_Map#interpreter`, the interpreter that runs the map's own events and the common events they call.
+  - Added `Game_Interpreter#childInterpreter`, the interpreter running whatever common event this one called, and
+    `Game_Interpreter#ownsInterpreter`, which asks whether a given interpreter is this one or runs somewhere beneath it.
 ### 4.5.0
   - Added `Game_Action#damageRateAgainst`, the one place an action reads its target's damage rate: PDR for a physical
     hit, MDR for a magical one, and neither for a certain hit. Plugins alias it to change that rate.

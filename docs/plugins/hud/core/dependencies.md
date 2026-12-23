@@ -5,7 +5,7 @@ description: The list of dependencies- required and optional- for this plugin.
 tags: [plugins, deps]
 dependencies:
   - key: J-Base
-    version: 3.3.0
+    version: 4.6.0
     base: true
     orderAfter: true
   - key: J-ABS
@@ -24,7 +24,9 @@ All the various dependencies along with why they are dependencies live here.
 
 ## J-Base
 
-All plugins in this ecosystem require the base plugin.
+All plugins in this ecosystem require the base plugin. It also supplies `Game_Map#interpreter` and
+`Game_Interpreter#ownsInterpreter`, which tell the HUD whether a Show HUD or Hide HUD came from the event running on
+the map.
 
 ## J-ABS
 

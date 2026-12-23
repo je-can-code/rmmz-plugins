@@ -45,29 +45,36 @@ describe('J-HUD metadata (direct src import)', () =>
       ]);
     });
 
-    it('hideHud asks the hud manager to hide', () =>
+    it('hideHud asks the hud manager to hide, and offers the hud to the interpreter that ran it', () =>
     {
       // Arrange- every command defers to the manager rather than touching sprites directly, so the
-      // request survives the hud not being on screen yet.
-      globalThis.$hudManager = { requestHideHud: vi.fn() };
+      // request survives the hud not being on screen yet. The engine binds the running interpreter as
+      // `this`, which is the only way the command can tell the manager who asked.
+      globalThis.$hudManager = { requestHideHud: vi.fn(), holdForMapEvent: vi.fn() };
+      const interpreter = { runs: 'a scene' };
 
       // Act
-      handlers.get('hideHud')();
+      handlers.get('hideHud')
+        .call(interpreter);
 
       // Assert
       expect(globalThis.$hudManager.requestHideHud).toHaveBeenCalled();
+      expect(globalThis.$hudManager.holdForMapEvent).toHaveBeenCalledWith(interpreter);
     });
 
-    it('showHud asks the hud manager to show', () =>
+    it('showHud asks the hud manager to show, and offers the hud to the interpreter that ran it', () =>
     {
       // Arrange
-      globalThis.$hudManager = { requestShowHud: vi.fn() };
+      globalThis.$hudManager = { requestShowHud: vi.fn(), holdForMapEvent: vi.fn() };
+      const interpreter = { runs: 'a scene' };
 
       // Act
-      handlers.get('showHud')();
+      handlers.get('showHud')
+        .call(interpreter);
 
       // Assert
       expect(globalThis.$hudManager.requestShowHud).toHaveBeenCalled();
+      expect(globalThis.$hudManager.holdForMapEvent).toHaveBeenCalledWith(interpreter);
     });
 
     it('hideAllies asks the hud manager to hide the ally frames', () =>

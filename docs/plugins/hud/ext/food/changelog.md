@@ -11,6 +11,9 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 1.1.1
+  - Fixed the food frame ignoring Hide HUD. Every other frame hides with the HUD, so an active food chain left its bar
+    hanging over every cutscene that hid the rest.
 ### 1.1.0
   - The food frame fades while the player is standing on top of it, through the shared resolver in J-HUD.
 ### 1.0.2

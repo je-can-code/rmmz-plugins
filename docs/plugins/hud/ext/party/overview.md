@@ -3,7 +3,7 @@ type: overview
 title: The Plugin Overview
 description: The general overview for what this plugin is about along with the when and how you might use it.
 tags: [hud-party, overview]
-version: "1.4.0"
+version: "1.5.0"
 ---
 
 # Overview
@@ -31,6 +31,13 @@ And the additional following data points for the currently selected leader:
 - positive/negative state tracking
 - in combat indicator
 - shield gauge (if using `J-ABS-Shield`)
+
+## Stepping aside
+
+The frame steps aside while a message is on screen or an event is running, so its portraits never sit on top of the
+text. An event that runs Show HUD or Hide HUD itself has taken the HUD over, though, and until it ends the frame follows
+those commands instead. That is how a scene brings the party back to point at a gauge while somebody talks about it. See
+[Show HUD](../../core/commands/show-hud.md) for which events can take the HUD over.
 
 ## Note about notetags
 

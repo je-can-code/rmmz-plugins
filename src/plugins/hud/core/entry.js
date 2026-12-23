@@ -2,6 +2,8 @@ import './_metadata/initialization.js';
 
 
 
+import './objects/Game_Map.js';
+
 import './objects/Game_System.js';
 
 import './managers/HudManager.js';
