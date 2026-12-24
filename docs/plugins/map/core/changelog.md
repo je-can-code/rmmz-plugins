@@ -11,6 +11,8 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 2.0.1
+  - The minimap now draws beneath every window, so a message box opening in its corner draws over it.
 ### 2.0.0
   - BREAKING: <areaEvent:WxH> is no longer read here. Teleport markers stretch across J-Pixelistics' <areaEvent:[W, H]>
     instead.

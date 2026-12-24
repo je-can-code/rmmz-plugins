@@ -1,4 +1,6 @@
 //region Window_Base
+import MessageLineAlignment from '../services/MessageLineAlignment.js';
+
 //region more database text codes
 /**
  * Extends {@link #convertEscapeCharacters}.<br/>
@@ -361,6 +363,232 @@ Window_Base.prototype.translateQuestTextCode = function(text)
   return text;
 };
 //endregion more database text codes
+
+//region line alignment
+/**
+ * Extends {@link #processAllText}.<br/>
+ * Also lines up the first line of the text before any of it is drawn.
+ *
+ * Every later line is lined up as it begins, in {@link #processNewLine}. The first line never begins
+ * that way, because nothing comes before it, so this is the only place it can be caught in time.
+ *
+ * Every caller - the engine's `drawTextEx` and `textSizeEx`, and every window in these plugins that
+ * draws text its own way - hands over a text state fresh from {@link #createTextState}, so processing
+ * always begins at the very top of the text, which is always the start of a line.
+ * @param {RPG_TextState} textState The text state being processed.
+ */
+J.MESSAGE.Aliased.Window_Base.set('processAllText', Window_Base.prototype.processAllText);
+Window_Base.prototype.processAllText = function(textState)
+{
+  // the first line is about to be drawn, and nothing else will place it.
+  this.alignTextStateLine(textState);
+
+  // perform original logic.
+  J.MESSAGE.Aliased.Window_Base.get('processAllText')
+    .call(this, textState);
+};
+
+/**
+ * Extends {@link #processNewLine}.<br/>
+ * Also lines up the line that has just begun, before any of it is drawn.
+ * @param {RPG_TextState} textState The text state being processed.
+ */
+J.MESSAGE.Aliased.Window_Base.set('processNewLine', Window_Base.prototype.processNewLine);
+Window_Base.prototype.processNewLine = function(textState)
+{
+  // perform original logic.
+  J.MESSAGE.Aliased.Window_Base.get('processNewLine')
+    .call(this, textState);
+
+  // the original has just put the cursor back at the start of the next line, which is where it moves from.
+  this.alignTextStateLine(textState);
+};
+
+/**
+ * Extends {@link #processEscapeCharacter}.<br/>
+ * Also steps past the alignment code's bracketed word, so it is never drawn.
+ *
+ * The line was already lined up when it began, so by the time the code itself is reached the only
+ * thing left to do is keep its word out of the text. The engine's own parameter reader only reads
+ * numbers, and without this the bracket would be drawn exactly as it was typed.
+ * @param {string} code The escape code being processed.
+ * @param {RPG_TextState} textState The text state being processed.
+ */
+J.MESSAGE.Aliased.Window_Base.set('processEscapeCharacter', Window_Base.prototype.processEscapeCharacter);
+Window_Base.prototype.processEscapeCharacter = function(code, textState)
+{
+  // perform original logic.
+  J.MESSAGE.Aliased.Window_Base.get('processEscapeCharacter')
+    .call(this, code, textState);
+
+  // every other escape code in the game arrives here too, and almost none of them are this one.
+  if (code !== MessageLineAlignment.CodeName) return;
+
+  this.consumeAlignmentParameter(textState);
+};
+
+/**
+ * Steps the text past the alignment code's bracketed word.
+ *
+ * A word that is not one of the three alignments is left where it is, and gets drawn - the same thing
+ * the engine does with a color code written with a word in it. A typo that vanished silently would
+ * leave an author wondering why the line never moved; one that is drawn gets found the first time
+ * anybody reads the message.
+ * @param {RPG_TextState} textState The text state being processed.
+ */
+Window_Base.prototype.consumeAlignmentParameter = function(textState)
+{
+  const parameter = MessageLineAlignment.parameterAt(textState.text, textState.index);
+
+  textState.index += parameter.length;
+};
+
+/**
+ * Lines up the line beginning at the text state's cursor, by moving the cursor to where that line
+ * should start.
+ *
+ * Asked at the start of every line drawn in the game, so the ordinary case - a line with no alignment
+ * code on it - leaves before anything is measured.
+ * @param {RPG_TextState} textState The text state whose next line is about to be drawn.
+ */
+Window_Base.prototype.alignTextStateLine = function(textState)
+{
+  // measuring passes and right-to-left text keep the engine's own layout.
+  if (MessageLineAlignment.appliesTo(textState) === false) return;
+
+  const line = MessageLineAlignment.lineAt(textState.text, textState.index);
+  const alignment = MessageLineAlignment.alignmentOf(line);
+
+  // a line naming no alignment, or naming the left, already starts where it belongs.
+  if (alignment === MessageLineAlignment.Left) return;
+
+  const lineWidth = this.measureTextLine(line);
+  const areaWidth = this.textAlignmentWidth(textState);
+  const offset = MessageLineAlignment.offsetFor(alignment, areaWidth, lineWidth);
+
+  textState.x = textState.startX + offset;
+};
+
+/**
+ * How wide the space is that a line drawn on this window lines up within.
+ *
+ * The width the caller drew within when it named one, and otherwise the rest of the window from where
+ * the line starts.
+ * @param {RPG_TextState} textState The text state whose line is being lined up.
+ * @returns {number}
+ */
+Window_Base.prototype.textAlignmentWidth = function(textState)
+{
+  return MessageLineAlignment.areaWidthFor(textState.width, this.innerWidth, textState.startX);
+};
+
+/**
+ * How wide a line of converted text comes out, leaving the font exactly as it was found.
+ *
+ * The line is about to be drawn in whatever font the line before it left behind, so measuring it must
+ * not leave behind a font of its own.
+ * @param {string} line The line, already converted by the engine.
+ * @returns {number}
+ */
+Window_Base.prototype.measureTextLine = function(line)
+{
+  const heldFont = this.heldFontSettings();
+  const lineWidth = this.walkTextLine(line);
+
+  this.restoreFontSettings(heldFont);
+
+  return lineWidth;
+};
+
+/**
+ * How wide a line of converted text comes out, leaving the font however the line leaves it.
+ *
+ * Walked through the same pipeline that draws it, with the drawing switched off, so everything that
+ * moves the cursor - icons, size changes, bold, the database codes - counts exactly as it will when
+ * the line is drawn for real. An estimate built any other way would agree with the real thing right
+ * up until the first line it did not.
+ * @param {string} line The line, already converted by the engine.
+ * @returns {number}
+ */
+Window_Base.prototype.walkTextLine = function(line)
+{
+  const lineState = this.createMeasuringTextState(line);
+
+  this.processAllText(lineState);
+
+  return lineState.outputWidth;
+};
+
+/**
+ * Builds a text state that measures a line without drawing any of it.
+ *
+ * Built around an empty string and handed the line afterward, because the line has already been
+ * through the engine's conversion once. Converting it again would turn a backslash the author escaped
+ * on purpose into the start of a text code.
+ * @param {string} line The line, already converted by the engine.
+ * @returns {RPG_TextState}
+ */
+Window_Base.prototype.createMeasuringTextState = function(line)
+{
+  const textState = this.createTextState(String.empty, 0, 0, 0);
+
+  textState.text = this.measurableText(line);
+  textState.drawing = false;
+
+  return textState;
+};
+
+/**
+ * The version of a line that measuring it walks through.
+ *
+ * Every code in it, on an ordinary window. A message window leaves out the codes that act on the window
+ * rather than on the text, since walking those ahead of time would set them off early.
+ * @param {string} line The line, already converted by the engine.
+ * @returns {string}
+ */
+Window_Base.prototype.measurableText = function(line)
+{
+  return line;
+};
+
+/**
+ * Snapshots everything about this window's font that walking a line of text can change.
+ * @returns {{fontFace: string, fontSize: number, textColor: string, outlineColor: string,
+ *   outlineWidth: number, fontBold: boolean, fontItalic: boolean}}
+ */
+Window_Base.prototype.heldFontSettings = function()
+{
+  const {
+    fontFace,
+    fontSize,
+    textColor,
+    outlineColor,
+    outlineWidth,
+    fontBold,
+    fontItalic,
+  } = this.contents;
+
+  return {
+    fontFace,
+    fontSize,
+    textColor,
+    outlineColor,
+    outlineWidth,
+    fontBold,
+    fontItalic,
+  };
+};
+
+/**
+ * Puts this window's font back the way a snapshot of it found it.
+ * @param {{fontFace: string, fontSize: number, textColor: string, outlineColor: string,
+ *   outlineWidth: number, fontBold: boolean, fontItalic: boolean}} heldFont The snapshot to restore.
+ */
+Window_Base.prototype.restoreFontSettings = function(heldFont)
+{
+  Object.assign(this.contents, heldFont);
+};
+//endregion line alignment
 
 // NOTE:
 // The bold/italics escape code parsing and helpers (`\\*` and `\\_`) live in J-Base now.

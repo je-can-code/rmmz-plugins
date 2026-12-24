@@ -35,6 +35,7 @@ J.UTILS.Metadata = new J_UtilsPluginMetadata(__PLUGIN_NAME__, __PLUGIN_VERSION__
 J.UTILS.Aliased = {
   DataManager: new Map(),
   Game_Actor: new Map(),
+  Game_Player: new Map(),
   Game_Temp: new Map(),
   Input: new Map(),
   Scene_Base: new Map(),

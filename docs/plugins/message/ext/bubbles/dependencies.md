@@ -9,7 +9,7 @@ dependencies:
     base: true
     orderAfter: true
   - key: J-Message
-    version: 2.1.0
+    version: 2.2.0
     base: true
     orderAfter: true
 ---

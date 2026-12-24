@@ -41,6 +41,11 @@ Scene_Map.prototype.createAllWindows = function()
 //region quest frame
 /**
  * Creates the quest frame window and adds it to tracking.
+ *
+ * The frame goes in just beneath the message window rather than on top of everything. The message window
+ * is the first window the message system creates, so the scroll text, the gold, the name box, the choices,
+ * the number input and the event item all sit above it too- a quest is worth keeping in view, but never
+ * at the cost of reading what is being said.
  */
 Scene_Map.prototype.createQuestFrameWindow = function()
 {
@@ -50,8 +55,12 @@ Scene_Map.prototype.createQuestFrameWindow = function()
   // update the tracker with the new window.
   this.setQuestFrameWindow(window);
 
-  // add the window to the scene manager's tracking.
-  this.addWindow(window);
+  // find where the message window sits among this scene's windows.
+  const windowLayer = this.windowLayer();
+  const messageWindowIndex = windowLayer.getChildIndex(this.messageWindow());
+
+  // and slip the frame in at that spot, which leaves every message window above it.
+  windowLayer.addChildAt(window, messageWindowIndex);
 };
 
 /**

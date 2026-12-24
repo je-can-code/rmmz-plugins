@@ -11,6 +11,10 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 1.1.1
+  - The frame now draws beneath every message window, so a message, its choices and scrolling text are never hidden
+    behind it.
+  - Requires J-Base 4.7.0.
 ### 1.1.0
   - Player interference is now resolved by the shared resolver in J-HUD instead of by this frame's own test against the
     player's screen position, which had this frame's corner written into it.

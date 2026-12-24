@@ -11,6 +11,9 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 1.2.0
+  - A playtest launched with startMapId, startX and startY appended to its test option starts every new game on that
+    tile, straight past the title. This is what an editor's "Playtest from here" sends.
 ### 1.1.4
   - Inventory purge is Game_Party.prototype.removeInvalidItemsFromParty (was J.UTILS.GameParty).
 ### 1.1.3

@@ -115,6 +115,9 @@ describe('Window_Message glyph pipeline', () =>
     // the window sizes itself from how many lines the message holds, and asking that is an accessor
     // this plugin adds - the engine keeps its lines private and offers only `allText` against them.
     await import('../../../../../src/plugins/message/core/objects/Game_Message.js');
+
+    // the line alignment every page runs through lives on the base window, and the ship loads it first.
+    await import('../../../../../src/plugins/message/core/windows/Window_Base.js');
     await import('../../../../../src/plugins/message/core/windows/Window_Message.js');
   });
 

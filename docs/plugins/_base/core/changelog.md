@@ -11,6 +11,11 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 4.7.0
+  - Fixed Show Scrolling Text drawing nothing at all when the UI area is 1032 or more pixels tall, as it is at 1080p. A
+    shorter UI area scrolls exactly as it always has.
+  - Added `Scene_Message#messageWindow`, the window a scene shows its messages in, so a plugin can place something
+    beneath every message window.
 ### 4.6.0
   - Added `Game_Map#interpreter`, the interpreter that runs the map's own events and the common events they call.
   - Added `Game_Interpreter#childInterpreter`, the interpreter running whatever common event this one called, and
