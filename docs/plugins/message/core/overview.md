@@ -209,8 +209,9 @@ Each line answers for itself. The line after an aligned one starts back on the l
 so a block of centered lines carries the code on every line. When one line carries more than one, the last one written
 wins. Every line is already on the left, so `\align[left]` is only ever needed to say so outright.
 
-A word that is not one of the three, like `\align[middle]`, is not treated as a code: it is drawn exactly as it was
-typed. A typo shows up the first time anybody reads the message, rather than leaving the line quietly refusing to move.
+A word that is not one of the three, like `\align[middle]`, lines nothing up, and its bracket is drawn as it was typed:
+the line reads "[middle]" where the code was written. A typo shows up the first time anybody reads the message, rather
+than leaving the line quietly refusing to move.
 
 ### Text code examples
 

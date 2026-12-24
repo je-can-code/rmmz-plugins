@@ -438,8 +438,10 @@ Window_Base.prototype.processEscapeCharacter = function(code, textState)
  */
 Window_Base.prototype.consumeAlignmentParameter = function(textState)
 {
+  // the bracketed word right after the code, or nothing when it is not one of the three.
   const parameter = MessageLineAlignment.parameterAt(textState.text, textState.index);
 
+  // step the text past it, the way the engine steps past a number it has read.
   textState.index += parameter.length;
 };
 
