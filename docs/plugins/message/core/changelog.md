@@ -11,6 +11,9 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 2.2.0
+  - Added the \align text code, which lines up the line it is written on: on the left, in the middle, or on the right
+    of the window it is drawn in.
 ### 2.1.2
   - Fixed bug with `\skillType[]`, `\weaponType[]`, `\armorType[]` and `\equipType[]` drawing a stray "[#rrggbb]" before
     the name.

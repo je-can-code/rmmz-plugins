@@ -11,6 +11,10 @@ All the versioning and history of changes live here.
 
 ## The Actual Changelog
 
+### 1.3.2
+  - A line written with J-Message's \align lines up within the bubble's widest line, and the bubble never grows to make
+    room for it.
+  - Requires J-Message 2.2.0.
 ### 1.3.1
   - A speaker's name now draws over their portrait, so the tails of letters like "p" and "y" no longer disappear behind
     the face.

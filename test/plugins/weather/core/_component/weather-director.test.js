@@ -224,9 +224,9 @@ describe('WeatherDirector', () =>
         .toBe(2);
     });
 
-    it('leaves an authored look alone while taking its strength from the sky', () =>
+    it('leaves an authored look alone, strength and all, whatever the sky turns to', () =>
     {
-      // Arrange - the Deluge Plains under a sky that is doing something else entirely.
+      // Arrange - a rainy valley under a sky that is doing something else entirely.
       arriveAt('<weather:rain>');
 
       // Act.
@@ -235,11 +235,30 @@ describe('WeatherDirector', () =>
         intensity: 'light',
       });
 
-      // Assert - its own look, the sky's strength.
+      // Assert - its own look, at its own middle rung rather than the sky's light.
       expect(WeatherDirector.current())
         .toEqual({
           preset: 'rain',
-          intensity: 'light',
+          intensity: 'moderate',
+        });
+    });
+
+    it('holds an authored look at the strength its map names as the sky turns', () =>
+    {
+      // Arrange - the real tag, read through the real note reader, on a valley that pours.
+      arriveAt('<weather:rain>\n<weatherIntensity:heavy>');
+
+      // Act.
+      WeatherDirector.setSky({
+        preset: 'motes',
+        intensity: 'light',
+      });
+
+      // Assert.
+      expect(WeatherDirector.current())
+        .toEqual({
+          preset: 'rain',
+          intensity: 'heavy',
         });
     });
   });

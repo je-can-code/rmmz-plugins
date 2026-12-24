@@ -10,9 +10,9 @@ import WeatherPresets from './WeatherPresets.js';
  * | The note says | What happens |
  * |---|---|
  * | `<noWeather>` | nothing, whatever the sky is doing |
- * | `<weather:motes>` | that look |
+ * | `<weather:motes>` | that look, at the strength the map names, or moderate when it names none |
  * | nothing, and there is no sky | nothing |
- * | nothing, and there is sky | whatever the sky is doing |
+ * | nothing, and there is sky | whatever the sky is doing, strength and all |
  *
  * **Nothing here inherits from anywhere.** A map's weather is a property of that map, resolved fresh
  * on arrival, so it can never depend on the route the player took to get there. That is worth saying
@@ -20,23 +20,26 @@ import WeatherPresets from './WeatherPresets.js';
  * simpler and is not: it makes a connecting corridor look different depending on which end you came
  * in from, and it forces every room next to an unusual one to re-assert normality on the way out.
  *
- * Strength is deliberately not a property of a place either. The Deluge Plains are rainy at every
- * hour of every day; only how hard it is coming down moves, and that belongs to the sky.
+ * The same holds for strength. A map that names its own look owns how hard it comes down, too, so
+ * nothing about an authored place is left to chance. Only a map that leaves its weather to the sky
+ * rises and falls with it.
  */
 class MapWeatherResolver
 {
   /**
-   * The strength an authored look runs at where the sky cannot be seen.
+   * The strength an authored look runs at when its map names none.
    *
-   * A cave's drifting motes have no business getting heavier because it happens to be overcast
-   * outside. Somewhere sheltered, an authored look simply sits at its middle rung and stays there.
+   * The middle rung of every look's ladder, so a look tuned to read well at its moderate stop reads
+   * exactly as tuned. The same everywhere, indoors and out: a cave's drifting motes and a field's
+   * snow both hold here until their map says otherwise.
    * @type {string}
    */
-  static ShelteredIntensity = WeatherPresets.Intensities.Moderate;
+  static DefaultIntensity = WeatherPresets.Intensities.Moderate;
 
   /**
    * Resolves the look and strength a map should be drawn with.
-   * @param {{suppressed: boolean, preset: ?string, hasSky: boolean}} declaration What the map said.
+   * @param {{suppressed: boolean, preset: ?string, intensity: ?string, hasSky: boolean}} declaration
+   * What the map said.
    * @param {?{preset: string, intensity: string}} sky What the sky is doing, or null when nothing
    * is driving one - which is the ordinary state of this plugin running without its time extension.
    * @returns {?{preset: string, intensity: string}} What to draw, or null to draw nothing.
@@ -71,17 +74,21 @@ class MapWeatherResolver
 
   /**
    * How strongly an authored look runs.
-   * @param {{suppressed: boolean, preset: ?string, hasSky: boolean}} declaration What the map said.
-   * @param {?{preset: string, intensity: string}} sky What the sky is doing, or null.
+   *
+   * The sky is never read here: a map that named its own look decided its strength along with it.
+   * It still arrives as an argument so that anything extending this keeps the whole picture.
+   * @param {{suppressed: boolean, preset: ?string, intensity: ?string, hasSky: boolean}} declaration
+   * What the map said.
+   * @param {?{preset: string, intensity: string}} _sky What the sky is doing, or null.
    * @returns {string} One of {@link WeatherPresets.Intensities}.
    */
-  static intensityFor(declaration, sky)
+  static intensityFor(declaration, _sky)
   {
-    // under open sky, an authored look rises and falls with the weather over it.
-    if (declaration.hasSky === true && sky !== null) return sky.intensity;
+    // a strength the map names is the one it runs at, sky or no sky.
+    if (declaration.intensity !== null) return declaration.intensity;
 
-    // under a roof there is nothing to read, so it sits where it was authored.
-    return MapWeatherResolver.ShelteredIntensity;
+    // a look named without a strength holds its middle rung rather than leaving it to chance.
+    return MapWeatherResolver.DefaultIntensity;
   }
 
   /**
@@ -92,12 +99,13 @@ class MapWeatherResolver
    * guarantees two answers that eventually disagree, and the map that disagrees will be the one
    * nobody looks at for a year.
    * @param {rm.types.Map} dataMap The map being arrived at.
-   * @returns {{suppressed: boolean, preset: ?string, hasSky: boolean}}
+   * @returns {{suppressed: boolean, preset: ?string, intensity: ?string, hasSky: boolean}}
    */
   static declarationFor(dataMap)
   {
     const suppressed = RPGManager.checkForBooleanFromNoteByRegex(dataMap, J.WEATHER.RegExp.NoWeather);
     const preset = RPGManager.getStringFromNoteByRegex(dataMap, J.WEATHER.RegExp.Weather, true);
+    const intensity = MapWeatherResolver.namedIntensityOf(dataMap);
 
     // the tag's mere presence is the opt-out; RMMZ hands back `true` for a bare `<noToneChange>`.
     const hasSky = Boolean(dataMap.meta['noToneChange']) === false;
@@ -105,8 +113,27 @@ class MapWeatherResolver
     return {
       suppressed,
       preset,
+      intensity,
       hasSky,
     };
+  }
+
+  /**
+   * The strength a map's note names for its own look.
+   *
+   * The tag matches without regard to case, so `Heavy` and `heavy` are one strength; the rungs
+   * themselves are lowercase, which is how every look's stops are keyed.
+   * @param {rm.types.Map} dataMap The map being arrived at.
+   * @returns {?string} One of {@link WeatherPresets.Intensities}, or null when the map names none.
+   */
+  static namedIntensityOf(dataMap)
+  {
+    const named = RPGManager.getStringFromNoteByRegex(dataMap, J.WEATHER.RegExp.WeatherIntensity, true);
+
+    // most maps name no strength, and that is the default rather than a fault.
+    if (named === null) return null;
+
+    return named.toLowerCase();
   }
 }
 

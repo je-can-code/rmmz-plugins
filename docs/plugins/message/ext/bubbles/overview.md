@@ -3,7 +3,7 @@ type: overview
 title: The Plugin Overview
 description: The general overview for what this plugin is about along with the when and how you might use it.
 tags: [message-bubbles, overview]
-version: "1.3.1"
+version: "1.3.2"
 ---
 
 # Overview
@@ -28,6 +28,10 @@ Integrates with others of mine plugins:
 
 Line breaks are the author's, always. A long line makes a wide bubble; this plugin will never re-break a line to make it
 fit something.
+
+A line written with J-Message's `\align` code (see [Aligning lines](../../core/overview.md#aligning-lines)) lines up
+within the bubble's widest line, so the shorter lines move over inside the bubble and the bubble never grows to make
+room for them.
 
 ## Naming who is speaking
 

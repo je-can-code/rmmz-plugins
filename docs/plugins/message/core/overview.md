@@ -3,7 +3,7 @@ type: overview
 title: The Plugin Overview
 description: The general overview for what this plugin is about along with the when and how you might use it.
 tags: [message, overview]
-version: "2.1.2"
+version: "2.2.0"
 ---
 
 # Overview
@@ -13,6 +13,7 @@ This plugin grants additional message functionality.
 - Adds new text codes for various database objects.
 - Adds new conditionals for showing/hiding choices.
 - Adds text codes that animate the text itself.
+- Adds a text code that lines a line up on the left, in the middle, or on the right.
 - Gives each speaker their own voice and reading pace.
 
 ## New text codes
@@ -186,6 +187,64 @@ message that would overflow it, and that message is shown as an ordinary separat
 
 A chain only ever reaches the Show Text command written immediately after it. Anything sitting in between- a conditional
 branch closing, a set of choices, the end of the page- ends the chain, whether or not more was asked for.
+
+## Aligning lines
+
+Every line of text starts at the left edge. Most of the time that is exactly right, but the credits at the end of a game,
+a title card, or the name signed under a letter all want to sit somewhere else.
+
+The text code below lines up the line it is written on: on the left, in the middle, or on the right. The code itself is
+removed before anything is drawn.
+
+### Text code format
+
+`\align[left]`
+`\align[center]`
+`\align[right]`
+
+Put it anywhere on the line it should line up. The front of the line is the tidiest place, but a code written halfway
+along still lines up the whole line, not just the part after it.
+
+Each line answers for itself. The line after an aligned one starts back on the left unless it carries a code of its own,
+so a block of centered lines carries the code on every line. When one line carries more than one, the last one written
+wins. Every line is already on the left, so `\align[left]` is only ever needed to say so outright.
+
+A word that is not one of the three, like `\align[middle]`, lines nothing up, and its bracket is drawn as it was typed:
+the line reads "[middle]" where the code was written. A typo shows up the first time anybody reads the message, rather
+than leaving the line quietly refusing to move.
+
+### Text code examples
+
+`Show Text: "\align[center]THE END"`
+"THE END" sits in the middle of the message box.
+
+`Show Scrolling Text:`
+`"\align[center]Thanks for playing!"`
+`"\align[center]See you next time."`
+Both lines are centered across the screen as they scroll up it. Each one carries its own code.
+
+`Show Text:`
+`"The kitchen is where the heart is."`
+`"\align[right]- an old saying"`
+The first line stays on the left, and the attribution sits against the right edge of the message box.
+
+### Where a line lines up
+
+A line lines up across the window it lives in:
+
+- **A message box**: across the box, past the face image when there is one. A centered line sits in the middle of the
+  room beside the face rather than the middle of the whole box.
+- **Scrolling text**: across the screen.
+- **A message sized to fit its own text**, like a bubble from `J-Message-Bubbles` or a line of chatter from
+  `J-Message-Chatter`: within its own widest line. The shorter lines move over within the bubble, and the bubble never
+  grows to make room for them.
+- **Anywhere else text codes work** (in your plugins using `.drawTextEx()`): within the width the text was drawn in, or
+  the rest of the window from where the text starts when no width was given.
+
+A line too wide for the space it lines up within starts on the left, where it would have started without the code, so
+the beginning of it never runs off the edge of the window.
+
+Text written right to left, like Arabic, keeps the engine's own layout and is not moved by the code.
 
 ## Speaker voices
 

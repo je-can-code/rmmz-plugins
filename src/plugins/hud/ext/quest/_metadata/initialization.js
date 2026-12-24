@@ -9,14 +9,14 @@ globalThis.J ||= {};
 //region version checks
 (() =>
 {
-  const requiredBaseVersion = '3.2.0';
+  const requiredBaseVersion = '4.7.0';
   const hasBaseRequirement = J.BASE.Helpers.satisfies(J.BASE.Metadata.Version, requiredBaseVersion);
   if (hasBaseRequirement === false)
   {
     throw new Error(`Either missing J-Base or has a lower version than the required: ${requiredBaseVersion}`);
   }
 
-  const requiredHudVersion = '2.0.0';
+  const requiredHudVersion = '2.3.0';
   const hasHudRequirement = J.BASE.Helpers.satisfies(J.HUD.Metadata.version.version(), requiredHudVersion);
   if (hasHudRequirement === false)
   {

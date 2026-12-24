@@ -52,6 +52,7 @@ describe('climate resolution through the core resolver', () =>
       EXT: {},
       RegExp: {
         Weather: /<weather:[ ]?([a-zA-Z][a-zA-Z0-9_-]*)>/i,
+        WeatherIntensity: /<weatherIntensity:[ ]?(light|moderate|heavy)>/i,
         NoWeather: /<noWeather>/i,
       },
     };
@@ -88,6 +89,7 @@ describe('climate resolution through the core resolver', () =>
         .toEqual({
           suppressed: false,
           preset: 'fog',
+          intensity: null,
           hasSky: true,
           climate: 'dreaming',
         });
@@ -144,9 +146,9 @@ describe('climate resolution through the core resolver', () =>
         .toBe('light');
     });
 
-    it('leaves a map with no climate following the sky exactly', () =>
+    it('holds a map with no climate at its middle rung whatever the sky is doing', () =>
     {
-      // Arrange - the Deluge Plains, which authored a look and answers the sky directly.
+      // Arrange - a rainy valley, which authored a look and so no longer answers the sky at all.
       const dataMap = mapOf('<weather:rain>');
       const declaration = MapWeatherResolver.declarationFor(dataMap);
       const sky = { preset: 'clear', intensity: 'light', type: 'clear' };
@@ -154,10 +156,29 @@ describe('climate resolution through the core resolver', () =>
       // Act.
       const result = MapWeatherResolver.resolve(declaration, sky);
 
-      // Assert.
+      // Assert - moderate, where following the sky would have said light.
       expect(result)
         .toEqual({
           preset: 'rain',
+          intensity: 'moderate',
+        });
+    });
+
+    it('lets a strength the map named outrank the climate it named', () =>
+    {
+      // Arrange - the forest under the clear sky that makes `dreaming` ask for heavy fog, on a map
+      // whose note also names its strength outright.
+      const dataMap = mapOf('<weather:fog>\n<climate:dreaming>\n<weatherIntensity:light>');
+      const declaration = MapWeatherResolver.declarationFor(dataMap);
+      const sky = { preset: 'clear', intensity: 'heavy', type: 'clear' };
+
+      // Act.
+      const result = MapWeatherResolver.resolve(declaration, sky);
+
+      // Assert.
+      expect(result)
+        .toEqual({
+          preset: 'fog',
           intensity: 'light',
         });
     });

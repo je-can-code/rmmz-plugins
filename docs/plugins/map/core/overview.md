@@ -3,7 +3,7 @@ type: overview
 title: The Plugin Overview
 description: The general overview for what this plugin is about along with the when and how you might use it.
 tags: [map, overview]
-version: "2.0.0"
+version: "2.0.1"
 ---
 
 # Overview
@@ -25,6 +25,9 @@ The minimap will render the player, your followers, and if using JABS, it'll als
 loot.
 
 You can use the plugin commands to toggle minimap visibility.
+
+The minimap sits above the map and its pictures, but beneath every window. A message box opening in the minimap's
+corner draws over it, rather than being drawn over.
 
 ## Plugin parameters
 

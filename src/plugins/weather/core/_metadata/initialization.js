@@ -61,18 +61,42 @@ J.WEATHER.RegExp = {};
  *  <weather:rain>
  *
  * Translation:
- *  This place is rainy, at whatever strength the sky is currently at.
+ *  This place is rainy, at a moderate strength unless the map names another.
  * </pre>
  *
- * The tag names a preset out of `config.weather.json` and says nothing about how hard it is coming
- * down, because that is not a property of the place - it is what the sky is doing today. The Deluge
- * Plains are rainy at midnight and rainy at noon; only the amount moves.
+ * The tag names a preset out of `config.weather.json`. How hard it comes down is the map's to say
+ * as well, with `<weatherIntensity:>` beside it; a map that names a look and no strength runs it at
+ * the middle rung. Either way the place looks the same every time the player arrives, rather than
+ * heavier or lighter depending on what the sky happened to be doing.
  *
  * A map's note is the right home for this because a map has no pages, so there is no page comment
  * for it to live in instead.
  * @type {RegExp}
  */
 J.WEATHER.RegExp.Weather = /<weather:[ ]?([a-zA-Z][a-zA-Z0-9_-]*)>/i;
+
+/**
+ * How hard a map's own look comes down.
+ *
+ * <pre>
+ * Structure:
+ *  <weatherIntensity:STRENGTH>
+ *
+ * Example:
+ *  <weatherIntensity:heavy>
+ *
+ * Translation:
+ *  This place's look runs at its heaviest, whatever the sky is doing.
+ * </pre>
+ *
+ * STRENGTH is `light`, `moderate` or `heavy`: the three rungs every look in `config.weather.json`
+ * is authored with, so the pattern names them outright and anything else simply does not match.
+ *
+ * It only means something beside a `<weather:>` tag. A map that leaves its weather to the sky takes
+ * the sky's strength along with the sky's look, and has no look of its own for this to describe.
+ * @type {RegExp}
+ */
+J.WEATHER.RegExp.WeatherIntensity = /<weatherIntensity:[ ]?(light|moderate|heavy)>/i;
 
 /**
  * Opts a map out of weather entirely.

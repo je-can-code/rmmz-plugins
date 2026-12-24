@@ -55,6 +55,10 @@ Scene_Map.prototype.createAllWindows = function()
 
 /**
  * Creates and attaches the minimap to the scene.
+ *
+ * The minimap joins the scene just beneath its window layer: above the spriteset, and so above the map and
+ * its pictures, but under every window. A message box opening in the corner the minimap holds draws over
+ * it rather than being drawn over.
  */
 Scene_Map.prototype.createMiniMap = function()
 {
@@ -73,8 +77,11 @@ Scene_Map.prototype.createMiniMap = function()
   // apply the computed visibility.
   this.getMiniMap().visible = shouldBeVisible;
 
-  // add the minimap to the scene.
-  this.addChild(this.getMiniMap());
+  // find where the window layer sits among the scene's children.
+  const windowLayerIndex = this.getChildIndex(this.windowLayer());
+
+  // and add the minimap at that spot, which leaves the window layer and every window in it above.
+  this.addChildAt(this.getMiniMap(), windowLayerIndex);
 };
 
 /**

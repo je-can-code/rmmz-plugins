@@ -3,7 +3,7 @@ type: overview
 title: The Plugin Overview
 description: The general overview for what this plugin is about along with the when and how you might use it.
 tags: [hud-quest, overview]
-version: "1.1.0"
+version: "1.1.1"
 ---
 
 # Overview
@@ -13,6 +13,10 @@ objectives and the player's progress as in realtime.
 
 It will show and hide with the rest of the HUD, and will only reveal quests that are flagged as "tracked" in the
 questopedia.
+
+The frame draws beneath every message window: the message box itself, its name box, choices, number input, item choice
+and scrolling text all draw over it. A quest is worth keeping in view, but never at the cost of reading what is being
+said.
 
 ## Integrations
 

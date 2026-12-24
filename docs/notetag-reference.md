@@ -8544,12 +8544,13 @@ Draws the named preset from `data/config.weather.json`. PRESET is a name such as
 `fog`, `embers`, `leaves`, `motes` or `submerged`; a name nothing is configured for is reported and
 draws nothing.
 
-The tag says **nothing about how hard it is coming down**, and that is the point: strength is not a
-property of a place. The Deluge Plains are rainy at every hour of every day, and only the amount
-moves — which is the sky's business, and the sky belongs to J-Weather-Time.
+How hard it comes down is the map's to say as well, with `<weatherIntensity:>` beside it; a map that
+names a look and no strength runs it at `moderate`. Either way the strength **never moves with the
+sky**, so an authored place looks the same every time the player arrives rather than heavier or
+lighter by chance.
 
 On a map with no sky overhead the authored look still draws — a cave full of drifting motes is not
-weatherless — and simply sits at its middle strength, since there is no sky to read.
+weatherless — at exactly the strength it would have anywhere else.
 
 **A map's weather is resolved fresh on arrival and never carries in from the previous map.** Weather
 that travelled with the player would make a connecting corridor look different depending on which end
@@ -8559,12 +8560,41 @@ way out.
 ```
 <weather:rain>
 ```
-The Deluge Plains: rainy, at whatever strength the sky is currently at.
+A rainy field: rain at moderate strength, whatever the sky is doing.
 
 ```
 <weather:motes>
 ```
-The Forlorn Basin: faint drifting lights in dark air, at their settled strength.
+The Forlorn Basin: faint drifting lights in dark air, at moderate strength.
+
+### `<weatherIntensity:STRENGTH>`
+
+**Applies to:**
+Maps only (Map Properties → Note), beside a `<weather:>` tag
+
+**When:**
+on arrival at the map
+
+**Effect:**
+Sets how hard the map's own look comes down. STRENGTH is `light`, `moderate` or `heavy`, the three
+stops every look in `data/config.weather.json` is authored with; any other word is not this tag at
+all. A map that names a look and no strength runs it at `moderate`.
+
+The strength holds whatever the sky is doing, and outranks a `<climate:>` on the same map, since
+naming it is the more specific thing to have said. Without a `<weather:>` tag it does nothing: a map
+that leaves its weather to the sky takes the sky's strength along with the sky's look.
+
+```
+<weather:rain>
+<weatherIntensity:heavy>
+```
+A valley that always pours.
+
+```
+<weather:snow>
+<weatherIntensity:light>
+```
+A few flakes drifting over a hot spring, morning and night.
 
 ### `<noWeather>`
 
@@ -8609,9 +8639,10 @@ Maps only (Map Properties → Note)
 on arrival at the map, and again whenever the sky moves
 
 **Effect:**
-Bends the sky's strength through a named table from the `climates` block of
-`data/config.weather.json`, instead of following it directly. A name nothing is configured for
-leaves the map following the sky unchanged.
+Lets the map's own look answer the sky through a named table from the `climates` block of
+`data/config.weather.json`, instead of holding the steady strength an authored look otherwise has.
+A name nothing is configured for leaves the map at that steady strength. A `<weatherIntensity:>` on
+the same map outranks the climate.
 
 A climate exists for the one thing a `<weather:>` tag cannot say: that a place responds to the sky
 *inversely*. The Forest of Dreams is foggiest when the sky is at its **clearest**, which no amount
@@ -8624,6 +8655,8 @@ other, never both — and falls back to its own `default`.
 strength resolver on the authored-preset branch alone, so a `<climate:>` tag on a map with no
 `<weather:>` tag of its own does nothing. That is the intended shape rather than an oversight: a
 place with a climate is a place with a character, and the climate says how the sky argues with it.
+Since an authored look otherwise holds steady, a climate is also the only way for one to rise and
+fall with the sky at all.
 
 ```
 <weather:fog>

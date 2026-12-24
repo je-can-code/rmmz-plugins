@@ -27,12 +27,12 @@ describe('J-HUD-QuestFrame metadata (direct src import)', () =>
     vi.resetModules();
 
     globalThis.J = realJ;
-    globalThis.J.BASE.Metadata.Version = '3.2.0';
+    globalThis.J.BASE.Metadata.Version = '4.7.0';
 
     // this extension gates on the *parent* plugin's version as well as J-Base's, so a minimal HUD
     // umbrella has to exist before the extension will load at all.
     globalThis.J.HUD = {
-      Metadata: { version: { version: () => '2.0.0' } },
+      Metadata: { version: { version: () => '2.3.0' } },
       EXT: {},
     };
 
@@ -60,23 +60,22 @@ describe('J-HUD-QuestFrame metadata (direct src import)', () =>
 
     it('throws when J-Base is below the required version', async () =>
     {
-      // Arrange
-      globalThis.J.BASE.Metadata.Version = '1.0.0';
+      // Arrange- the last J-Base without the message window accessor the frame anchors on.
+      globalThis.J.BASE.Metadata.Version = '4.6.0';
 
       // Act & Assert
       await expect(import('../../../../../../src/plugins/hud/ext/quest/_metadata/initialization.js'))
-        .rejects.toThrow('Either missing J-Base or has a lower version than the required: 3.2.0');
+        .rejects.toThrow('Either missing J-Base or has a lower version than the required: 4.7.0');
     });
 
     it('throws when J-HUD is below the required version', async () =>
     {
-      // Arrange- the quest frame draws inside the HUD's own layout, so an older parent would not
-      // expose the surfaces it patches.
-      globalThis.J.HUD.Metadata.version.version = () => '1.0.0';
+      // Arrange- the last J-HUD without the interference resolver the frame fades through.
+      globalThis.J.HUD.Metadata.version.version = () => '2.2.0';
 
       // Act & Assert
       await expect(import('../../../../../../src/plugins/hud/ext/quest/_metadata/initialization.js'))
-        .rejects.toThrow('Either missing J-HUD or has a lower version than the required: 2.0.0');
+        .rejects.toThrow('Either missing J-HUD or has a lower version than the required: 2.3.0');
     });
 
     it('reuses the existing J umbrella rather than replacing it', async () =>

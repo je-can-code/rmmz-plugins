@@ -24,19 +24,19 @@ MapWeatherResolver.declarationFor = function(dataMap)
 
 /**
  * Extends {@link MapWeatherResolver.intensityFor}.<br/>
- * Also bends the sky's strength through whatever climate the place has.
+ * Also lets a place with a climate answer the sky rather than hold its steady strength.
  *
  * Aliasing the static rather than reaching into `resolve` keeps the whole of this extension's
- * opinion in one place: core decides what strength the sky implies, and this decides what one
- * particular place makes of that.
+ * opinion in one place: core decides the steady strength a map's own look holds, and this decides
+ * whether one particular place answers the sky instead.
  */
 J.WEATHER.EXT.TIME.Aliased.MapWeatherResolver.set('intensityFor', MapWeatherResolver.intensityFor);
 MapWeatherResolver.intensityFor = function(declaration, sky)
 {
   // perform original logic.
-  const skyIntensity = J.WEATHER.EXT.TIME.Aliased.MapWeatherResolver.get('intensityFor')
+  const authoredIntensity = J.WEATHER.EXT.TIME.Aliased.MapWeatherResolver.get('intensityFor')
     .call(this, declaration, sky);
 
-  return ClimateCurves.apply(declaration, sky, skyIntensity);
+  return ClimateCurves.apply(declaration, sky, authoredIntensity);
 };
 //endregion MapWeatherResolver

@@ -55,6 +55,7 @@ describe('ForecastPlaces', () =>
       WEATHER: {
         RegExp: {
           Weather: /<weather:[ ]?([a-zA-Z][a-zA-Z0-9_-]*)>/i,
+          WeatherIntensity: /<weatherIntensity:[ ]?(light|moderate|heavy)>/i,
           NoWeather: /<noWeather>/i,
         },
         EXT: {
@@ -133,6 +134,7 @@ describe('ForecastPlaces', () =>
         .toEqual({
           suppressed: false,
           preset: 'snow',
+          intensity: null,
           hasSky: true,
           climate: null,
         });

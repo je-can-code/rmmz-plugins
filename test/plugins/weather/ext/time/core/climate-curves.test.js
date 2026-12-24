@@ -27,7 +27,8 @@ describe('ClimateCurves', () =>
         overcast: 'light',
         rain: 'light',
       },
-      default: 'moderate',
+      // light rather than moderate, so falling to it can never pass for the steady strength core hands over.
+      default: 'light',
     },
     inverted: {
       byIntensity: {
@@ -41,13 +42,14 @@ describe('ClimateCurves', () =>
   };
 
   /**
-   * What a map said, defaulting to an outdoor map with an authored look and no climate.
+   * What a map said, defaulting to an outdoor map with an authored look, no strength and no climate.
    * @param {object} overrides Whatever this case needs to differ on.
    * @returns {object}
    */
   const buildDeclaration = (overrides = {}) => ({
     suppressed: false,
     preset: 'fog',
+    intensity: null,
     hasSky: true,
     climate: null,
     ...overrides,
@@ -73,17 +75,35 @@ describe('ClimateCurves', () =>
 
   describe('apply', () =>
   {
-    it('leaves a place that named no climate following the sky', () =>
+    it('holds a place that named no climate at the strength core settled on', () =>
     {
-      // Arrange - the overwhelming majority of maps.
+      // Arrange - the overwhelming majority of maps, under a sky at its heaviest so that following
+      // it could never pass for holding steady.
       const declaration = buildDeclaration();
 
       // Act.
-      const result = ClimateCurves.apply(declaration, buildSky(), 'moderate');
+      const result = ClimateCurves.apply(declaration, buildSky({ intensity: 'heavy' }), 'moderate');
 
       // Assert.
       expect(result)
         .toBe('moderate');
+    });
+
+    it('lets a strength the map named outrank its climate', () =>
+    {
+      // Arrange - the forest under a clear sky, where `dreaming` would ask for heavy fog, on a map
+      // that named its strength outright.
+      const declaration = buildDeclaration({
+        climate: 'dreaming',
+        intensity: 'light',
+      });
+
+      // Act.
+      const result = ClimateCurves.apply(declaration, buildSky(), 'light');
+
+      // Assert.
+      expect(result)
+        .toBe('light');
     });
 
     it('says nothing about a place that named no climate', () =>
@@ -117,7 +137,7 @@ describe('ClimateCurves', () =>
       const declaration = buildDeclaration({ climate: 'dreaming' });
 
       // Act.
-      const result = ClimateCurves.apply(declaration, buildSky({ intensity: 'light' }), 'light');
+      const result = ClimateCurves.apply(declaration, buildSky({ intensity: 'light' }), 'moderate');
 
       // Assert.
       expect(result)
@@ -131,7 +151,7 @@ describe('ClimateCurves', () =>
       const declaration = buildDeclaration({ climate: 'dreaming' });
 
       // Act.
-      const result = ClimateCurves.apply(declaration, buildSky({ intensity: 'heavy' }), 'heavy');
+      const result = ClimateCurves.apply(declaration, buildSky({ intensity: 'heavy' }), 'moderate');
 
       // Assert.
       expect(result)
@@ -145,21 +165,22 @@ describe('ClimateCurves', () =>
       const sky = buildSky({ preset: 'clouds', type: 'overcast', intensity: 'heavy' });
 
       // Act.
-      const result = ClimateCurves.apply(declaration, sky, 'heavy');
+      const result = ClimateCurves.apply(declaration, sky, 'moderate');
 
       // Assert.
       expect(result)
         .toBe('light');
     });
 
-    it('answers by strength for a climate that declared a strength table', () =>
+    it('answers by the sky own strength for a climate that declared a strength table', () =>
     {
       // Arrange - a different climate of a different shape, proving the two routes are separate
-      // rather than one of them being dead.
+      // rather than one of them being dead. The sky is light and the steady strength moderate, so
+      // only reading the sky inverts to heavy; `inverted` has nothing to say about moderate.
       const declaration = buildDeclaration({ climate: 'inverted' });
 
       // Act.
-      const result = ClimateCurves.apply(declaration, buildSky(), 'light');
+      const result = ClimateCurves.apply(declaration, buildSky({ intensity: 'light' }), 'moderate');
 
       // Assert.
       expect(result)
@@ -173,21 +194,22 @@ describe('ClimateCurves', () =>
       const sky = buildSky({ preset: 'leaves', type: 'breezy', intensity: 'heavy' });
 
       // Act.
-      const result = ClimateCurves.apply(declaration, sky, 'heavy');
+      const result = ClimateCurves.apply(declaration, sky, 'moderate');
 
       // Assert.
       expect(result)
-        .toBe('moderate');
+        .toBe('light');
     });
 
-    it('follows the sky for a climate with neither a match nor a default', () =>
+    it('follows the sky own strength for a climate with neither a match nor a default', () =>
     {
-      // Arrange - `partial` names one condition and declares no fallback.
+      // Arrange - `partial` names one condition and declares no fallback, under a heavy sky that
+      // the steady strength handed over could never be mistaken for.
       const declaration = buildDeclaration({ climate: 'partial' });
       const sky = buildSky({ preset: 'rain', type: 'rain', intensity: 'heavy' });
 
       // Act.
-      const result = ClimateCurves.apply(declaration, sky, 'heavy');
+      const result = ClimateCurves.apply(declaration, sky, 'moderate');
 
       // Assert.
       expect(result)
@@ -222,18 +244,19 @@ describe('ClimateCurves', () =>
         .toBe('moderate');
     });
 
-    it('follows the sky and says so when a map names a climate that does not exist', () =>
+    it('holds its steady strength and says so when a map names a climate that does not exist', () =>
     {
-      // Arrange - an author mistyped a tag the regex was perfectly happy to match.
+      // Arrange - an author mistyped a tag the regex was perfectly happy to match, under a heavy sky
+      // so that holding steady and following the weather come out different.
       const declaration = buildDeclaration({ climate: 'dreamign' });
       const warn = vi.spyOn(Diagnostics, 'warn')
         .mockImplementation(() =>
         {});
 
       // Act.
-      const result = ClimateCurves.apply(declaration, buildSky(), 'moderate');
+      const result = ClimateCurves.apply(declaration, buildSky({ intensity: 'heavy' }), 'moderate');
 
-      // Assert - diagnosable rather than silent, and the place simply follows the weather.
+      // Assert - diagnosable rather than silent, and the place simply holds the strength it had.
       expect(result)
         .toBe('moderate');
       expect(warn)

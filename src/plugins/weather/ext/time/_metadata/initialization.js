@@ -18,7 +18,7 @@ globalThis.J ||= {};
   }
 
   // check to ensure we have the minimum required version of the J-Weather plugin.
-  const requiredWeatherVersion = '1.0.0';
+  const requiredWeatherVersion = '1.1.0';
   const weatherVersion = J.WEATHER.Metadata.version.version();
   const hasWeatherRequirement = J.BASE.Helpers.satisfies(weatherVersion, requiredWeatherVersion);
   if (hasWeatherRequirement === false)
@@ -27,7 +27,7 @@ globalThis.J ||= {};
   }
 
   // check to ensure we have the minimum required version of the J-TIME plugin.
-  const requiredTimeVersion = '1.0.0';
+  const requiredTimeVersion = '2.1.0';
   const timeVersion = J.TIME.Metadata.version.version();
   const hasTimeRequirement = J.BASE.Helpers.satisfies(timeVersion, requiredTimeVersion);
   if (hasTimeRequirement === false)
@@ -74,13 +74,14 @@ J.WEATHER.EXT.TIME.RegExp = {};
  *  <climate:dreaming>
  *
  * Translation:
- *  This place answers the sky through the `dreaming` table rather than following it directly.
+ *  This place's own look answers the sky through the `dreaming` table, rather than holding steady.
  * </pre>
  *
  * Named rather than described, for the same reason `<weather:>` is: the table lives in
  * `config.weather.json` where retuning it is a data edit. A climate only bends a look the map
  * already authored with `<weather:>` - see `MapWeatherResolver.resolve`, which consults the
- * intensity resolver on that branch alone.
+ * intensity resolver on that branch alone - and a strength the map names with
+ * `<weatherIntensity:>` outranks it.
  * @type {RegExp}
  */
 J.WEATHER.EXT.TIME.RegExp.Climate = /<climate:[ ]?([a-zA-Z][a-zA-Z0-9_-]*)>/i;

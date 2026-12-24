@@ -70,4 +70,46 @@ J.MESSAGE.RegExp.SwitchOffChoiceConditional = /<switchOffChoiceCondition:[ ]?(\d
  * @type {RegExp}
  */
 J.MESSAGE.RegExp.MoreLink = /\\more\b/i;
+
+/**
+ * The text code lining up the line it sits on, read from the piece of a line that follows one of the
+ * engine's escape characters.
+ *
+ * <pre>
+ * Structure:
+ *  \align[ALIGNMENT]
+ *
+ * Example:
+ *  \align[center]Thanks for playing!
+ *
+ * Translation:
+ *  the line reading "Thanks for playing!" is centered across the window it is drawn in.
+ * </pre>
+ *
+ * Matched against text the engine has already converted, where every backslash an author typed has
+ * become an escape character, so this reads what comes after one rather than looking for a backslash.
+ * The bracket directly after the name is what keeps a longer code that merely begins with the same
+ * five letters from being mistaken for this one, the same way the engine itself would read it.
+ * @type {RegExp}
+ */
+J.MESSAGE.RegExp.AlignmentCode = /^align\[(left|center|right)]/i;
+
+/**
+ * The bracketed word of the alignment text code, read from where the engine leaves its cursor once it
+ * has recognized the code's name.
+ *
+ * <pre>
+ * Structure:
+ *  [ALIGNMENT]
+ *
+ * Example:
+ *  [right]
+ *
+ * Translation:
+ *  the word "right", which the engine's own parameter reader cannot consume because it only reads
+ *  numbers.
+ * </pre>
+ * @type {RegExp}
+ */
+J.MESSAGE.RegExp.AlignmentParameter = /^\[(left|center|right)]/i;
 //endregion introduction

@@ -9,7 +9,7 @@ dependencies:
     base: true
     orderAfter: true
   - key: J-Weather
-    version: 1.0.0
+    version: 1.1.0
     base: true
     orderAfter: true
   - key: J-TIME

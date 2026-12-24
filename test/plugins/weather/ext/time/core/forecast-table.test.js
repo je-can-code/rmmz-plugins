@@ -70,7 +70,7 @@ describe('ForecastTable', () =>
       .mockReturnValue([
         {
           name: 'Peaks',
-          declaration: { suppressed: false, preset: 'snow', hasSky: true, climate: null },
+          declaration: { suppressed: false, preset: 'snow', intensity: null, hasSky: true, climate: null },
         },
       ]);
   });
@@ -285,7 +285,7 @@ describe('ForecastTable', () =>
       ForecastPlaces.resolveAll.mockReturnValue([
         {
           name: 'Caverns',
-          declaration: { suppressed: true, preset: null, hasSky: false, climate: null },
+          declaration: { suppressed: true, preset: null, intensity: null, hasSky: false, climate: null },
         },
       ]);
       const forecast = buildForecast(new Array(6).fill('clear'));
@@ -319,7 +319,7 @@ describe('ForecastTable', () =>
       ForecastPlaces.resolveAll.mockReturnValue([
         {
           name: 'Raevula',
-          declaration: { suppressed: false, preset: null, hasSky: true, climate: null },
+          declaration: { suppressed: false, preset: null, intensity: null, hasSky: true, climate: null },
         },
       ]);
       const forecast = buildForecast(new Array(6).fill('clear'));

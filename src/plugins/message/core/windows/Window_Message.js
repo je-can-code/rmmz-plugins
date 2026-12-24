@@ -5,6 +5,7 @@ import MessageFade from '../services/MessageFade.js';
 import MessageGlyph from '../__models/MessageGlyph.js';
 import MessageGlyphRunSplitter from '../services/MessageGlyphRunSplitter.js';
 import MessageGlyphStyle from '../__models/MessageGlyphStyle.js';
+import MessageLineAlignment from '../services/MessageLineAlignment.js';
 import MessagePacing from '../services/MessagePacing.js';
 import MessageProfileResolver from '../services/MessageProfileResolver.js';
 import MessageSpeakerProfile from '../__models/MessageSpeakerProfile.js';
@@ -456,7 +457,13 @@ Window_Message.prototype.addMessageGlyph = function(glyph, textState)
 
 /**
  * Extends {@link #newPage}.<br/>
- * Also empties the glyph plane and closes any emphasis left open on the page before.
+ * Also empties the glyph plane, closes any emphasis left open on the page before, and lines up the
+ * page's first line.
+ *
+ * The lining up comes last on purpose. The original is what puts the cursor back at the start of the
+ * page and resets the font, and the first line has to be measured in the font it will be drawn in and
+ * moved from the place it would otherwise start.
+ * @param {RPG_TextState} textState The text state being revealed.
  */
 J.MESSAGE.Aliased.Window_Message.set('newPage', Window_Message.prototype.newPage);
 Window_Message.prototype.newPage = function(textState)
@@ -472,6 +479,9 @@ Window_Message.prototype.newPage = function(textState)
   // the speaker's own baseline is not held here and is therefore untouched by this, which is what
   // keeps a character who always waves waving on page two.
   textState.spanEffects.clear();
+
+  // a page's first line never begins with a line break, so nothing else is in a position to place it.
+  this.alignTextStateLine(textState);
 };
 
 /**
@@ -966,4 +976,93 @@ Window_Message.prototype.processMessageEffectCode = function(code, textState)
   MessageEffectSet.toggle(textState.spanEffects, effect);
 };
 //endregion glyph pipeline
+
+//region line alignment
+/**
+ * Extends {@link #textAlignmentWidth}.<br/>
+ * Also lines a message's own lines up within the message, rather than within whatever this window
+ * would offer an ordinary line of text.
+ * @param {RPG_TextState} textState The text state whose line is being lined up.
+ * @returns {number}
+ */
+J.MESSAGE.Aliased.Window_Message.set('textAlignmentWidth', Window_Base.prototype.textAlignmentWidth);
+Window_Message.prototype.textAlignmentWidth = function(textState)
+{
+  // ordinary drawing performed on this window lines up the way it would on any other window.
+  if (this.isEmittingGlyphs(textState) === false)
+  {
+    // perform original logic.
+    return J.MESSAGE.Aliased.Window_Message.get('textAlignmentWidth')
+      .call(this, textState);
+  }
+
+  // a message being sized to fit its own text has no box yet to line up within: its widest line is
+  // the box.
+  if (this.isSizingMessageToText(textState) === true) return this.messageBlockWidth(textState);
+
+  // a message in its usual box lines up across the box, past the face when there is one.
+  return MessageLineAlignment.messageBoxWidthFor(this.innerWidth, textState.startX);
+};
+
+/**
+ * Whether the message a text state lays out is being sized to fit its own text.
+ *
+ * A measuring pass always is - measuring a message ahead of time is how anything learns how big that
+ * message's own box has to be. Lining such a pass up against this window would line it up against a
+ * box the message is about to leave, and whatever the pass measures is kept and drawn again later, so
+ * it has to agree with the message as revealed to the pixel.
+ * @param {RPG_TextState} textState The text state in question.
+ * @returns {boolean}
+ */
+Window_Message.prototype.isSizingMessageToText = function(textState)
+{
+  return textState.glyphSink !== null;
+};
+
+/**
+ * How wide a message's widest line comes out.
+ *
+ * Measured from the font every message starts in, one line at a time with the font carried from each
+ * line into the next exactly the way the reveal carries it, so a size change on one line is still in
+ * force on the line after. It is asked the same way whether the message is being measured or revealed,
+ * which is what keeps the two in agreement.
+ * @param {RPG_TextState} textState The text state of the message.
+ * @returns {number}
+ */
+Window_Message.prototype.messageBlockWidth = function(textState)
+{
+  const heldFont = this.heldFontSettings();
+
+  // every message begins in the default font, whatever the line being lined up was left in.
+  this.resetFontSettings();
+
+  const lines = MessageLineAlignment.linesOf(textState.text);
+  const lineWidths = lines.map(line => this.walkTextLine(line));
+
+  this.restoreFontSettings(heldFont);
+
+  return Math.max(...lineWidths);
+};
+
+/**
+ * Extends {@link #measurableText}.<br/>
+ * Also leaves out the codes that act on this window rather than on the text.
+ *
+ * A wait, a pause for the player, opening the gold window: each one does something to the window the
+ * moment it is processed, and a line is measured before it is revealed. Walked as written, a line
+ * holding `\!` would leave the message waiting on the player before its first letter had appeared.
+ * None of them takes up any room, so leaving them out changes nothing about the width.
+ * @param {string} line The line, already converted by the engine.
+ * @returns {string}
+ */
+J.MESSAGE.Aliased.Window_Message.set('measurableText', Window_Base.prototype.measurableText);
+Window_Message.prototype.measurableText = function(line)
+{
+  // perform original logic.
+  const measurable = J.MESSAGE.Aliased.Window_Message.get('measurableText')
+    .call(this, line);
+
+  return MessageLineAlignment.withoutRevealCodes(measurable);
+};
+//endregion line alignment
 //endregion Window_Message
