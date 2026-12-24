@@ -119,6 +119,60 @@ describe('reading a map weather declaration', () =>
       .toBeNull();
   });
 
+  it('reads the strength a map names for its own look', () =>
+  {
+    // Arrange - the way Map Properties writes the pair, one line each.
+    const dataMap = buildMap('<weather:rain>\n<weatherIntensity:heavy>');
+
+    // Act.
+    const result = MapWeatherResolver.declarationFor(dataMap);
+
+    // Assert - the strength read, and the look beside it left exactly as it was.
+    expect(result.intensity)
+      .toBe('heavy');
+    expect(result.preset)
+      .toBe('rain');
+  });
+
+  it('reads a named strength whatever case it was typed in', () =>
+  {
+    // Arrange - the tag matches without regard to case, but every look's stops are keyed lowercase.
+    const dataMap = buildMap('<weather:snow>\n<weatherIntensity: Light>');
+
+    // Act.
+    const result = MapWeatherResolver.declarationFor(dataMap);
+
+    // Assert.
+    expect(result.intensity)
+      .toBe('light');
+  });
+
+  it('reports no strength for a map that named a look and nothing more', () =>
+  {
+    // Arrange - a real weather tag, so this cannot pass by finding nothing in an empty note.
+    const dataMap = buildMap('<weather:rain>');
+
+    // Act.
+    const result = MapWeatherResolver.declarationFor(dataMap);
+
+    // Assert.
+    expect(result.intensity)
+      .toBeNull();
+  });
+
+  it('ignores a strength that is not one of the three rungs', () =>
+  {
+    // Arrange - no look has an `extreme` stop, so the tag is simply not one.
+    const dataMap = buildMap('<weather:rain>\n<weatherIntensity:extreme>');
+
+    // Act.
+    const result = MapWeatherResolver.declarationFor(dataMap);
+
+    // Assert.
+    expect(result.intensity)
+      .toBeNull();
+  });
+
   it('notices an opt-out', () =>
   {
     // Arrange - a courtyard under a canopy.

@@ -9,6 +9,7 @@
 # notetag
 
 * [Map Weather](notetags/map-weather.md) - The tag declaring which named weather preset a map is drawn with.
+* [Weather Intensity](notetags/weather-intensity.md) - The tag setting how hard a map's own weather comes down, whatever the sky is doing.
 * [No Weather](notetags/no-weather.md) - The tag opting a map out of weather entirely, whatever the sky is doing.
 
 # changelog

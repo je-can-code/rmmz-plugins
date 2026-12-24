@@ -3,7 +3,7 @@ type: overview
 title: The Plugin Overview
 description: The general overview for what this plugin is about along with the when and how you might use it.
 tags: [weather, overview]
-version: "1.0.1"
+version: "1.1.0"
 ---
 
 # Overview
@@ -41,6 +41,15 @@ there is no sky for it to ask.
 Indoor and outdoor is read from [`<noToneChange>`](../../time/core/notetags/maps/no-tone-change.md), the same tag
 [`J-TIME`](../../time/core/overview.md) already uses to keep a cave from changing colour at dusk. "Can you see the sky
 from here" is one question, and asking it twice would eventually get two answers.
+
+## How hard a map's own weather comes down
+
+A map that [names its look](notetags/map-weather.md) decides its strength too: the one it names with
+[`<weatherIntensity:...>`](notetags/weather-intensity.md), or moderate when it names none.
+
+That strength never moves with the sky. If a place could name its look but not how hard it falls, the same field would
+greet the player with a downpour one visit and a drizzle the next, and the author would have no say in which. Only a map
+that leaves its weather to the sky rises and falls with it.
 
 ## Naming the weather in text
 

@@ -8,7 +8,7 @@
 
 # notetag
 
-* [Climate](notetags/climate.md) - The tag bending the sky's strength through a named table before a map's own look is drawn.
+* [Climate](notetags/climate.md) - The tag letting a map's own look answer the sky through a named table rather than hold steady.
 * [Weather Pages](notetags/weather-pages.md) - The event page tags requiring the weather on screen to be a given preset, strength, or range of strengths.
 
 # plugin-command

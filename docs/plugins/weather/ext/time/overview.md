@@ -3,7 +3,7 @@ type: overview
 title: The Plugin Overview
 description: The general overview for what this plugin is about along with the when and how you might use it.
 tags: [weather-time, overview]
-version: "1.0.0"
+version: "1.1.0"
 ---
 
 # Overview
@@ -32,6 +32,9 @@ which conditions are even possible, which is why it never snows in summer and wh
 
 The strength takes a single step up or down a three-rung ladder - light, moderate, heavy - and never jumps. A type may
 narrow that ladder for itself: a monsoon is heavy or it is not a monsoon.
+
+That strength reaches every map that leaves its weather to the sky. A map that names its own look holds a steady
+strength instead, unless it carries a [climate](notetags/climate.md) that answers the sky for it.
 
 ## Conditions and faces
 

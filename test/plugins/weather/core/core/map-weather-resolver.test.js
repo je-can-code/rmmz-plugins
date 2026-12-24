@@ -8,7 +8,8 @@ import MapWeatherResolver from '../../../../../src/plugins/weather/core/core/Map
  * Every case below is written against a sky that is doing something *distinguishable* - heavy snow -
  * so that "fell back to the sky" and "used what the map authored" can never be confused for one
  * another. A suite that tested against a sky of clear-nothing would pass identically whether the
- * fallback worked or was deleted.
+ * fallback worked or was deleted. For the same reason, no strength a map names below is ever heavy:
+ * heavy is what the sky would have said.
  */
 describe('MapWeatherResolver', () =>
 {
@@ -21,11 +22,12 @@ describe('MapWeatherResolver', () =>
   /**
    * Builds what a map declared, defaulting to a plain outdoor map that said nothing.
    * @param {object} overrides Whatever this case needs to differ on.
-   * @returns {{suppressed: boolean, preset: ?string, hasSky: boolean}}
+   * @returns {{suppressed: boolean, preset: ?string, intensity: ?string, hasSky: boolean}}
    */
   const buildDeclaration = (overrides = {}) => ({
     suppressed: false,
     preset: null,
+    intensity: null,
     hasSky: true,
     ...overrides,
   });
@@ -64,18 +66,37 @@ describe('MapWeatherResolver', () =>
 
     it('draws the look a map authored rather than the one the sky wanted', () =>
     {
-      // Arrange - the Deluge Plains under a snowing sky, which is the case that proves an authored
+      // Arrange - a rainy valley under a snowing sky, which is the case that proves an authored
       // look is not merely a default.
       const declaration = buildDeclaration({ preset: 'rain' });
 
       // Act.
       const result = MapWeatherResolver.resolve(declaration, sky);
 
-      // Assert - its own look, at the sky's strength.
+      // Assert - its own look, held at its middle rung rather than the blizzard's strength.
       expect(result)
         .toEqual({
           preset: 'rain',
-          intensity: 'heavy',
+          intensity: 'moderate',
+        });
+    });
+
+    it('draws an authored look at the strength its map names', () =>
+    {
+      // Arrange - light snow up at a hot spring, under a sky doing its worst.
+      const declaration = buildDeclaration({
+        preset: 'snow',
+        intensity: 'light',
+      });
+
+      // Act.
+      const result = MapWeatherResolver.resolve(declaration, sky);
+
+      // Assert.
+      expect(result)
+        .toEqual({
+          preset: 'snow',
+          intensity: 'light',
         });
     });
 
@@ -144,22 +165,12 @@ describe('MapWeatherResolver', () =>
 
   describe('intensityFor', () =>
   {
-    it('reads the sky for a map under open sky', () =>
+    it('runs a look at the strength its map names', () =>
     {
-      // Arrange & Act.
-      const result = MapWeatherResolver.intensityFor(buildDeclaration({ preset: 'rain' }), sky);
-
-      // Assert.
-      expect(result)
-        .toBe('heavy');
-    });
-
-    it('settles a sheltered map at its middle rung', () =>
-    {
-      // Arrange - sky is mid-blizzard, and a cave does not care.
+      // Arrange - under open sky and a blizzard, both of which a named strength outranks.
       const declaration = buildDeclaration({
-        preset: 'motes',
-        hasSky: false,
+        preset: 'rain',
+        intensity: 'light',
       });
 
       // Act.
@@ -167,17 +178,16 @@ describe('MapWeatherResolver', () =>
 
       // Assert.
       expect(result)
-        .toBe('moderate');
+        .toBe('light');
     });
 
-    it('settles an open-sky map at its middle rung when nothing drives the sky', () =>
+    it('holds a look its map named no strength for at the middle rung', () =>
     {
-      // Arrange - the second operand of the same condition, which a test that only ever varied the
-      // first would never reach.
+      // Arrange - open sky and a blizzard overhead, which is exactly what this no longer follows.
       const declaration = buildDeclaration({ preset: 'rain' });
 
       // Act.
-      const result = MapWeatherResolver.intensityFor(declaration, null);
+      const result = MapWeatherResolver.intensityFor(declaration, sky);
 
       // Assert.
       expect(result)

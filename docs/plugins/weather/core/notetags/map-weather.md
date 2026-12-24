@@ -9,12 +9,14 @@ tags: [weather, tag, map, preset]
 
 ## Description
 
-Declares a map's weather. The preset names an entry in `data/config.weather.json`. It says nothing about how hard it is
-coming down, because that is not a property of the place- the Deluge Plains are rainy at every hour of every day, and
-only the amount moves. That belongs to the sky, and the sky belongs to [`J-Weather-Time`](../../ext/time/overview.md).
+Declares a map's weather. The preset names an entry in `data/config.weather.json`.
+
+How hard it comes down is the map's to say as well, with [`<weatherIntensity:...>`](weather-intensity.md) beside it. A
+map that names a look and no strength runs it at moderate, and either way the strength never moves with the sky- an
+authored place looks the same every time the player arrives.
 
 On a map with [no sky overhead](../overview.md#what-a-map-with-no-tag-does), an authored look still draws- a cave full
-of drifting motes is not weatherless- and simply sits at its middle strength.
+of drifting motes is not weatherless- at exactly the strength it would have anywhere else.
 
 ## TAG USAGE
 

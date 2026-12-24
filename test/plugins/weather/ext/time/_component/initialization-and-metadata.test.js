@@ -86,7 +86,7 @@ describe('J-Weather-Time initialization and metadata (direct src import)', () =>
     installPluginManagerWithParams(globalThis, 'J-Weather-Time', {});
 
     globalThis.__PLUGIN_NAME__ = 'J-Weather-Time';
-    globalThis.__PLUGIN_VERSION__ = '1.0.0';
+    globalThis.__PLUGIN_VERSION__ = '1.1.0';
   });
 
   describe('version gates', () =>
@@ -94,7 +94,7 @@ describe('J-Weather-Time initialization and metadata (direct src import)', () =>
     it('loads when every parent is exactly the required version', async () =>
     {
       // Arrange.
-      installParents('1.0.0', '1.0.0', buildWeatherConfig());
+      installParents('1.1.0', '2.1.0', buildWeatherConfig());
 
       // Act.
       await import('../../../../../../src/plugins/weather/ext/time/_metadata/initialization.js');
@@ -122,7 +122,7 @@ describe('J-Weather-Time initialization and metadata (direct src import)', () =>
     {
       // Arrange - one patch below the floor, which is the boundary the gate exists to hold.
       globalThis.J.BASE.Metadata.Version = '3.17.9';
-      installParents('1.0.0', '1.0.0', buildWeatherConfig());
+      installParents('1.1.0', '2.1.0', buildWeatherConfig());
 
       // Act.
       const attempt = import('../../../../../../src/plugins/weather/ext/time/_metadata/initialization.js');
@@ -135,8 +135,9 @@ describe('J-Weather-Time initialization and metadata (direct src import)', () =>
 
     it('refuses to load against a J-Weather older than it needs', async () =>
     {
-      // Arrange - J-Base and J-TIME are both fine, so only the weather gate can be rejecting.
-      installParents('0.9.9', '1.0.0', buildWeatherConfig());
+      // Arrange - one patch below the weather floor, with J-Base and J-TIME both fine, so only the
+      // weather gate can be rejecting.
+      installParents('1.0.9', '2.1.0', buildWeatherConfig());
 
       // Act.
       const attempt = import('../../../../../../src/plugins/weather/ext/time/_metadata/initialization.js');
@@ -149,8 +150,8 @@ describe('J-Weather-Time initialization and metadata (direct src import)', () =>
 
     it('refuses to load against a J-TIME older than it needs', async () =>
     {
-      // Arrange.
-      installParents('1.0.0', '0.9.9', buildWeatherConfig());
+      // Arrange - one patch below the time floor, which is the version whose window takes a line.
+      installParents('1.1.0', '2.0.9', buildWeatherConfig());
 
       // Act.
       const attempt = import('../../../../../../src/plugins/weather/ext/time/_metadata/initialization.js');
@@ -167,7 +168,7 @@ describe('J-Weather-Time initialization and metadata (direct src import)', () =>
     it('reads the name out of a climate tag', async () =>
     {
       // Arrange.
-      installParents('1.0.0', '1.0.0', buildWeatherConfig());
+      installParents('1.1.0', '2.1.0', buildWeatherConfig());
       await import('../../../../../../src/plugins/weather/ext/time/_metadata/initialization.js');
 
       // Act.
@@ -181,7 +182,7 @@ describe('J-Weather-Time initialization and metadata (direct src import)', () =>
     it('tolerates the one optional space after the colon', async () =>
     {
       // Arrange - every tag in this ecosystem allows exactly one, and an author will type it.
-      installParents('1.0.0', '1.0.0', buildWeatherConfig());
+      installParents('1.1.0', '2.1.0', buildWeatherConfig());
       await import('../../../../../../src/plugins/weather/ext/time/_metadata/initialization.js');
 
       // Act.
@@ -195,7 +196,7 @@ describe('J-Weather-Time initialization and metadata (direct src import)', () =>
     it('does not match a note box that says nothing about a climate', async () =>
     {
       // Arrange - a real weather tag beside it, so this cannot pass by matching nothing ever.
-      installParents('1.0.0', '1.0.0', buildWeatherConfig());
+      installParents('1.1.0', '2.1.0', buildWeatherConfig());
       await import('../../../../../../src/plugins/weather/ext/time/_metadata/initialization.js');
 
       // Act.
@@ -214,7 +215,7 @@ describe('J-Weather-Time initialization and metadata (direct src import)', () =>
       // Arrange - loading the file twice would mean two copies that can disagree, so this asserts
       // the block arrived rather than that a loader ran.
       const weatherConfig = buildWeatherConfig();
-      installParents('1.0.0', '1.0.0', weatherConfig);
+      installParents('1.1.0', '2.1.0', weatherConfig);
 
       // Act.
       await import('../../../../../../src/plugins/weather/ext/time/_metadata/initialization.js');
@@ -228,7 +229,7 @@ describe('J-Weather-Time initialization and metadata (direct src import)', () =>
     {
       // Arrange.
       const weatherConfig = buildWeatherConfig();
-      installParents('1.0.0', '1.0.0', weatherConfig);
+      installParents('1.1.0', '2.1.0', weatherConfig);
 
       // Act.
       await import('../../../../../../src/plugins/weather/ext/time/_metadata/initialization.js');
@@ -244,7 +245,7 @@ describe('J-Weather-Time initialization and metadata (direct src import)', () =>
       // particular afternoon of one particular season and never throws.
       const weatherConfig = buildWeatherConfig();
       weatherConfig.sky.types.calm.preset = 'ghost-preset';
-      installParents('1.0.0', '1.0.0', weatherConfig);
+      installParents('1.1.0', '2.1.0', weatherConfig);
       const warn = vi.spyOn(Diagnostics, 'warn')
         .mockImplementation(() =>
         {});
@@ -262,7 +263,7 @@ describe('J-Weather-Time initialization and metadata (direct src import)', () =>
     it('says nothing at boot about a sky that is correct', async () =>
     {
       // Arrange.
-      installParents('1.0.0', '1.0.0', buildWeatherConfig());
+      installParents('1.1.0', '2.1.0', buildWeatherConfig());
       const warn = vi.spyOn(Diagnostics, 'warn')
         .mockImplementation(() =>
         {});
