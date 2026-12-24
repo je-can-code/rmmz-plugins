@@ -43,7 +43,7 @@ describe('J-Message-Bubbles engine augmentations (direct src import)', () =>
     globalThis.J = realJ;
     globalThis.J.BASE.Metadata.Version = '3.2.0';
     globalThis.J.MESSAGE = {
-      Metadata: { version: { version: () => '2.1.0' } },
+      Metadata: { version: { version: () => '2.2.0' } },
       EXT: {},
     };
 

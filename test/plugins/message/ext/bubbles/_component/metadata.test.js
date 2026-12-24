@@ -33,7 +33,7 @@ describe('J-Message-Bubbles metadata (direct src import)', () =>
     // this extension gates on J-Message as well as J-Base, so a minimal parent umbrella has to exist
     // before the extension will load at all.
     globalThis.J.MESSAGE = {
-      Metadata: { version: { version: () => '2.1.0' } },
+      Metadata: { version: { version: () => '2.2.0' } },
       EXT: {},
     };
 
@@ -75,13 +75,13 @@ describe('J-Message-Bubbles metadata (direct src import)', () =>
 
     it('throws when J-Message is below the required version', async () =>
     {
-      // Arrange- the bubble is drawn around glyph sprites that only a current J-Message emits, so an
-      // older parent would hand this ship a message made of baked pixels with nothing to wrap.
-      globalThis.J.MESSAGE.Metadata.version.version = () => '1.0.0';
+      // Arrange- the last J-Message that cannot say a message is sized to its own text, which is what
+      // lines a bubble's aligned lines up within it.
+      globalThis.J.MESSAGE.Metadata.version.version = () => '2.1.2';
 
       // Act & Assert
       await expect(import('../../../../../../src/plugins/message/ext/bubbles/_metadata/initialization.js'))
-        .rejects.toThrow('Either missing J-Message or has a lower version than the required: 2.1.0');
+        .rejects.toThrow('Either missing J-Message or has a lower version than the required: 2.2.0');
     });
 
     it('throws when J-Base has not been loaded at all', async () =>

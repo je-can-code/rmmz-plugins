@@ -127,7 +127,7 @@ describe('J-Message-Bubbles line alignment', () =>
 
     // the lowest J-Message the bubbles will load on top of.
     globalThis.__PLUGIN_NAME__ = 'J-Message';
-    globalThis.__PLUGIN_VERSION__ = '2.1.0';
+    globalThis.__PLUGIN_VERSION__ = '2.2.0';
 
     await import('../../../../../../src/plugins/message/core/_metadata/initialization.js');
     await import('../../../../../../src/plugins/message/core/objects/Game_Message.js');
